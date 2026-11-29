@@ -1,4 +1,12 @@
-import { USER_ROLE, type Payroll, type UserRole } from "@clinic/shared";
+import {
+  AUDIT_ACTION,
+  PAYROLL_ERROR,
+  USER_ROLE,
+  type Payroll,
+  type UserRole,
+} from "@clinic/shared";
+import { and, eq } from "drizzle-orm";
+import { auditLog } from "@api/database/schema";
 import { staffName } from "@test/helpers/staff-name";
 import { uniquePhone } from "@test/helpers/patient-fixtures";
 import {
@@ -117,6 +125,18 @@ describe("Payroll (e2e)", () => {
     expect(await line()).toMatchObject({ paid: "0.00", remaining: "3100.00" });
   });
 
+  it("refuses a salary payment above what is still due", async () => {
+    const over = await post(`/payroll/${MONTH}/payments`, {
+      userId: receptionistId,
+      amount: "3101",
+      method: "cash",
+    });
+
+    expect(over.statusCode).toBe(409);
+    expect(over.json()).toMatchObject({ message: PAYROLL_ERROR.EXCEEDS_DUE });
+    expect(await line()).toMatchObject({ paid: "0.00", remaining: "3100.00" });
+  });
+
   it("reverses an adjustment instead of editing it", async () => {
     const extra = await post(`/payroll/${MONTH}/adjustments`, {
       userId: receptionistId,
@@ -176,6 +196,40 @@ describe("Payroll (e2e)", () => {
     });
     expect(late.statusCode).toBe(201);
     expect((await line())?.remaining).toBe("0.00");
+    expect(
+      (
+        await post(`/payroll/${MONTH}/payments`, {
+          userId: receptionistId,
+          amount: "1",
+          method: "cash",
+        })
+      ).statusCode,
+    ).toBe(409);
+  });
+
+  it("audits closing a month and its owner's draw, and reopening them", async () => {
+    const entries = async (entity: string) =>
+      context.db
+        .select()
+        .from(auditLog)
+        .where(and(eq(auditLog.clinicId, clinic.id), eq(auditLog.entity, entity)));
+
+    expect(
+      (await entries("payroll_months")).some((row) => row.action === AUDIT_ACTION.CREATE),
+    ).toBe(true);
+    expect((await entries("owner_draws")).some((row) => row.action === AUDIT_ACTION.CREATE)).toBe(
+      true,
+    );
+
+    const reopened = await post(`/payroll/${MONTH}/reopen`, { reason: "تصحيح راتب" });
+    expect(reopened.statusCode).toBe(201);
+    expect((await entries("owner_draws")).some((row) => row.action === AUDIT_ACTION.UPDATE)).toBe(
+      true,
+    );
+    expect((await post(`/payroll/${MONTH}/close`, {})).statusCode).toBe(201);
+    expect(
+      (await entries("payroll_months")).filter((row) => row.action === AUDIT_ACTION.CREATE),
+    ).toHaveLength(2);
   });
 
   it("leaves out anybody who had not joined yet", async () => {

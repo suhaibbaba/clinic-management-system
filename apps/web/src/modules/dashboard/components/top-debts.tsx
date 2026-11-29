@@ -21,7 +21,7 @@ export function TopDebts({ currency }: { readonly currency: string | undefined }
       title={t("dashboard.widgets.topDebts.title")}
       action={
         <Link
-          to="/patients?filter=balance"
+          to="/patients?filter=overdue"
           data-testid="dashboard-debts-all"
           className="inline-flex items-center gap-1 text-label font-medium text-primary-600 hover:text-primary-700"
         >

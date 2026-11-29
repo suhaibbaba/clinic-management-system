@@ -1,6 +1,12 @@
-import { CLINICAL_DELETE_ERROR, PAYMENT_METHOD, USER_ROLE, type UserRole } from "@clinic/shared";
-import { eq } from "drizzle-orm";
-import { charges } from "@api/database/schema";
+import {
+  AUDIT_ACTION,
+  CLINICAL_DELETE_ERROR,
+  PAYMENT_METHOD,
+  USER_ROLE,
+  type UserRole,
+} from "@clinic/shared";
+import { and, eq } from "drizzle-orm";
+import { auditLog, charges } from "@api/database/schema";
 import {
   createPatient,
   nameParts,
@@ -157,6 +163,52 @@ describe("Deleting visits and procedures (e2e)", () => {
     for (const procedureId of [first, second]) {
       expect((await chargesOf(procedureId)).every((row) => row.reversedAt === null)).toBe(true);
     }
+  });
+
+  it("judges a procedure by the payments that cover it, oldest charge first", async () => {
+    const patientId = await newPatient();
+    const visitId = await newVisit(patientId);
+    const paidFor = await newProcedure(patientId, visitId, 36);
+    const unpaid = await newProcedure(patientId, visitId, 46);
+    await pay(patientId, "60");
+
+    const refused = await remove(`/performed-procedures/${paidFor}`, USER_ROLE.ADMIN);
+    expect(refused.statusCode).toBe(409);
+    expect(refused.json()).toMatchObject({ message: CLINICAL_DELETE_ERROR.HAS_PAYMENTS });
+    expect((await remove(`/performed-procedures/${unpaid}`, USER_ROLE.ADMIN)).statusCode).toBe(204);
+  });
+
+  it("voids a deleted visit's prescriptions, with an audit entry for each", async () => {
+    const patientId = await newPatient();
+    const visitId = await newVisit(patientId);
+    const prescription = await context.app.inject({
+      method: "POST",
+      url: "/prescriptions",
+      headers: as(USER_ROLE.DOCTOR),
+      payload: {
+        patientId,
+        visitId,
+        doctorId: fixtures.doctorId,
+        items: [{ drug: "Amoxicillin 500 mg", perDose: 1, timesPerDay: 3, days: 7 }],
+      },
+    });
+    expect(prescription.statusCode).toBe(201);
+    const prescriptionId = (prescription.json() as { id: string }).id;
+
+    expect((await remove(`/visits/${visitId}`, USER_ROLE.ADMIN)).statusCode).toBe(204);
+
+    const read = await context.app.inject({
+      method: "GET",
+      url: `/prescriptions/${prescriptionId}`,
+      headers: as(USER_ROLE.DOCTOR),
+    });
+    expect(read.statusCode).toBe(404);
+
+    const entries = await context.db
+      .select()
+      .from(auditLog)
+      .where(and(eq(auditLog.entity, "prescriptions"), eq(auditLog.entityId, prescriptionId)));
+    expect(entries.some((entry) => entry.action === AUDIT_ACTION.DELETE)).toBe(true);
   });
 
   it("keeps deleting a visit to an admin, not the doctor who wrote it", async () => {

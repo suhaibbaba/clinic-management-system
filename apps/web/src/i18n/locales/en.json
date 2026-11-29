@@ -587,7 +587,8 @@
     "payment": {
       "exceedsBalance": "The amount is more than the patient owes",
       "reversed": "A reversed payment, or its reversal, cannot be deleted: the balance depends on both",
-      "notAHolder": "This doctor does not take patients' payments; choose the clinic"
+      "notAHolder": "This doctor does not take patients' payments; choose the clinic",
+      "refundExceeds": "The refund is more than what is left of this payment"
     },
     "stock": {
       "insufficient": "More than is in stock; add stock or correct the count first",
@@ -607,7 +608,8 @@
     },
     "labOrder": {
       "expectedInPast": "The expected date cannot be in the past",
-      "teethNotCharted": "The clinic charts no teeth, so a lab order names no tooth"
+      "teethNotCharted": "The clinic charts no teeth, so a lab order names no tooth",
+      "billed": "A sent order counts toward the lab balance and cannot be deleted; cancel it instead"
     },
     "tooMany": "Too many requests in a short time; wait a moment and try again",
     "auth": {
@@ -639,7 +641,8 @@
       "notOnPercentage": "This doctor is on a salary, not a percentage",
       "pastMonth": "A change cannot start in a month that has passed",
       "notCollecting": "The clinic takes this doctor's payments, so there is nothing to receive from them",
-      "notClosed": "This month is not closed"
+      "notClosed": "This month is not closed",
+      "exceedsDue": "The amount is more than what is still due this month"
     },
     "document": {
       "unavailable": "Sending documents on WhatsApp is not set up for this clinic. Add the document template in the assistant settings.",
@@ -677,6 +680,11 @@
     },
     "user": {
       "lastAdmin": "The clinic must keep at least one active administrator. Make another user an administrator first."
+    },
+    "treatment": {
+      "paidAbovePrice": "The patient's payments for this treatment are more than its new price. Refund the difference from the statement first.",
+      "notBillable": "This treatment is switched off in the catalog, or its specialty is no longer on, so it cannot be billed",
+      "discountAbovePrice": "The discount cannot be larger than the price"
     }
   },
   "patients": {
@@ -772,7 +780,8 @@
     "assignedDoctor": "Treating Doctor",
     "assignedDoctorHint": "The doctor who follows this patient. It can be changed later.",
     "doctorFilter": "Doctor",
-    "allDoctors": "All doctors"
+    "allDoctors": "All doctors",
+    "overdue": "Overdue"
   },
   "chart": {
     "title": "Tooth Chart",
@@ -1069,7 +1078,10 @@
     "clearPeriod": "Clear Period",
     "heldBy": "Received by",
     "heldByHint": "Choose the doctor when the patient paid them directly; the doctor hands the clinic its share at the end of the month",
-    "heldByClinic": "The clinic"
+    "heldByClinic": "The clinic",
+    "refundAmount": "Amount to Refund",
+    "refundAmountHint": "Leave it empty to reverse the whole payment, or enter part of it to refund only that",
+    "refundWhole": "The whole payment"
   },
   "appointments": {
     "title": "Appointments",
@@ -2240,7 +2252,8 @@
       "overdueCaption": "{{count}} patients",
       "visits": "Visits Today",
       "collected": "Collected Today",
-      "newPatients": "New Patients Today"
+      "newPatients": "New Patients Today",
+      "heldByDoctors": "Doctors hold {{amount}}"
     },
     "lastAppointment": "Last Appointment",
     "schedule": {

@@ -374,6 +374,30 @@ describe("Labs (e2e)", () => {
   });
 
   describe("what counts toward the balance", () => {
+    it("deletes a draft but refuses an order the lab balance counts; cancelling corrects it", async () => {
+      const remove = (id: string) =>
+        context.app.inject({
+          method: "DELETE",
+          url: `/lab-orders/${id}`,
+          headers: auth(tokens[USER_ROLE.ADMIN]),
+        });
+
+      const draft = await createOrder({ workTypeId: bridgeId });
+      expect((await remove(draft.id)).statusCode).toBe(204);
+
+      const before = await balance();
+      const sent = await createOrder({ workTypeId: bridgeId });
+      await move(sent.id, "send");
+
+      const refused = await remove(sent.id);
+      expect(refused.statusCode).toBe(409);
+      expect(refused.json()).toMatchObject({ message: LAB_ORDER_ERROR.BILLED });
+      expect(Number((await balance()).owed)).toBe(Number(before.owed) + 120);
+
+      await move(sent.id, "cancel", USER_ROLE.ADMIN, { reason: "أُرسل بالخطأ" });
+      expect((await balance()).owed).toBe(before.owed);
+    });
+
     it("ignores a draft, counts it once sent", async () => {
       const before = await balance();
 

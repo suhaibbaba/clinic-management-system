@@ -200,7 +200,6 @@ export class PayrollController {
   }
 
   @Post(":month/close")
-  @Audit(PAYROLL_MONTHS_ENTITY, AUDIT_ACTION.CREATE, { entityIdSource: "response" })
   close(@CurrentUser() actor: AuthenticatedUser, @Param() params: MonthParamDto): Promise<Payroll> {
     return this.payroll.close(actor, params.month);
   }

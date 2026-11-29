@@ -24,6 +24,8 @@ export const PAYROLL_ADJUSTMENTS_ENTITY = "payroll_adjustments";
 
 export const PAYROLL_MONTHS_ENTITY = "payroll_months";
 
+export const OWNER_DRAWS_ENTITY = "owner_draws";
+
 export const LAB_WORK_TYPES_ENTITY = "lab_work_types";
 
 export const LABS_ENTITY = "labs";

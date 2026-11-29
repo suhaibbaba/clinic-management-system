@@ -11,6 +11,7 @@ import {
 import { sql } from "drizzle-orm";
 import {
   boolean,
+  check,
   date,
   index,
   integer,
@@ -196,6 +197,10 @@ export const performedProcedures = pgTable(
       table.performedAt,
     ),
     index("performed_procedures_visit_idx").on(table.visitId),
+    check(
+      "performed_procedures_discount_within_price",
+      sql`${table.discount} >= 0 and ${table.discount} <= ${table.price}`,
+    ),
   ],
 );
 

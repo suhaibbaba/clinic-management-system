@@ -57,6 +57,10 @@ export class PatientsService implements OnModuleInit {
       filters.push(LedgerService.owesFilter(actor.clinicId, patients.id));
     }
 
+    if (query.overdue && (await this.access.seesFinancialData(actor))) {
+      filters.push(LedgerService.overdueFilter(actor.clinicId, patients.id, undefined));
+    }
+
     if (query.doctorId) {
       filters.push(this.access.doctorFilter(actor.clinicId, query.doctorId, patients.id));
     }

@@ -313,12 +313,12 @@ describe("Billing", () => {
       renderWithProviders(<AppRoutes />, { route: "/billing/overdue" });
 
       expect(await screen.findByRole("heading", { name: ar.patients.title })).toBeVisible();
-      expect(screen.getByRole("radio", { name: new RegExp(ar.patients.owing) })).toBeChecked();
+      expect(screen.getByRole("radio", { name: new RegExp(ar.patients.overdue) })).toBeChecked();
 
       await waitFor(() =>
         expect(
           api.calls.some(
-            (call) => call.url.includes("/patients?") && call.url.includes("hasBalance=true"),
+            (call) => call.url.includes("/patients?") && call.url.includes("overdue=true"),
           ),
         ).toBe(true),
       );

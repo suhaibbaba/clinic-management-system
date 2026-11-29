@@ -1034,6 +1034,13 @@ export const CLINICAL_DELETE_ERROR = {
 } as const satisfies Record<string, string>;
 export type ClinicalDeleteError = EnumValue<typeof CLINICAL_DELETE_ERROR>;
 
+export const TREATMENT_ERROR = {
+  PAID_ABOVE_PRICE: "treatment_paid_above_price",
+  NOT_BILLABLE: "treatment_not_billable",
+  DISCOUNT_ABOVE_PRICE: "treatment_discount_above_price",
+} as const satisfies Record<string, string>;
+export type TreatmentError = EnumValue<typeof TREATMENT_ERROR>;
+
 export const DOCUMENT_SEND_ERROR = {
   UNAVAILABLE: "document_send_unavailable",
   FAILED: "document_send_failed",
@@ -1044,12 +1051,14 @@ export const PAYMENT_ERROR = {
   EXCEEDS_BALANCE: "payment_exceeds_balance",
   REVERSED: "payment_reversed",
   NOT_A_HOLDER: "payment_not_a_holder",
+  REFUND_EXCEEDS: "payment_refund_exceeds",
 } as const satisfies Record<string, string>;
 export type PaymentError = EnumValue<typeof PAYMENT_ERROR>;
 
 export const LAB_ORDER_ERROR = {
   EXPECTED_IN_PAST: "lab_order_expected_in_past",
   TEETH_NOT_CHARTED: "lab_order_teeth_not_charted",
+  BILLED: "lab_order_billed",
 } as const satisfies Record<string, string>;
 
 export const AUTH_ERROR = {
@@ -1289,6 +1298,7 @@ export const PAYROLL_ERROR = {
   PAST_MONTH: "payroll_past_month",
   NOT_COLLECTING: "payroll_not_collecting",
   NOT_CLOSED: "payroll_not_closed",
+  EXCEEDS_DUE: "payroll_exceeds_due",
 } as const;
 
 export const CLINIC_ERROR = {

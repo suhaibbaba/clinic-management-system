@@ -18,6 +18,7 @@ import {
   nameParts,
 } from "@test/helpers/patient-fixtures";
 import { auth, createTestContext, type TestClinic, type TestContext } from "@test/helpers/test-app";
+import { backdateLedger } from "@test/helpers/backdate-ledger";
 
 const TIME_ZONE = "Asia/Damascus";
 
@@ -139,9 +140,13 @@ describe("Dashboard (e2e)", () => {
 
     expect(procedure.statusCode).toBe(201);
 
+    const fresh = await summary(USER_ROLE.ADMIN);
+
+    await backdateLedger(context, patientId, 31);
+
     const before = await summary(USER_ROLE.ADMIN);
 
-    expect(before.overduePatients).toBeGreaterThanOrEqual(1);
+    expect(before.overduePatients).toBe((fresh.overduePatients ?? 0) + 1);
     expect(Number(before.overdueTotal)).toBeGreaterThanOrEqual(250);
 
     const list = await context.app.inject({

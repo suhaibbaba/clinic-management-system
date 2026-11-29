@@ -7,6 +7,7 @@ import {
   type OnModuleInit,
 } from "@nestjs/common";
 import {
+  AUDIT_ACTION,
   PAYMENT_COLLECTOR,
   PAY_PLAN_KIND,
   PAYROLL_ADJUSTMENT_KIND,
@@ -19,6 +20,7 @@ import {
   instantFromLocal,
   subtractMoney,
   localDate,
+  toMinorUnits,
   type CreatePayrollAdjustmentInput,
   type CreateSalaryPaymentInput,
   type MonthProfit,
@@ -33,6 +35,7 @@ import {
 } from "@clinic/shared";
 import { and, asc, desc, eq, inArray, isNull, lte, or, sql } from "drizzle-orm";
 import { AuditSnapshotRegistry } from "@api/modules/audit/services/audit-snapshot.registry";
+import { AuditService } from "@api/modules/audit/services/audit.service";
 import { clinicTimeZone } from "@api/common/database/clinic-time-zone";
 import { type AuthenticatedUser } from "@api/common/types/authenticated-user";
 import { DATABASE, type Database } from "@api/database/database.module";
@@ -49,6 +52,7 @@ import {
   type PayrollLineSnapshot,
 } from "@api/database/schema";
 import {
+  OWNER_DRAWS_ENTITY,
   PAYROLL_ADJUSTMENTS_ENTITY,
   PAYROLL_MONTHS_ENTITY,
   SALARY_TERMS_ENTITY,
@@ -95,6 +99,7 @@ export class PayrollService implements OnModuleInit {
     private readonly terms: PayTermsService,
     private readonly expenses: ExpensesService,
     private readonly auditSnapshots: AuditSnapshotRegistry,
+    private readonly audit: AuditService,
   ) {}
 
   onModuleInit(): void {
@@ -328,6 +333,14 @@ export class PayrollService implements OnModuleInit {
   ): Promise<StaffPayment> {
     await this.requireEmployee(actor, input.userId);
 
+    const closed = await this.closedMonth(actor.clinicId, month);
+    const { lines } = await this.monthFor(actor.clinicId, month, closed?.lines);
+    const remaining = lines.find((line) => line.userId === input.userId)?.remaining ?? ZERO;
+
+    if (toMinorUnits(input.amount) > toMinorUnits(remaining)) {
+      throw new ConflictException(PAYROLL_ERROR.EXCEEDS_DUE);
+    }
+
     return this.payments.record(
       actor,
       { userId: input.userId, kind: STAFF_PAYMENT_KIND.SALARY, month: monthStart(month) },
@@ -348,46 +361,81 @@ export class PayrollService implements OnModuleInit {
     const { lines, profit } = await this.monthFor(actor.clinicId, month);
 
     await this.db.transaction(async (tx) => {
-      await tx.insert(payrollMonths).values({
-        clinicId: actor.clinicId,
-        month: monthStart(month),
-        lines: lines.map(
-          ({
-            userId,
-            plan,
-            share,
-            shareBasis,
-            shareRate,
-            percentBase,
-            percentShare,
-            base,
-            extras,
-            cuts,
-            due,
-          }) => ({
-            userId,
-            plan,
-            share,
-            shareBasis,
-            shareRate,
-            percentBase,
-            percentShare,
-            base,
-            extras,
-            cuts,
-            due,
-          }),
-        ),
-        closedBy: actor.id,
-      });
+      const [closing] = await tx
+        .insert(payrollMonths)
+        .values({
+          clinicId: actor.clinicId,
+          month: monthStart(month),
+          lines: lines.map(
+            ({
+              userId,
+              plan,
+              share,
+              shareBasis,
+              shareRate,
+              percentBase,
+              percentShare,
+              base,
+              extras,
+              cuts,
+              due,
+            }) => ({
+              userId,
+              plan,
+              share,
+              shareBasis,
+              shareRate,
+              percentBase,
+              percentShare,
+              base,
+              extras,
+              cuts,
+              due,
+            }),
+          ),
+          closedBy: actor.id,
+        })
+        .returning();
 
-      await tx.insert(ownerDraws).values({
-        clinicId: actor.clinicId,
-        month: monthStart(month),
-        amount: profit.ownerProfit,
-        profit,
-        createdBy: actor.id,
-      });
+      const [draw] = await tx
+        .insert(ownerDraws)
+        .values({
+          clinicId: actor.clinicId,
+          month: monthStart(month),
+          amount: profit.ownerProfit,
+          profit,
+          createdBy: actor.id,
+        })
+        .returning();
+
+      if (!closing || !draw) {
+        throw new Error("Failed to close the payroll month");
+      }
+
+      await this.audit.record(
+        {
+          clinicId: actor.clinicId,
+          userId: actor.id,
+          action: AUDIT_ACTION.CREATE,
+          entity: PAYROLL_MONTHS_ENTITY,
+          entityId: closing.id,
+          oldValue: null,
+          newValue: { month: closing.month, lines: closing.lines },
+        },
+        tx,
+      );
+      await this.audit.record(
+        {
+          clinicId: actor.clinicId,
+          userId: actor.id,
+          action: AUDIT_ACTION.CREATE,
+          entity: OWNER_DRAWS_ENTITY,
+          entityId: draw.id,
+          oldValue: null,
+          newValue: { month: draw.month, amount: draw.amount, profit: draw.profit },
+        },
+        tx,
+      );
     });
 
     return this.payroll(actor, month);
@@ -416,7 +464,7 @@ export class PayrollService implements OnModuleInit {
         throw new ConflictException(PAYROLL_ERROR.NOT_CLOSED);
       }
 
-      await tx
+      const draws = await tx
         .update(ownerDraws)
         .set({ reversedAt: now, reversedBy: actor.id })
         .where(
@@ -425,7 +473,23 @@ export class PayrollService implements OnModuleInit {
             eq(ownerDraws.month, monthStart(month)),
             isNull(ownerDraws.reversedAt),
           ),
+        )
+        .returning({ id: ownerDraws.id, amount: ownerDraws.amount });
+
+      for (const draw of draws) {
+        await this.audit.record(
+          {
+            clinicId: actor.clinicId,
+            userId: actor.id,
+            action: AUDIT_ACTION.UPDATE,
+            entity: OWNER_DRAWS_ENTITY,
+            entityId: draw.id,
+            oldValue: { amount: draw.amount, reversedAt: null },
+            newValue: { amount: draw.amount, reversedAt: now.toISOString(), reason },
+          },
+          tx,
         );
+      }
 
       return row;
     });

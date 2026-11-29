@@ -41,7 +41,10 @@ export class DashboardService {
     const extras = {
       ...(pending !== undefined && { pendingBookings: pending }),
       ...(visitsToday !== undefined && { visitsToday }),
-      ...(collectedToday !== undefined && { collectedToday }),
+      ...(collectedToday !== undefined && {
+        collectedToday: collectedToday.collected,
+        heldByDoctorsToday: collectedToday.held,
+      }),
       ...(newPatientsToday !== undefined && { newPatientsToday }),
       ...(overdue !== undefined && {
         overdueTotal: overdue.total,

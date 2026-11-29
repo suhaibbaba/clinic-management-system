@@ -1,8 +1,10 @@
 import {
   LAB_COST_BEARER,
+  LAB_ORDER_BILLABLE_STATUSES,
   LAB_ORDER_STATUS,
   PAY_BASIS,
   PAY_PLAN_KIND,
+  STAFF_SHARE_BASIS,
   PERFORMED_PROCEDURE_STATUS,
   SETTLEMENT_LINE_STATUS,
   USER_ROLE,
@@ -170,7 +172,10 @@ export function settlementLines(scope: SettlementScope): SQL {
         from lab_orders lo
         where lo.performed_procedure_id = p.id
           and lo.deleted_at is null
-          and (lo.status <> ${LAB_ORDER_STATUS.CANCELLED} or lo.cost_kept)
+          and (lo.status in (${sql.join(
+            LAB_ORDER_BILLABLE_STATUSES.map((status) => sql`${status}`),
+            sql`, `,
+          )}) or (lo.status = ${LAB_ORDER_STATUS.CANCELLED} and lo.cost_kept))
       ) lab on true
       left join lateral (
         select -sum(sm.value) as cost
@@ -237,7 +242,11 @@ export function settlementLines(scope: SettlementScope): SQL {
                 else coalesce(d.clinic_share_percent, rule.clinic_share_percent, 0)
               end) as doctor_percent,
              u.role = ${USER_ROLE.VISITING_DOCTOR}
-               or coalesce(plan.kind::text, ${PAY_PLAN_KIND.SALARY}) <> ${PAY_PLAN_KIND.SALARY}
+               or (
+                 coalesce(plan.kind::text, ${PAY_PLAN_KIND.SALARY}) <> ${PAY_PLAN_KIND.SALARY}
+                 and coalesce(terms.basis::text, ${STAFF_SHARE_BASIS.TREATMENTS})
+                   = ${STAFF_SHARE_BASIS.TREATMENTS}
+               )
                as on_percentage
       from treated
       cross join lateral (
@@ -271,6 +280,13 @@ export function settlementLines(scope: SettlementScope): SQL {
         order by pp.effective_month desc, pp.created_at desc
         limit 1
       ) plan on true
+      left join lateral (
+        select st.basis
+        from share_terms st
+        where st.user_id = d.user_id and st.effective_month <= treated.month
+        order by st.effective_month desc, st.created_at desc
+        limit 1
+      ) terms on true
     ),
     priced as (
       select line.*,

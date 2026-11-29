@@ -1119,7 +1119,7 @@ describe("Inventory (e2e)", () => {
       ).toBe(true);
     });
 
-    it("lets only a manager reverse a priced purchase; unpriced stays with the technician", async () => {
+    it("keeps every stock reversal with the manager by default, priced or not", async () => {
       const itemId = await createItem({ name: `عكس ${uniquePhone()}` });
       const priced = (
         await move("purchase", { itemId, quantity: "1", unitPrice: "9" })
@@ -1134,8 +1134,10 @@ describe("Inventory (e2e)", () => {
         });
 
       expect((await reverse(priced.id, USER_ROLE.TECHNICIAN)).statusCode).toBe(403);
-      expect((await reverse(unpriced.id, USER_ROLE.TECHNICIAN)).statusCode).toBe(200);
+      expect((await reverse(unpriced.id, USER_ROLE.TECHNICIAN)).statusCode).toBe(403);
+      expect((await reverse(unpriced.id, USER_ROLE.DOCTOR)).statusCode).toBe(403);
       expect((await reverse(priced.id, USER_ROLE.ADMIN)).statusCode).toBe(200);
+      expect((await reverse(unpriced.id, USER_ROLE.ADMIN)).statusCode).toBe(200);
     });
   });
 
@@ -1212,18 +1214,19 @@ describe("Inventory (e2e)", () => {
       expect(create.statusCode).toBe(201);
     });
 
-    it("lets a technician reverse a stock movement — stock, not money", async () => {
+    it("leaves reversing a stock movement to the manager by default", async () => {
       const purchase = await move("purchase", { itemId, quantity: "5" });
       const purchaseId = (purchase.json() as StockMovement).id;
+      const reverse = (role: UserRole) =>
+        context.app.inject({
+          method: "PATCH",
+          url: `/inventory/movements/${purchaseId}/reverse`,
+          headers: auth(tokens[role]),
+          payload: { reason: "خطأ في الإدخال" },
+        });
 
-      const byTechnician = await context.app.inject({
-        method: "PATCH",
-        url: `/inventory/movements/${purchaseId}/reverse`,
-        headers: auth(tokens[USER_ROLE.TECHNICIAN]),
-        payload: { reason: "خطأ في الإدخال" },
-      });
-
-      expect(byTechnician.statusCode).toBe(200);
+      expect((await reverse(USER_ROLE.TECHNICIAN)).statusCode).toBe(403);
+      expect((await reverse(USER_ROLE.ADMIN)).statusCode).toBe(200);
     });
 
     it("reports another clinic’s item as 404 rather than 403", async () => {

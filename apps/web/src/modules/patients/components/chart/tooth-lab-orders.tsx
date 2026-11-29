@@ -1,4 +1,9 @@
-import { LAB_ORDER_STATUS, type LabOrderRow, type PerformedProcedure } from "@clinic/shared";
+import {
+  LAB_ORDER_STATUS,
+  countsTowardLabBalance,
+  type LabOrderRow,
+  type PerformedProcedure,
+} from "@clinic/shared";
 import { useState, type JSX } from "react";
 import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router-dom";
@@ -41,6 +46,8 @@ export function ToothLabOrders({
 
   const mayEdit = canEditLabOrder(can);
   const mayDelete = canDeleteLabOrder(can);
+  const deletable = (order: LabOrderRow): boolean =>
+    mayDelete && !countsTowardLabBalance(order.status) && !order.costKept;
   const mayOpen = canOpenLabOrders(can);
   const showPrice = canPriceLabWork(can);
 
@@ -86,7 +93,7 @@ export function ToothLabOrders({
                 <Badge tone={status.tone} className="shrink-0">
                   {t(status.label)}
                 </Badge>
-                {(editable || mayOpen || mayDelete) && (
+                {(editable || mayOpen || deletable(order)) && (
                   <RowMenu
                     label={t("labs.order.editTitle")}
                     data-testid={`tooth-panel-lab-order-${order.id}-menu`}
@@ -109,7 +116,7 @@ export function ToothLabOrders({
                         {t("labs.order.open")}
                       </MenuItem>
                     )}
-                    {mayDelete && (
+                    {deletable(order) && (
                       <MenuItem
                         icon="trash"
                         tone="danger"

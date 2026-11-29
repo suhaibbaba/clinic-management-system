@@ -1,0 +1,1 @@
+ALTER TABLE "performed_procedures" ADD CONSTRAINT "performed_procedures_discount_within_price" CHECK ("performed_procedures"."discount" >= 0 and "performed_procedures"."discount" <= "performed_procedures"."price");

@@ -587,7 +587,8 @@
     "payment": {
       "exceedsBalance": "Tutar hastanın borcundan fazla",
       "reversed": "Ters kaydı yapılmış bir ödeme veya onun ters kaydı silinemez: bakiye ikisine de bağlıdır",
-      "notAHolder": "Bu doktor hastaların ödemelerini almıyor; kliniği seçin"
+      "notAHolder": "Bu doktor hastaların ödemelerini almıyor; kliniği seçin",
+      "refundExceeds": "İade, bu ödemeden kalan tutardan fazla"
     },
     "stock": {
       "insufficient": "Stoktakinden fazla; önce stok ekleyin veya sayımı düzeltin",
@@ -607,7 +608,8 @@
     },
     "labOrder": {
       "expectedInPast": "Beklenen tarih geçmişte olamaz",
-      "teethNotCharted": "Klinik diş şeması tutmuyor, bu yüzden laboratuvar siparişinde diş belirtilmez"
+      "teethNotCharted": "Klinik diş şeması tutmuyor, bu yüzden laboratuvar siparişinde diş belirtilmez",
+      "billed": "Gönderilmiş bir sipariş laboratuvar bakiyesine sayılır ve silinemez; bunun yerine iptal edin"
     },
     "tooMany": "Kısa sürede çok fazla istek yapıldı; biraz bekleyip tekrar deneyin",
     "auth": {
@@ -639,7 +641,8 @@
       "notOnPercentage": "Bu doktor yüzdeyle değil maaşla çalışıyor",
       "pastMonth": "Değişiklik geçmiş bir ayda başlayamaz",
       "notCollecting": "Bu doktorun ödemelerini klinik alıyor, bu yüzden ondan tahsil edilecek bir şey yok",
-      "notClosed": "Bu ay kapatılmamış"
+      "notClosed": "Bu ay kapatılmamış",
+      "exceedsDue": "Tutar bu ay hâlâ ödenmesi gerekenden fazla"
     },
     "document": {
       "unavailable": "Bu klinik için WhatsApp'ta belge gönderimi kurulmamış. Asistan ayarlarına belge şablonunu ekleyin.",
@@ -677,6 +680,11 @@
     },
     "user": {
       "lastAdmin": "Kliniğin en az bir etkin yöneticisi kalmalı. Önce başka bir kullanıcıyı yönetici yapın."
+    },
+    "treatment": {
+      "paidAbovePrice": "Hastanın bu tedavi için ödemeleri yeni fiyattan fazla. Önce farkı ekstreden iade edin.",
+      "notBillable": "Bu tedavi katalogda kapalı ya da uzmanlığı artık açık değil, bu yüzden ücretlendirilemez",
+      "discountAbovePrice": "İndirim fiyattan büyük olamaz"
     }
   },
   "patients": {
@@ -772,7 +780,8 @@
     "assignedDoctor": "Sorumlu doktor",
     "assignedDoctorHint": "Bu hastayı takip eden doktor. Sonradan değiştirilebilir.",
     "doctorFilter": "Doktor",
-    "allDoctors": "Tüm doktorlar"
+    "allDoctors": "Tüm doktorlar",
+    "overdue": "Gecikmiş"
   },
   "chart": {
     "title": "Diş şeması",
@@ -1069,7 +1078,10 @@
     "clearPeriod": "Dönemi temizle",
     "heldBy": "Teslim alan",
     "heldByHint": "Hasta doğrudan doktora ödediyse doktoru seçin; doktor kliniğin payını ay sonunda teslim eder",
-    "heldByClinic": "Klinik"
+    "heldByClinic": "Klinik",
+    "refundAmount": "İade Tutarı",
+    "refundAmountHint": "Ödemenin tamamını ters kaydetmek için boş bırakın ya da yalnızca bir kısmını iade etmek için tutar girin",
+    "refundWhole": "Ödemenin tamamı"
   },
   "appointments": {
     "title": "Randevular",
@@ -2240,7 +2252,8 @@
       "overdueCaption": "{{count}} hasta",
       "visits": "Bugünkü ziyaretler",
       "collected": "Bugün tahsil edilen",
-      "newPatients": "Bugünkü yeni hastalar"
+      "newPatients": "Bugünkü yeni hastalar",
+      "heldByDoctors": "Doktorlarda {{amount}}"
     },
     "lastAppointment": "Son randevu",
     "schedule": {

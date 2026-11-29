@@ -124,6 +124,7 @@ export const listPatientsQuerySchema = paginationQuerySchema.extend({
   search: z.string().trim().min(1).max(120).optional(),
   gender: z.enum(GENDERS).optional(),
   hasBalance: z.stringbool().optional(),
+  overdue: z.stringbool().optional(),
   visitedSince: calendarDateSchema.optional(),
   doctorId: uuidSchema.optional(),
   sort: z.enum(PATIENT_SORTS).optional(),

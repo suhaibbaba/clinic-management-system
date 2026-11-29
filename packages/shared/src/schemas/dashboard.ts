@@ -22,6 +22,7 @@ export const dashboardSummarySchema = z.object({
   schedule: z.array(calendarAppointmentSchema).optional(),
   visitsToday: z.number().int().min(0).optional(),
   collectedToday: moneySchema.optional(),
+  heldByDoctorsToday: moneySchema.optional(),
   newPatientsToday: z.number().int().min(0).optional(),
 });
 

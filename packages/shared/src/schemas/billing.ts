@@ -54,6 +54,9 @@ export type CreatePaymentInput = z.infer<typeof createPaymentSchema>;
 
 export const reversePaymentSchema = z.object({
   reason: z.string().trim().min(3).max(500),
+  amount: wholeMoneySchema
+    .refine((value) => Number(value) > 0, "A refund must be greater than zero")
+    .optional(),
 });
 export type ReversePaymentInput = z.infer<typeof reversePaymentSchema>;
 

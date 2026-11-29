@@ -694,6 +694,13 @@
       "when": 1793723497459,
       "tag": "0098_copy_clinic_message_channel",
       "breakpoints": true
+    },
+    {
+      "idx": 99,
+      "version": "7",
+      "when": 1795994759037,
+      "tag": "0099_treatment_discount_within_price",
+      "breakpoints": true
     }
   ]
 }

@@ -9,7 +9,7 @@ import { Link } from "react-router-dom";
 import { StatCard, type StatTone } from "@clinic/ui";
 import { SkeletonKpi } from "@clinic/ui/components/skeleton";
 import { Money } from "@web/shared/components/money";
-import { formatDate } from "@web/shared/lib/format";
+import { formatDate, moneyText } from "@web/shared/lib/format";
 import { cn } from "@clinic/ui/lib/cn";
 
 export interface KeyNumbersProps {
@@ -62,7 +62,7 @@ export function KeyNumbers({ shown, data, currency, isLoading }: KeyNumbersProps
 
     if (key === DASHBOARD_KEY_NUMBER.OVERDUE && data?.overdueTotal !== undefined) {
       return (
-        <KpiLink key={key} to="/patients?filter=balance" data-testid="dashboard-kpi-overdue-link">
+        <KpiLink key={key} to="/patients?filter=overdue" data-testid="dashboard-kpi-overdue-link">
           <StatCard
             icon="money"
             data-testid="dashboard-kpi-overdue"
@@ -97,7 +97,13 @@ export function KeyNumbers({ shown, data, currency, isLoading }: KeyNumbersProps
           tone={toneFor(Number(data.collectedToday) > 0, "success")}
           label={t("dashboard.kpi.collected")}
           value={<Money amount={data.collectedToday} currency={currency} />}
-          caption={formatDate(data.date)}
+          caption={
+            data.heldByDoctorsToday !== undefined && Number(data.heldByDoctorsToday) !== 0
+              ? t("dashboard.kpi.heldByDoctors", {
+                  amount: moneyText(data.heldByDoctorsToday, currency),
+                })
+              : formatDate(data.date)
+          }
         />
       );
     }

@@ -202,9 +202,9 @@ packages/ui       components, tokens, the theme contract
    response, `firstName` / `lastName` where a screen is short of room. The web never splits a full
    name. Printed documents and patient messages use the clinic's document language.
 9. **Money is whole numbers in the interface, and a symbol.** `wholeMoneySchema` gates every write;
-   money inputs refuse a decimal separator; displays format with zero decimals, grouped the way the
-   clinic's country writes numbers. Storage stays `numeric(10,2)` and read schemas stay
-   `moneySchema`. The currency is its symbol from `CURRENCY_DEFINITIONS`, never a code or a name,
+   money inputs refuse a decimal separator; displays format with zero decimals, rounded half up,
+   grouped the way the clinic's country writes numbers. Storage stays `numeric(10,2)` and read
+   schemas stay `moneySchema`. The currency is its symbol from `CURRENCY_DEFINITIONS`, never a code or a name,
    and it cannot change once the clinic has recorded money.
 10. **Translations are editable per clinic.** `translation_overrides` stores only what an admin
     changed; the locale files remain the default, so improved wording still reaches untouched keys

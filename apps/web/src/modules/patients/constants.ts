@@ -37,6 +37,8 @@ export const PATIENT_TAB_PARAMS = ["page", "perPage", "type", "status", "chart"]
 
 export const PATIENTS_BALANCE_FILTER = "balance";
 
+export const PATIENTS_OVERDUE_FILTER = "overdue";
+
 export const PATIENTS_VISITED_FILTER = "visited";
 
 export const TIMELINE_ENTRY_ICONS: Record<TimelineEntryType, IconName> = {

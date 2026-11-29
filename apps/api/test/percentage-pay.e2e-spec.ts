@@ -2,6 +2,7 @@ import {
   RULE,
   PAYROLL_ERROR,
   USER_ROLE,
+  addDays,
   addMoney,
   subtractMoney,
   type DoctorSettlement,
@@ -164,6 +165,43 @@ describe("Percentage pay (e2e)", () => {
         doctorShare: "360.00",
         status: "unpaid",
       });
+    });
+
+    it("counts linked lab work as materials only once it is sent", async () => {
+      await rules({});
+      const id = await treat({});
+      const lab = await send("POST", "/labs", { name: `مخبر ${uniquePhone()}` });
+      expect(lab.statusCode).toBe(201);
+      const order = await send("POST", "/lab-orders", {
+        labId: (lab.json() as { id: string }).id,
+        patientId,
+        doctorId: visitorId,
+        performedProcedureId: id,
+        price: "150",
+      });
+      expect(order.statusCode).toBe(201);
+
+      expect((await line(id))?.materialCost).toBe("0.00");
+
+      const sent = await send("PATCH", `/lab-orders/${(order.json() as { id: string }).id}/send`);
+      expect(sent.statusCode).toBe(200);
+      expect((await line(id))?.materialCost).toBe("150.00");
+    });
+
+    it("refuses an override on a treatment of a closed payroll month", async () => {
+      const lastMonth = addDays(`${THIS_MONTH}-01`, -1).slice(0, 7);
+      const id = await treat({ performedAt: new Date(`${lastMonth}-15T10:00:00Z`).toISOString() });
+      expect((await adjust(id, { materialCost: "10" })).statusCode).toBe(204);
+
+      expect((await send("POST", `/payroll/${lastMonth}/close`)).statusCode).toBe(201);
+      try {
+        const refused = await adjust(id, { materialCost: "20" });
+        expect(refused.statusCode).toBe(409);
+        expect(refused.json()).toMatchObject({ message: PAYROLL_ERROR.MONTH_CLOSED });
+      } finally {
+        const reopened = await send("POST", `/payroll/${lastMonth}/reopen`, { reason: "اختبار" });
+        expect(reopened.statusCode).toBe(201);
+      }
     });
 
     it("charges no tax on a treatment type the clinic marked tax-exempt", async () => {
@@ -375,6 +413,27 @@ describe("Percentage pay (e2e)", () => {
       const both = await month();
       expect(both?.expected).toBe(addMoney(both?.due ?? "0.00", both?.sharePayable ?? "0.00"));
       expect(both?.owed).toBe(subtractMoney(both?.expected ?? "0.00", both?.received ?? "0.00"));
+    });
+
+    it("gives no treatment lines to a doctor whose share is taken from collections or profit", async () => {
+      const doctorUser = clinic.userIds[USER_ROLE.DOCTOR];
+      const id = await treat({ doctorId: fixtures.doctorId });
+      const basis = (value: string, percent: number) =>
+        send("PUT", `/payroll/share-terms/${doctorUser}`, {
+          basis: value,
+          percent,
+          effectiveMonth: THIS_MONTH,
+        });
+
+      expect(await line(id, fixtures.doctorId)).toBeDefined();
+
+      for (const other of ["collections", "profit"]) {
+        expect((await basis(other, 5)).statusCode).toBe(200);
+        expect(await line(id, fixtures.doctorId)).toBeUndefined();
+      }
+
+      expect((await basis("treatments", 0)).statusCode).toBe(200);
+      expect(await line(id, fixtures.doctorId)).toBeDefined();
     });
 
     it("lists a visiting doctor on their share alone", async () => {

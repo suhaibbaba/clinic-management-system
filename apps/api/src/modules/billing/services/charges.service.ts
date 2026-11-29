@@ -1,13 +1,13 @@
 import { ConflictException, Inject, Injectable } from "@nestjs/common";
-import { CLINICAL_DELETE_ERROR } from "@clinic/shared";
+import { CLINICAL_DELETE_ERROR, TREATMENT_ERROR, toMinorUnits } from "@clinic/shared";
 import { eq, sql } from "drizzle-orm";
-import { LedgerService } from "@api/modules/billing/services/ledger.service";
 import { DATABASE, type Database, type DatabaseExecutor } from "@api/database/database.module";
-import { charges, patients } from "@api/database/schema";
+import { charges } from "@api/database/schema";
 import {
   ProcedureBillingEvent,
   isBillable,
   currentChargePredicate,
+  paidCoverage,
 } from "@api/modules/billing/lib/charges";
 import { negate } from "@api/common/lib/money";
 
@@ -21,27 +21,46 @@ export class ChargesService {
     patientId: string,
     performedProcedureIds: readonly string[],
   ): Promise<void> {
-    if (performedProcedureIds.length === 0) {
-      return;
-    }
+    const covered = await this.coveredOf(tx, clinicId, patientId, performedProcedureIds);
 
-    const ids = sql.join(
-      performedProcedureIds.map((id) => sql`${id}::uuid`),
-      sql`, `,
-    );
-    const rows = await tx.execute<{ removable: boolean }>(sql`
-      select ${LedgerService.balanceOf(clinicId, patients.id)} >= coalesce((
-        select sum(amount - discount) from charges
-        where clinic_id = ${clinicId} and patient_id = ${patientId}
-          and performed_procedure_id in (${ids})
-          and deleted_at is null and reverses_id is null and reversed_at is null
-      ), 0) as removable
-      from patients where id = ${patientId}
-    `);
-
-    if (rows[0]?.removable !== true) {
+    if ([...covered.values()].some((amount) => amount > 0)) {
       throw new ConflictException(CLINICAL_DELETE_ERROR.HAS_PAYMENTS);
     }
+  }
+
+  async assertAmendable(tx: DatabaseExecutor, event: ProcedureBillingEvent): Promise<void> {
+    const billed = isBillable(event.status)
+      ? toMinorUnits(event.price) - toMinorUnits(event.discount)
+      : 0;
+    const covered = await this.coveredOf(tx, event.clinicId, event.patientId, [
+      event.performedProcedureId,
+    ]);
+
+    if ((covered.get(event.performedProcedureId) ?? 0) > billed) {
+      throw new ConflictException(TREATMENT_ERROR.PAID_ABOVE_PRICE);
+    }
+  }
+
+  private async coveredOf(
+    tx: DatabaseExecutor,
+    clinicId: string,
+    patientId: string,
+    performedProcedureIds: readonly string[],
+  ): Promise<Map<string, number>> {
+    if (performedProcedureIds.length === 0) {
+      return new Map();
+    }
+
+    const rows = await tx.execute<{ unit: string; covered: string }>(
+      sql`${paidCoverage(clinicId, patientId)}
+        select unit::text as unit, covered::text as covered from coverage
+        where unit in (${sql.join(
+          performedProcedureIds.map((id) => sql`${id}::uuid`),
+          sql`, `,
+        )})`,
+    );
+
+    return new Map([...rows].map((row) => [row.unit, toMinorUnits(row.covered)]));
   }
 
   async onProcedureRecorded(tx: DatabaseExecutor, event: ProcedureBillingEvent): Promise<void> {

@@ -3,6 +3,7 @@ import {
   PAYMENT_ERROR,
   PAYROLL_ERROR,
   USER_ROLE,
+  type DashboardSummary,
   type DoctorSettlement,
   type Payment,
   type PaymentHolder,
@@ -177,9 +178,23 @@ describe("A doctor who takes the patients' money (e2e)", () => {
   });
 
   it("settles the patient's account and leaves the money with the doctor", async () => {
+    const dashboard = async (): Promise<DashboardSummary> =>
+      (
+        await context.app.inject({
+          method: "GET",
+          url: "/dashboard/summary",
+          headers: as(USER_ROLE.ADMIN),
+        })
+      ).json() as DashboardSummary;
+    const before = await dashboard();
+
     const response = await pay(collectorId);
     expect(response.statusCode).toBe(201);
     expect((response.json() as Payment).heldBy).toBe(collectorId);
+
+    const after = await dashboard();
+    expect(after.collectedToday).toBe(before.collectedToday);
+    expect(Number(after.heldByDoctorsToday) - Number(before.heldByDoctorsToday)).toBe(1000);
 
     const balance = await context.app.inject({
       method: "GET",

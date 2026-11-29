@@ -42,9 +42,17 @@ import { ageInYears } from "@web/modules/patients/lib/age";
 import { cn } from "@clinic/ui/lib/cn";
 import { useDebounced } from "@web/shared/hooks/use-debounced";
 import { isRefetching } from "@clinic/ui/lib/use-delayed-loading";
-import { PATIENTS_BALANCE_FILTER, PATIENTS_VISITED_FILTER } from "@web/modules/patients/constants";
+import {
+  PATIENTS_BALANCE_FILTER,
+  PATIENTS_OVERDUE_FILTER,
+  PATIENTS_VISITED_FILTER,
+} from "@web/modules/patients/constants";
 
-type PatientFilter = typeof PATIENTS_BALANCE_FILTER | typeof PATIENTS_VISITED_FILTER | "all";
+type PatientFilter =
+  | typeof PATIENTS_BALANCE_FILTER
+  | typeof PATIENTS_OVERDUE_FILTER
+  | typeof PATIENTS_VISITED_FILTER
+  | "all";
 
 function startOfThisMonth(): string {
   const now = new Date();
@@ -71,7 +79,11 @@ export function PatientsPage(): JSX.Element {
 
   const raw = params.get("filter");
   const filter: PatientFilter =
-    raw === PATIENTS_BALANCE_FILTER || raw === PATIENTS_VISITED_FILTER ? raw : "all";
+    raw === PATIENTS_BALANCE_FILTER ||
+    raw === PATIENTS_OVERDUE_FILTER ||
+    raw === PATIENTS_VISITED_FILTER
+      ? raw
+      : "all";
   const sortBy: PatientSort | null = params.get("sort") === "balance" ? "balance" : null;
   const sortDir: SortDirection = params.get("dir") === "asc" ? "asc" : "desc";
   const doctorId = params.get("doctor") ?? "";
@@ -149,12 +161,14 @@ export function PatientsPage(): JSX.Element {
     limit: perPage,
     ...(debouncedSearch.trim() !== "" && { search: debouncedSearch.trim() }),
     ...(filter === PATIENTS_BALANCE_FILTER && showBalance && { hasBalance: true }),
+    ...(filter === PATIENTS_OVERDUE_FILTER && showBalance && { overdue: true }),
     ...(filter === PATIENTS_VISITED_FILTER && { visitedSince: startOfThisMonth() }),
     ...(doctorId !== "" && { doctorId }),
     ...(sortBy !== null && showBalance && { sort: sortBy, dir: sortDir }),
   });
 
   const owing = usePatients({ page: 1, limit: 1, hasBalance: true }, { enabled: showBalance });
+  const overdue = usePatients({ page: 1, limit: 1, overdue: true }, { enabled: showBalance });
 
   const columns = useMemo<Column<PatientView>[]>(() => {
     const base: Column<PatientView>[] = [
@@ -306,6 +320,11 @@ export function PatientsPage(): JSX.Element {
                     value: PATIENTS_BALANCE_FILTER as PatientFilter,
                     label: t("patients.owing"),
                     ...(owing.data !== undefined && { count: owing.data.total }),
+                  },
+                  {
+                    value: PATIENTS_OVERDUE_FILTER as PatientFilter,
+                    label: t("patients.overdue"),
+                    ...(overdue.data !== undefined && { count: overdue.data.total }),
                   },
                 ]
               : []),

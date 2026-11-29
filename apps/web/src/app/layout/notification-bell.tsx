@@ -55,7 +55,7 @@ export function NotificationBell(): JSX.Element {
   const alerts = useInventoryAlerts(mayStock);
 
   const seesMoney = user !== null && canSeeBilling(can);
-  const owing = usePatients({ page: 1, limit: 1, hasBalance: true }, { enabled: seesMoney });
+  const owing = usePatients({ page: 1, limit: 1, overdue: true }, { enabled: seesMoney });
 
   const stock =
     alerts.data &&
@@ -91,7 +91,7 @@ export function NotificationBell(): JSX.Element {
       key: "overdueBalances",
       icon: "money",
       count: seesMoney ? owing.data?.total : 0,
-      to: "/patients?filter=balance",
+      to: "/patients?filter=overdue",
     },
   ];
 
