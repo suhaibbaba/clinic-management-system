@@ -4,7 +4,13 @@ import { eq } from "drizzle-orm";
 import { clinics, passkeys, users } from "@api/database/schema";
 import { REFRESH_COOKIE_NAME } from "@api/modules/auth/lib/refresh-cookie";
 import { SoftAuthenticator } from "@test/helpers/soft-authenticator";
-import { auth, createTestContext, type TestClinic, type TestContext } from "@test/helpers/test-app";
+import {
+  auth,
+  createTestContext,
+  TEST_PASSWORD,
+  type TestClinic,
+  type TestContext,
+} from "@test/helpers/test-app";
 
 interface Challenge {
   challengeId: string;
@@ -140,6 +146,42 @@ describe("Passkeys (e2e)", () => {
     const elsewhere = authenticator.assert(options.challenge, { origin: "https://evil.test" });
 
     expect((await signIn(challengeId, elsewhere)).statusCode).toBe(401);
+  });
+
+  it("asks for user verification and refuses an assertion made without it", async () => {
+    const other = await context.createClinic();
+    const authenticator = new SoftAuthenticator();
+    await register(authenticator, await context.login(other.phones[USER_ROLE.RECEPTIONIST]));
+
+    const { challengeId, options } = await loginOptions();
+    const unverified = authenticator.assert(options.challenge, { userVerified: false });
+
+    expect(options).toMatchObject({ userVerification: "required" });
+    expect((await signIn(challengeId, unverified)).statusCode).toBe(401);
+  });
+
+  it("counts a failed passkey toward its owner's sign-in lockout", async () => {
+    const other = await context.createClinic();
+    const authenticator = new SoftAuthenticator();
+    await register(authenticator, await context.login(other.phones[USER_ROLE.TECHNICIAN]));
+
+    for (let attempt = 0; attempt < 5; attempt += 1) {
+      const { challengeId, options } = await loginOptions();
+      const forged = authenticator.assert(options.challenge, { signWith: new SoftAuthenticator() });
+
+      expect((await signIn(challengeId, forged)).statusCode).toBe(401);
+    }
+
+    const { challengeId, options } = await loginOptions();
+    const genuine = await signIn(challengeId, authenticator.assert(options.challenge));
+    const password = await context.app.inject({
+      method: "POST",
+      url: "/auth/login",
+      payload: { identifier: other.phones[USER_ROLE.TECHNICIAN], password: TEST_PASSWORD },
+    });
+
+    expect(genuine.statusCode).toBe(429);
+    expect(password.statusCode).toBe(429);
   });
 
   it("refuses a registration made for another site", async () => {

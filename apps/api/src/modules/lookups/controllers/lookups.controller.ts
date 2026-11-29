@@ -31,7 +31,7 @@ export class LookupsController {
   constructor(private readonly lookups: LookupsService) {}
 
   @Get()
-  @Roles(USER_ROLE.DOCTOR, USER_ROLE.TECHNICIAN, USER_ROLE.RECEPTIONIST)
+  @Roles(USER_ROLE.DOCTOR, USER_ROLE.VISITING_DOCTOR, USER_ROLE.TECHNICIAN, USER_ROLE.RECEPTIONIST)
   bundle(
     @CurrentUser() actor: AuthenticatedUser,
     @Query() query: ListLookupsQueryDto,

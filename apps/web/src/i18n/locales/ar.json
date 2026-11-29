@@ -244,7 +244,9 @@
     "confirmRemovePhoto": "إزالة الصورة؟",
     "joinedOn": "تاريخ الانضمام",
     "firstNameIn": "الاسم الأول {{language}}",
-    "lastNameIn": "اسم العائلة {{language}}"
+    "lastNameIn": "اسم العائلة {{language}}",
+    "deactivateTitle": "إيقاف حساب {{name}}؟",
+    "deactivateConsequence": "يُسجَّل خروجه من كل الأجهزة ولا يستطيع الدخول حتى يُعاد تفعيل الحساب. تبقى سجلاته كما هي."
   },
   "doctors": {
     "title": "الأطباء",
@@ -556,7 +558,8 @@
     "entities": {
       "users": "مستخدم",
       "doctors": "طبيب",
-      "clinics": "عيادة"
+      "clinics": "عيادة",
+      "role_capabilities": "صلاحية"
     },
     "period": "المدة"
   },
@@ -703,6 +706,9 @@
     "clinic": {
       "currencyLocked": "لا يمكن تغيير العملة بعد تسجيل أي مبلغ في العيادة.",
       "suspended": "اشتراك العيادة موقوف: يمكنك عرض السجلات فقط. تواصل مع مزوّد النظام لتجديده."
+    },
+    "user": {
+      "lastAdmin": "يجب أن يبقى للعيادة مدير نشط واحد على الأقل. اجعل مستخدمًا آخر مديرًا أولًا."
     }
   },
   "patients": {
@@ -2963,7 +2969,8 @@
     "expandAll": "فتح الكل",
     "collapseAll": "إغلاق الكل",
     "noMatch": "لا توجد صلاحية تطابق البحث",
-    "saved": "تم حفظ الصلاحيات"
+    "saved": "تم حفظ الصلاحيات",
+    "adminOnly": "{{permission}}: للمدير وحده، ولا يمكن منحها"
   },
   "notifications": {
     "markAllRead": "تعليم الكل كمقروء",

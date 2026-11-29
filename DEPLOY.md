@@ -328,6 +328,10 @@ Every clinic signs in on its own **dashboard domain**, such as `admin.abuobaidcl
 On that host the API knows the clinic before anybody signs in: its Google sign-in is the clinic's
 own, passkeys made there belong to that host, and the clinic's emails link to it.
 
+An address that is neither a clinic's dashboard domain nor its site domain serves nobody: sign-in
+is refused there, and the public site and branding answer 404. `SINGLE_CLINIC_HOST_FALLBACK=true`
+makes such an address serve the only clinic there is; it is for local development, never a server.
+
 ### The clinic's own email and Google keys
 
 Set on the clinic's page in the vendor console, **Email & Google** tab, never by the clinic. The

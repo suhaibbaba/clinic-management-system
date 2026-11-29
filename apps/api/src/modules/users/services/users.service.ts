@@ -12,6 +12,8 @@ import {
   ALLOWED_USER_PHOTO_MIME_TYPES,
   AUDIT_ACTION,
   MAX_USER_PHOTO_BYTES,
+  USER_ERROR,
+  USER_ROLE,
   type ConfirmUserPhotoInput,
   type CreateUserInput,
   type ListUsersQuery,
@@ -191,6 +193,10 @@ export class UsersService implements OnModuleInit {
       throw new ForbiddenException("Only an administrator changes a role, status or joining date");
     }
 
+    if ((input.role !== undefined && input.role !== USER_ROLE.ADMIN) || input.isActive === false) {
+      await this.assertAnotherAdminRemains(actor.clinicId, existing);
+    }
+
     if (id === actor.id) {
       if (input.isActive === false) {
         throw new BadRequestException("You cannot deactivate your own account");
@@ -283,11 +289,13 @@ export class UsersService implements OnModuleInit {
   }
 
   async softDelete(actor: AuthenticatedUser, id: string): Promise<void> {
-    await this.findInClinicOrFail(actor.clinicId, id);
+    const existing = await this.findInClinicOrFail(actor.clinicId, id);
 
     if (id === actor.id) {
       throw new BadRequestException("You cannot delete your own account");
     }
+
+    await this.assertAnotherAdminRemains(actor.clinicId, existing);
 
     await this.db.transaction(async (tx) => {
       const stamp = { deletedAt: new Date(), updatedAt: new Date(), updatedBy: actor.id };
@@ -382,6 +390,27 @@ export class UsersService implements OnModuleInit {
 
   async signPhoto(key: string | null): Promise<string | null> {
     return key ? (await this.storage.createDownloadUrl(key)).url : null;
+  }
+
+  private async assertAnotherAdminRemains(clinicId: string, target: UserRow): Promise<void> {
+    if (target.role !== USER_ROLE.ADMIN || !target.isActive) {
+      return;
+    }
+
+    const [others] = await this.db
+      .select({ value: count() })
+      .from(users)
+      .where(
+        this.scope.where(
+          users,
+          clinicId,
+          and(eq(users.role, USER_ROLE.ADMIN), eq(users.isActive, true), ne(users.id, target.id)),
+        ),
+      );
+
+    if ((others?.value ?? 0) === 0) {
+      throw new ConflictException(USER_ERROR.LAST_ADMIN);
+    }
   }
 
   private async hasDoctorProfile(clinicId: string, userId: string): Promise<boolean> {

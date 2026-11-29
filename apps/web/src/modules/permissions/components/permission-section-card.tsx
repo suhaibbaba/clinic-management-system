@@ -124,16 +124,28 @@ export function PermissionSectionCard({
                   {EDITABLE_ROLES.map((role) => (
                     <td key={role} className="px-3 py-2 text-center group-hover:bg-inset">
                       <span className="inline-flex align-middle">
-                        <Switch
-                          data-testid={`permission-switch-${row.keys[0] ?? ""}-${role}`}
-                          checked={granted(role, row)}
-                          onCheckedChange={(next) => onChange(role, row, next)}
-                          label={t("permissions.cell", {
-                            permission: row.label,
-                            role: t(`roles.${role}`),
-                          })}
-                          hideLabel
-                        />
+                        {row.adminOnly ? (
+                          <span
+                            data-testid={`permission-locked-${row.keys[0] ?? ""}-${role}`}
+                            role="img"
+                            aria-label={t("permissions.adminOnly", { permission: row.label })}
+                            title={t("permissions.adminOnly", { permission: row.label })}
+                            className="inline-flex text-ink-muted"
+                          >
+                            <Icon name="lock" className="size-4" />
+                          </span>
+                        ) : (
+                          <Switch
+                            data-testid={`permission-switch-${row.keys[0] ?? ""}-${role}`}
+                            checked={granted(role, row)}
+                            onCheckedChange={(next) => onChange(role, row, next)}
+                            label={t("permissions.cell", {
+                              permission: row.label,
+                              role: t(`roles.${role}`),
+                            })}
+                            hideLabel
+                          />
+                        )}
                       </span>
                     </td>
                   ))}

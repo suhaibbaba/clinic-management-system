@@ -20,6 +20,10 @@ Users belong to one clinic and have exactly one role (v1). `admin` implicitly pa
 
 **Every permission is a capability a clinic can change.** The matrix below is the shipped default. Each endpoint is a capability, and so is each data rule below (`RULE` in `packages/shared`); the Permissions page grants or withdraws any of them per role. The sidebar and the route guards follow the same capabilities, so a page appears the moment its list capability is granted.
 
+**Some capabilities are the administrator's alone** (`ADMIN_ONLY_CAPABILITIES` in `packages/shared`): creating, editing (role and status included), deleting a user and setting their password (`users.create`, `users.update`, `users.remove`, `users.resetPassword`), changing permissions (`permissions.update`), the audit log (`audit.list`), soft-deleting a financial record (`payments.remove`, `lab-orders.remove`) and editing translations (`translations.upsert`, `translations.save`, `translations.reset`). The Permissions API refuses to grant one (400), a grant already stored is ignored, and the Permissions page shows them locked. Everyone still edits their own account (below). Money reversals and settlement payouts stay grantable, and are audited. Every permission change writes an audit entry (`role_capabilities`) with the role's grant before and after.
+
+**The clinic always keeps an active administrator:** deleting, deactivating or demoting the last active `admin` answers 409 `user_last_admin`. Deactivating a user asks for confirmation first.
+
 **Paid modules** sit above the matrix. A clinic has a `modules` list; while a module is off its capabilities are refused to everyone, admin included, and leave the session and the Permissions page, so its pages, tabs, buttons and widgets go with them. Its data stays and returns when the module is switched back on. Only the vendor switches one on: from the vendor console's subscription (plan modules plus add-ons), or with `pnpm -C apps/api module:enable <clinic slug> <module>` (and `module:disable`, `module:list`) for a clinic without a subscription. A controller names its module with `@ClinicFeature`; a controller without one is core (patients, visits, the timeline, billing, users, permissions, audit, settings, lists, notes, the dashboard).
 
 | Module | Covers | Needs |
@@ -70,7 +74,7 @@ Shipped defaults, each changeable per clinic on the Permissions page. Doctor and
 ### Core
 | Resource | admin | doctor | technician | receptionist |
 |---|---|---|---|---|
-| Clinic settings, templates | CRUD | R | R | R |
+| Clinic settings, templates | CRUD | R² | R² | R² |
 | Users & roles | CRUD | own RU¹ | own RU¹ | own RU¹ |
 | Doctors & schedules | CRUD | R (own U: schedule) | R | R |
 | Doctor time off | CRUD | R (own CRUD) | R | R |
@@ -78,6 +82,8 @@ Shipped defaults, each changeable per clinic on the Permissions page. Doctor and
 | Specialties & procedure catalog | CRUD | R | R | R (names/prices only) |
 | Clinic notes (noticeboard) | CRUD | CRU (own) | CRU (own) | CRU (own) |
 | Audit log | R | — | — | — |
+
+² Without `clinics.update`, `GET /clinic` carries only the settings every screen needs — `appointments`, `locale`, `timezone` and `documents`; the rest of `settings` (booking, notifications, inventory, the assistant's) is absent. `GET /doctors` carries each doctor's phone and email only with `users.findOne`, and its search matches a phone only then.
 
 ### Patients
 | Resource | admin | doctor | technician | receptionist |
@@ -165,6 +171,7 @@ Everything a `doctor` may do on a patient's clinical record, scoped by global ru
 | Patient timeline | R (assigned; clinical entries and appointments, no payments, charges, lab or supply entries) |
 | Appointments & calendar | R (own) |
 | Doctors list | R |
+| The clinic's lists (`GET /lookups`) | R |
 | Billing, labs, inventory, waiting list, reports, assistant | — |
 
 A visiting doctor is a contractor, not staff. Only `admin` creates one, from the Doctors page (`POST /doctors/visiting`): the account and its `doctors` row together, with a specialty, a default appointment length, optional working days and the clinic's share, and without a password. Without working days they are bookable any time the clinic is open. They are never offered on the public booking page. The users screen may not create or assign the role. The admin activates the account later by invitation or by setting a password.
@@ -173,7 +180,7 @@ A visiting doctor is a contractor, not staff. Only `admin` creates one, from the
 
 **Doctor collects.** By default the clinic takes the patients' payments and pays each doctor their share. A doctor may instead take the payments themselves and hand the clinic its share at the end of the month: only `admin` sets who collects, per doctor from a month onward and never from a past one (`/doctors/:id/collection-terms`, append-only). A payment is still recorded on the patient's account, so their balance stays right; `heldBy` names the doctor who kept it, and only a doctor who collects this month may be named (`GET /payments/holders`, with `payments.create`'s default roles). Money a doctor holds counts as paid to them: their settlement balance is earned − paid out − held + handed back, and a negative balance is what the doctor owes the clinic. Only `admin` records the doctor handing money to the clinic (`POST /doctors/:id/remittances`, a `remittance` row in `staff_payments` for a month in which they collect), corrected by reversal like every staff payment. The payroll month shows each doctor's held and handed-back money for that month beside what is owed to them, and the doctor's own `GET /me/settlement` shows what they owe. Profit is unchanged: a held payment is still a patient payment.
 
-**Own account.**¹ Every signed-in user, a visiting doctor included, reads and edits their own account through the same routes the admin uses (`GET`/`PATCH /users/:id`, `/users/:id/photo*`, `POST /users/:id/send-password-reset` on their own id): name, phone, email and photo, and a password link to their own email, which opens the secure set-password page. There is no in-app password change. A role, status or joining date is the admin's; changing your own is a 403. Another user's account is a 403 unless the clinic grants the capability.
+**Own account.**¹ Every signed-in user, a visiting doctor included, reads and edits their own account through the same routes the admin uses (`GET`/`PATCH /users/:id`, `/users/:id/photo*`, `POST /users/:id/send-password-reset` on their own id): name, phone, email and photo, and a password link to their own email, which opens the secure set-password page. There is no in-app password change. A role, status or joining date is the admin's; changing your own is a 403. Another user's account is read only with `users.findOne` when the clinic grants it; changing it is the administrator's alone.
 
 **Payroll.** Only `admin` sees or changes pay (`/payroll/*`, `/payroll-adjustments/:id/reverse`, `/staff-payments/:id/reverse`). Each staff member has a pay plan from a month onward — salary, percentage, or salary and percentage (`/payroll/plans/:id`); a visiting doctor is always on a percentage of their treatments and is listed in payroll for their share alone. A percentage is taken from one basis chosen per person from a month onward (`/payroll/share-terms/:id`): the doctor's own treatments (only for somebody with a doctor profile, at the clinic's rate), every patient payment that month, or the month's profit; the last two are the person's own percentage and are paid with their salary. A salary applies from a month onward (a raise is a new row; earlier months keep theirs), with a joining date never in the future; staff appear from the month they joined. Per month: salary (when the plan includes one) + a percentage of payments or profit + extras − cuts = due; due − paid = remaining; the percentage earned that month is shown beside it and paid through the doctor's settlement. Extras, cuts and payments are append-only and corrected by reversal. A month closes only once it has ended. Closing a month freezes its plans, salaries, shares, extras and cuts; payments and their reversals still go through. Only `admin` reopens a closed month (`POST /payroll/:month/reopen`, with a reason): the closing and its owner's draw are marked reversed, never deleted, and closing the month again records them anew. The clinic's share of each treatment's net is one general rate in the percentage rules; a doctor follows it unless given their own rate (`/doctors/:id/settlement-terms`, `null` to follow the general rate again), so changing the general rate moves every doctor who follows it. The percentage rules — the general clinic rate, tax, operating expenses, the basis (treatments done or payments collected) and who bears materials — apply from a month onward (`/payroll/pay-rules`). One `staff_payments` ledger holds both salaries and settlements, and the month's staff cost is salaries due plus every doctor's percentage share.
 
@@ -223,7 +230,8 @@ Define per-entity serializers in `packages/shared`:
 4. Service-level checks — ownership (doctor ↔ patient/appointment), state-transition validity, `STRICT_DOCTOR_SCOPE`.
 5. Response DTO chosen **by role**, not by endpoint alone.
 6. `AuditInterceptor` on all financial/medical mutation endpoints.
-7. Public booking: rate limiting (`@nestjs/throttler`), phone OTP, no enumeration (booking lookup only via signed token link).
+7. Sessions: a refresh token is used once. Presented again within 10 seconds of its rotation (a second tab), it answers with the same successor; presented later, it revokes every session of its user. The web app refreshes under one cross-tab lock. A passkey must verify the user, and a failed passkey counts toward its owner's sign-in lockout.
+8. Public booking: rate limiting (`@nestjs/throttler`), phone OTP, no enumeration (booking lookup only via signed token link).
 
 ## Required permission tests (minimum)
 

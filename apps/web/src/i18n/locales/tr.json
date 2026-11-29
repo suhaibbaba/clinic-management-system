@@ -236,7 +236,9 @@
     "confirmRemovePhoto": "Fotoğraf kaldırılsın mı?",
     "joinedOn": "Kliniğe katılma",
     "firstNameIn": "{{language}} ad",
-    "lastNameIn": "{{language}} soyad"
+    "lastNameIn": "{{language}} soyad",
+    "deactivateTitle": "{{name}} devre dışı bırakılsın mı?",
+    "deactivateConsequence": "Tüm cihazlarda oturumu kapatılır ve hesap yeniden etkinleştirilene kadar giriş yapamaz. Kayıtları olduğu gibi kalır."
   },
   "doctors": {
     "title": "Doktorlar",
@@ -524,7 +526,8 @@
     "entities": {
       "users": "Kullanıcı",
       "doctors": "Doktor",
-      "clinics": "Klinik"
+      "clinics": "Klinik",
+      "role_capabilities": "Yetki"
     },
     "period": "Dönem"
   },
@@ -671,6 +674,9 @@
     "clinic": {
       "currencyLocked": "Klinikte bir tutar kaydedildikten sonra para birimi değiştirilemez.",
       "suspended": "Kliniğin aboneliği askıya alındı: kayıtları görebilir ama değiştiremezsiniz. Yenilemek için sağlayıcınızla iletişime geçin."
+    },
+    "user": {
+      "lastAdmin": "Kliniğin en az bir etkin yöneticisi kalmalı. Önce başka bir kullanıcıyı yönetici yapın."
     }
   },
   "patients": {
@@ -2831,7 +2837,8 @@
     "expandAll": "Tümünü genişlet",
     "collapseAll": "Tümünü daralt",
     "noMatch": "Aramanızla eşleşen yetki yok",
-    "saved": "Yetkiler kaydedildi"
+    "saved": "Yetkiler kaydedildi",
+    "adminOnly": "{{permission}}: yalnızca yöneticiye aittir, verilemez"
   },
   "notifications": {
     "markAllRead": "Tümünü Okundu İşaretle",

@@ -236,7 +236,9 @@
     "confirmRemovePhoto": "Remove the photo?",
     "joinedOn": "Joined the Clinic",
     "firstNameIn": "First Name {{language}}",
-    "lastNameIn": "Last Name {{language}}"
+    "lastNameIn": "Last Name {{language}}",
+    "deactivateTitle": "Deactivate {{name}}?",
+    "deactivateConsequence": "They are signed out on every device and cannot sign in until the account is activated again. Their records stay as they are."
   },
   "doctors": {
     "title": "Doctors",
@@ -524,7 +526,8 @@
     "entities": {
       "users": "User",
       "doctors": "Doctor",
-      "clinics": "Clinic"
+      "clinics": "Clinic",
+      "role_capabilities": "Permission"
     },
     "period": "Period"
   },
@@ -671,6 +674,9 @@
     "clinic": {
       "currencyLocked": "The currency cannot change once the clinic has recorded an amount.",
       "suspended": "The clinic's subscription is suspended: you can view records but not change them. Contact your provider to renew it."
+    },
+    "user": {
+      "lastAdmin": "The clinic must keep at least one active administrator. Make another user an administrator first."
     }
   },
   "patients": {
@@ -2831,7 +2837,8 @@
     "expandAll": "Expand All",
     "collapseAll": "Collapse All",
     "noMatch": "No permission matches your search",
-    "saved": "Permissions saved"
+    "saved": "Permissions saved",
+    "adminOnly": "{{permission}}: the administrator's alone, it cannot be granted"
   },
   "notifications": {
     "markAllRead": "Mark All as Read",

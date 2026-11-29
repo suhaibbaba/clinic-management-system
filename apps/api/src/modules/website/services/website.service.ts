@@ -5,6 +5,8 @@ import {
   NotFoundException,
   type OnModuleInit,
 } from "@nestjs/common";
+import { ConfigService } from "@nestjs/config";
+import { type Env } from "@api/config/env.schema";
 import {
   ALLOWED_CLINIC_LOGO_MIME_TYPES,
   CLINIC_MODULE,
@@ -85,6 +87,7 @@ export class WebsiteService implements OnModuleInit {
     private readonly storage: StorageService,
     private readonly auditSnapshots: AuditSnapshotRegistry,
     private readonly clinicsService: ClinicsService,
+    private readonly config: ConfigService<Env, true>,
   ) {}
 
   onModuleInit(): void {
@@ -387,6 +390,10 @@ export class WebsiteService implements OnModuleInit {
       if (matched) {
         return matched;
       }
+    }
+
+    if (!this.config.get("SINGLE_CLINIC_HOST_FALLBACK", { infer: true })) {
+      throw new NotFoundException("Clinic not found");
     }
 
     const rows = await this.db

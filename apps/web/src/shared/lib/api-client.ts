@@ -5,6 +5,7 @@ import { SESSION_RESTORE_RETRY_MS } from "@web/shared/constants/session";
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL ?? "/api";
 
 const REFRESH_PATH = "/auth/refresh";
+const REFRESH_LOCK = "clinic-auth-refresh";
 
 type RefreshOutcome = "refreshed" | "signed-out" | "unreachable";
 
@@ -63,11 +64,19 @@ async function send(path: string, options: RequestOptions): Promise<Response> {
   }
 }
 
+async function acrossTabs<T>(task: () => Promise<T>): Promise<T> {
+  if (typeof navigator === "undefined" || !("locks" in navigator)) {
+    return task();
+  }
+
+  return navigator.locks.request(REFRESH_LOCK, task) as Promise<Awaited<T>>;
+}
+
 /** Exchanges the refresh cookie for a new access token. At most one at a time. */
 async function refreshSession(): Promise<RefreshOutcome> {
   refreshInFlight ??= (async (): Promise<RefreshOutcome> => {
     try {
-      const response = await send(REFRESH_PATH, { method: "POST", body: {} });
+      const response = await acrossTabs(() => send(REFRESH_PATH, { method: "POST", body: {} }));
 
       if (response.status >= 500) {
         return "unreachable";

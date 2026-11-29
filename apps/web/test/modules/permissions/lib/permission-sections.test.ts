@@ -20,7 +20,7 @@ const sections = buildSections(
   [
     { key: "patients.update", resource: "patients" },
     { key: "patients.create", resource: "patients" },
-    { key: "attachments.remove", resource: "attachments" },
+    { key: "attachments.remove", resource: "attachments", adminOnly: true },
     { key: "patient-attachments.presignUpload", resource: "patients" },
     { key: "patient-attachments.confirmUpload", resource: "patients" },
     { key: "labs.create", resource: "labs" },
@@ -37,12 +37,13 @@ describe("permission sections", () => {
 
   it("folds the confirm step into its upload and sorts rows by label", () => {
     expect(sections[1]?.permissions).toEqual([
-      { keys: ["patients.create"], label: "إضافة مريض" },
-      { keys: ["patients.update"], label: "تعديل مريض" },
-      { keys: ["attachments.remove"], label: "حذف مرفق" },
+      { keys: ["patients.create"], label: "إضافة مريض", adminOnly: false },
+      { keys: ["patients.update"], label: "تعديل مريض", adminOnly: false },
+      { keys: ["attachments.remove"], label: "حذف مرفق", adminOnly: true },
       {
         keys: ["patient-attachments.presignUpload", "patient-attachments.confirmUpload"],
         label: "رفع مرفق",
+        adminOnly: false,
       },
     ]);
   });

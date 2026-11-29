@@ -118,9 +118,11 @@ export class SoftAuthenticator {
 
   assert(
     challenge: string,
-    options: { origin?: string; signWith?: SoftAuthenticator } = {},
+    options: { origin?: string; signWith?: SoftAuthenticator; userVerified?: boolean } = {},
   ): Record<string, unknown> {
-    const authData = this.header(FLAG_USER_PRESENT | FLAG_USER_VERIFIED);
+    const authData = this.header(
+      options.userVerified === false ? FLAG_USER_PRESENT : FLAG_USER_PRESENT | FLAG_USER_VERIFIED,
+    );
     const clientData = this.clientData("webauthn.get", challenge, options.origin ?? this.origin);
     const signer = options.signWith?.privateKey ?? this.privateKey;
 

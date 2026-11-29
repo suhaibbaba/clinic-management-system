@@ -24,8 +24,13 @@ import { DATABASE, type Database } from "@api/database/database.module";
 import { PermissionsService } from "@api/modules/permissions/services/permissions.service";
 import { StorageService } from "@api/modules/storage/services/storage.service";
 import { clinics, specialties, users } from "@api/database/schema";
-import { INVALID_CREDENTIALS, PHONE_MIN_DIGITS } from "@api/modules/auth/constants";
-import { UserRow } from "@api/modules/auth/lib/auth";
+import {
+  INVALID_CREDENTIALS,
+  PHONE_MIN_DIGITS,
+  REFRESH_REUSE_GRACE_MS,
+} from "@api/modules/auth/constants";
+import { signInIdentifiers, UserRow } from "@api/modules/auth/lib/auth";
+import { type RotatedRefreshToken, type StoredRefreshToken } from "@api/modules/auth/lib/token";
 import { typedPhoneMatches } from "@api/common/lib/phone";
 import { inLiveClinic } from "@api/common/lib/live-clinic";
 import { type RequestSite } from "@api/common/types/request-site";
@@ -37,6 +42,10 @@ export class AuthService {
   private readonly logger = new Logger(AuthService.name);
 
   private decoyHash: string | null = null;
+  private readonly rotations = new Map<
+    string,
+    { readonly rotated: Promise<RotatedRefreshToken>; readonly at: number }
+  >();
 
   constructor(
     @Inject(DATABASE) private readonly db: Database,
@@ -109,9 +118,23 @@ export class AuthService {
     input: VerifyPasskeyLoginInput,
     site: RequestSite,
   ): Promise<LoginResponse & IssuedSession> {
-    const user = await this.passkeys.authenticate(input, site);
+    const attempt = await this.passkeys.authenticate(input, site);
 
-    if (!user?.isActive) {
+    if (!attempt) {
+      throw new UnauthorizedException(AUTH_ERROR.PASSKEY_INVALID);
+    }
+
+    const { user, clinicId } = attempt;
+    const identifiers = signInIdentifiers(user);
+
+    for (const identifier of identifiers) {
+      await this.loginThrottle.assertOpen(identifier, clinicId);
+    }
+
+    if (!attempt.verified || !user.isActive) {
+      for (const identifier of identifiers) {
+        await this.loginThrottle.recordFailure(identifier, clinicId);
+      }
       throw new UnauthorizedException(AUTH_ERROR.PASSKEY_INVALID);
     }
 
@@ -152,7 +175,19 @@ export class AuthService {
       throw new UnauthorizedException("Invalid refresh token");
     }
 
+    this.forgetSettledRotations();
+
+    const earlier = this.rotations.get(stored.id);
+
+    if (earlier) {
+      return this.reuseRotation(stored.persistent, await earlier.rotated);
+    }
+
     if (stored.revokedAt) {
+      if (Date.now() - stored.revokedAt.getTime() < REFRESH_REUSE_GRACE_MS) {
+        throw new UnauthorizedException("Invalid refresh token");
+      }
+
       this.logger.warn(`Refresh token reuse detected for user ${stored.userId}; revoking session`);
       await this.tokenService.revokeAllForUser(stored.userId);
       throw new UnauthorizedException("Invalid refresh token");
@@ -162,6 +197,21 @@ export class AuthService {
       throw new UnauthorizedException("Invalid refresh token");
     }
 
+    const rotated = this.rotate(stored);
+
+    this.rotations.set(stored.id, { rotated, at: Date.now() });
+
+    const { user, token } = await rotated;
+
+    return {
+      accessToken: await this.tokenService.createAccessToken(user),
+      refreshToken: token,
+      persistent: stored.persistent,
+      expiresIn: this.tokenService.accessTokenTtlSeconds,
+    };
+  }
+
+  private async rotate(stored: StoredRefreshToken): Promise<RotatedRefreshToken> {
     const user = await this.findActiveById(stored.userId);
 
     if (!user) {
@@ -170,20 +220,42 @@ export class AuthService {
     }
 
     if (!(await this.tokenService.revoke(stored.id))) {
-      this.logger.warn(`Refresh token raced for user ${stored.userId}; revoking session`);
-      await this.tokenService.revokeAllForUser(stored.userId);
       throw new UnauthorizedException("Invalid refresh token");
     }
 
     const issued = await this.tokenService.issueRefreshToken(user, stored.persistent);
     await this.tokenService.linkReplacement(stored.id, issued.id);
 
+    return { user, token: issued.token };
+  }
+
+  private async reuseRotation(
+    persistent: boolean,
+    rotated: RotatedRefreshToken,
+  ): Promise<IssuedSession> {
+    const successor = await this.tokenService.findByToken(rotated.token);
+    const user = await this.findActiveById(rotated.user.id);
+
+    if (!successor || successor.revokedAt || !user) {
+      throw new UnauthorizedException("Invalid refresh token");
+    }
+
     return {
       accessToken: await this.tokenService.createAccessToken(user),
-      refreshToken: issued.token,
-      persistent: stored.persistent,
+      refreshToken: rotated.token,
+      persistent,
       expiresIn: this.tokenService.accessTokenTtlSeconds,
     };
+  }
+
+  private forgetSettledRotations(): void {
+    const cutoff = Date.now() - REFRESH_REUSE_GRACE_MS;
+
+    for (const [id, entry] of this.rotations) {
+      if (entry.at < cutoff) {
+        this.rotations.delete(id);
+      }
+    }
   }
 
   async logout(presentedToken: string): Promise<void> {

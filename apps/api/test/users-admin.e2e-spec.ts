@@ -3,6 +3,7 @@ import { nationalPhoneDigits, USER_ROLE, type UserRole } from "@clinic/shared";
 import { sql } from "drizzle-orm";
 import { nationalPhoneDigitsOf } from "@api/common/lib/phone";
 import { users } from "@api/database/schema";
+import { UsersService } from "@api/modules/users/services/users.service";
 import { REFRESH_COOKIE_NAME } from "@api/modules/auth/lib/refresh-cookie";
 import {
   auth,
@@ -433,6 +434,54 @@ describe("Admin user management and specialties (e2e)", () => {
       const response = await context.app.inject({ method: "GET", url: "/specialties" });
 
       expect(response.statusCode).toBe(401);
+    });
+  });
+
+  describe("the last active administrator", () => {
+    it("cannot be deactivated, demoted or deleted, and answers 409", async () => {
+      const lone = await context.createClinic();
+      const service = context.app.get(UsersService);
+      const actor = {
+        id: lone.userIds[USER_ROLE.RECEPTIONIST],
+        clinicId: lone.id,
+        role: USER_ROLE.ADMIN,
+      };
+      const admin = lone.userIds[USER_ROLE.ADMIN];
+
+      await expect(service.update(actor, admin, { isActive: false })).rejects.toMatchObject({
+        status: 409,
+        message: "user_last_admin",
+      });
+      await expect(
+        service.update(actor, admin, { role: USER_ROLE.RECEPTIONIST }),
+      ).rejects.toMatchObject({ status: 409 });
+      await expect(service.softDelete(actor, admin)).rejects.toMatchObject({ status: 409 });
+    });
+
+    it("may be demoted while another active administrator remains", async () => {
+      const response = await context.app.inject({
+        method: "POST",
+        url: "/users",
+        headers: auth(tokens[USER_ROLE.ADMIN]),
+        payload: {
+          ...staffName("مدير ثان", "Second Admin"),
+          phone: `+97059${String(Math.floor(Math.random() * 10_000_000)).padStart(7, "0")}`,
+          role: USER_ROLE.ADMIN,
+          password: TEST_PASSWORD,
+        },
+      });
+      const second = response.json<{ id: string }>().id;
+
+      expect(response.statusCode).toBe(201);
+
+      const demote = await context.app.inject({
+        method: "PATCH",
+        url: `/users/${second}`,
+        headers: auth(tokens[USER_ROLE.ADMIN]),
+        payload: { role: USER_ROLE.RECEPTIONIST },
+      });
+
+      expect(demote.statusCode).toBe(200);
     });
   });
 });

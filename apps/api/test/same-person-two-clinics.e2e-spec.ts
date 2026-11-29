@@ -144,7 +144,7 @@ describe("The same email and phone in two clinics (e2e)", () => {
     ).toBe(401);
   });
 
-  it("lets only one of two refreshes racing with the same token through", async () => {
+  it("rotates a token raced by several refreshes once, and hands each the same successor", async () => {
     const [, second] = accounts;
     const signedIn = await signIn(phone, second?.host ?? "");
     const token =
@@ -160,7 +160,15 @@ describe("The same email and phone in two clinics (e2e)", () => {
         payload: {},
       });
     const results = await Promise.all([refresh(), refresh(), refresh()]);
+    const successors = results.map(
+      (result) =>
+        (result.cookies as { name: string; value: string }[]).find(
+          (cookie) => cookie.name === REFRESH_COOKIE_NAME,
+        )?.value,
+    );
 
-    expect(results.filter((result) => result.statusCode === 200)).toHaveLength(1);
+    expect(results.map((result) => result.statusCode)).toEqual([200, 200, 200]);
+    expect(new Set(successors).size).toBe(1);
+    expect(successors[0]).not.toBe(token);
   });
 });

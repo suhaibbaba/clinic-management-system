@@ -1,5 +1,5 @@
 import { Body, Controller, Get, HttpCode, HttpStatus, Patch } from "@nestjs/common";
-import { USER_ROLE, USER_ROLES, type Permissions } from "@clinic/shared";
+import { ADMIN_ONLY_CAPABILITIES, USER_ROLE, USER_ROLES, type Permissions } from "@clinic/shared";
 import { CurrentUser } from "@api/common/decorators/current-user.decorator";
 import { Roles } from "@api/common/decorators/roles.decorator";
 import { PermissionsService } from "@api/modules/permissions/services/permissions.service";
@@ -15,7 +15,7 @@ export class PermissionsController {
   async list(@CurrentUser() actor: AuthenticatedUser): Promise<Permissions> {
     return {
       capabilities: (await this.permissions.availableCapabilities(actor.clinicId)).map(
-        ({ key, resource }) => ({ key, resource }),
+        ({ key, resource }) => ({ key, resource, adminOnly: ADMIN_ONLY_CAPABILITIES.has(key) }),
       ),
       roles: await Promise.all(
         USER_ROLES.map(async (role) => ({

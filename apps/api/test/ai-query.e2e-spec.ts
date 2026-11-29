@@ -72,16 +72,23 @@ describe("query_data (e2e)", () => {
     expect(error).toBe(AI_TOOL_ERROR.NOT_PERMITTED);
   });
 
-  it("keeps the clinical views from a role that may not read visits", async () => {
-    await context.app
-      .get(PermissionsService)
-      .set(
-        clinic.id,
-        USER_ROLE.RECEPTIONIST,
-        "reports.list",
-        true,
-        clinic.userIds[USER_ROLE.ADMIN],
-      );
+  it("keeps the clinical views from a role without the medical fields, whatever else it reads", async () => {
+    const permissions = context.app.get(PermissionsService);
+
+    await permissions.set(
+      clinic.id,
+      USER_ROLE.RECEPTIONIST,
+      "reports.list",
+      true,
+      clinic.userIds[USER_ROLE.ADMIN],
+    );
+    await permissions.set(
+      clinic.id,
+      USER_ROLE.RECEPTIONIST,
+      "visits.findOne",
+      true,
+      clinic.userIds[USER_ROLE.ADMIN],
+    );
 
     const plain = await query(
       clinic,

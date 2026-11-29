@@ -45,7 +45,12 @@ import {
 import { StorageService } from "@api/modules/storage/services/storage.service";
 import { ClinicHostService } from "@api/modules/auth/services/clinic-host.service";
 import { type RequestSite } from "@api/common/types/request-site";
-import { LOGO_CATEGORY } from "@api/modules/clinics/constants";
+import {
+  CLINIC_SETTINGS_CAPABILITY,
+  LOGO_CATEGORY,
+  STAFF_CLINIC_SETTINGS,
+} from "@api/modules/clinics/constants";
+import { PermissionsService } from "@api/modules/permissions/services/permissions.service";
 import { CLINICS_ENTITY } from "@api/common/constants/audit-entities";
 import {
   toClinic,
@@ -64,6 +69,7 @@ export class ClinicsService implements OnModuleInit {
     private readonly storage: StorageService,
     private readonly auditSnapshots: AuditSnapshotRegistry,
     private readonly hosts: ClinicHostService,
+    private readonly permissions: PermissionsService,
   ) {}
 
   onModuleInit(): void {
@@ -79,7 +85,18 @@ export class ClinicsService implements OnModuleInit {
   }
 
   async get(actor: AuthenticatedUser): Promise<Clinic> {
-    return this.withLogoUrl(await this.findOwnOrFail(actor.clinicId));
+    const clinic = await this.withLogoUrl(await this.findOwnOrFail(actor.clinicId));
+
+    if (await this.permissions.can(actor, CLINIC_SETTINGS_CAPABILITY)) {
+      return clinic;
+    }
+
+    return {
+      ...clinic,
+      settings: Object.fromEntries(
+        Object.entries(clinic.settings).filter(([key]) => STAFF_CLINIC_SETTINGS.includes(key)),
+      ),
+    };
   }
 
   async branding(site: RequestSite): Promise<ClinicBranding> {
@@ -247,6 +264,10 @@ export class ClinicsService implements OnModuleInit {
         .limit(1);
 
       return clinic ?? null;
+    }
+
+    if (!this.hosts.singleClinicFallback) {
+      return null;
     }
 
     const rows = await this.db

@@ -12,6 +12,7 @@ import {
   PURCHASE_ERROR,
   PURCHASE_REQUEST_ERROR,
   STOCK_COUNT_ERROR,
+  USER_ERROR,
 } from "@clinic/shared";
 import i18n from "@web/i18n";
 import { FIELD_LABELS } from "@web/shared/constants/field-labels";
@@ -98,6 +99,7 @@ const CODED_MESSAGES: Readonly<Record<string, string>> = {
   [PAYMENT_ERROR.EXCEEDS_BALANCE]: "errors.payment.exceedsBalance",
   [PAYMENT_ERROR.REVERSED]: "errors.payment.reversed",
   [PAYMENT_ERROR.NOT_A_HOLDER]: "errors.payment.notAHolder",
+  [USER_ERROR.LAST_ADMIN]: "errors.user.lastAdmin",
   [DOCUMENT_SEND_ERROR.UNAVAILABLE]: "errors.document.unavailable",
   [DOCUMENT_SEND_ERROR.FAILED]: "errors.document.failed",
 };

@@ -25,7 +25,7 @@ export const AI_READ_CLIENT = Symbol("AI_READ_CLIENT");
 
 export const QUERY_CAPABILITY = "reports.list";
 
-export const CLINICAL_CAPABILITY = "visits.findOne";
+export const CLINICAL_CAPABILITY = RULE.PATIENTS_CLINICAL;
 
 const STATEMENT_TIMEOUT = "5s";
 

@@ -41,6 +41,7 @@ export function DoctorsPage(): JSX.Element {
   const mayEdit = canManageDoctors(can);
   const mayDelete = canDeleteDoctor(can);
   const mayCreate = can("doctors.create");
+  const mayReadContacts = can("users.findOne");
 
   const { page, perPage, setPage, setPerPage, resetPage } = usePageParams();
   const [search, setSearch] = useState("");
@@ -83,11 +84,15 @@ export function DoctorsPage(): JSX.Element {
           </span>
         ),
       },
-      {
-        key: "phone",
-        header: "users.phone",
-        render: (row) => <PhoneLink value={row.user.phone} />,
-      },
+      ...(mayReadContacts
+        ? [
+            {
+              key: "phone",
+              header: "users.phone",
+              render: (row: Doctor) => <PhoneLink value={row.user.phone} />,
+            },
+          ]
+        : []),
       {
         key: "specialty",
         header: "doctors.specialty",
@@ -152,7 +157,7 @@ export function DoctorsPage(): JSX.Element {
     });
 
     return base;
-  }, [t, text, mayEdit, mayDelete, navigate, currentUser?.id]);
+  }, [t, text, mayEdit, mayDelete, mayReadContacts, navigate, currentUser?.id]);
 
   const data = query.data;
 

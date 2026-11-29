@@ -17,6 +17,20 @@ export const RULE = {
 
 export type Rule = (typeof RULE)[keyof typeof RULE];
 
+export const ADMIN_ONLY_CAPABILITIES: ReadonlySet<string> = new Set([
+  "users.create",
+  "users.update",
+  "users.remove",
+  "users.resetPassword",
+  "permissions.update",
+  "audit.list",
+  "payments.remove",
+  "lab-orders.remove",
+  "translations.upsert",
+  "translations.save",
+  "translations.reset",
+]);
+
 export const CLINIC_MODULE = {
   APPOINTMENTS: "appointments",
   BOOKING: "booking",

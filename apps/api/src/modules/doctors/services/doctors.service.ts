@@ -37,6 +37,7 @@ import {
   toDoctor,
 } from "@api/modules/doctors/lib/doctors";
 import { PermissionsService } from "@api/modules/permissions/services/permissions.service";
+import { DOCTOR_CONTACTS_CAPABILITY } from "@api/modules/doctors/constants";
 
 @Injectable()
 export class DoctorsService implements OnModuleInit {
@@ -78,9 +79,12 @@ export class DoctorsService implements OnModuleInit {
       filters.push(eq(users.isActive, query.isActive));
     }
     const byName = query.search ? arabicNameSearch(users.normalizedName, query.search) : null;
+    const contacts = await this.permissions.can(actor, DOCTOR_CONTACTS_CAPABILITY);
 
     if (query.search) {
-      filters.push(or(byName?.match, ilike(users.phone, `%${query.search}%`)));
+      filters.push(
+        contacts ? or(byName?.match, ilike(users.phone, `%${query.search}%`)) : byName?.match,
+      );
     }
 
     const where = this.scope.where(doctors, actor.clinicId, ...filters);
@@ -101,14 +105,17 @@ export class DoctorsService implements OnModuleInit {
     ]);
 
     return toPaginated(
-      await Promise.all(rows.map((row) => this.present(row))),
+      await Promise.all(rows.map((row) => this.present(row, contacts))),
       totals?.value ?? 0,
       query,
     );
   }
 
   async findOne(actor: AuthenticatedUser, id: string): Promise<Doctor> {
-    return this.present(await this.findJoinedOrFail(actor.clinicId, id));
+    return this.present(
+      await this.findJoinedOrFail(actor.clinicId, id),
+      await this.permissions.can(actor, DOCTOR_CONTACTS_CAPABILITY),
+    );
   }
 
   async create(actor: AuthenticatedUser, input: CreateDoctorInput): Promise<Doctor> {
@@ -299,10 +306,11 @@ export class DoctorsService implements OnModuleInit {
       .innerJoin(specialties, eq(specialties.id, doctors.specialtyId));
   }
 
-  private async present(row: DoctorJoinedRow): Promise<Doctor> {
+  private async present(row: DoctorJoinedRow, contacts = true): Promise<Doctor> {
     return toDoctor(
       row,
       row.userPhotoKey ? (await this.storage.createDownloadUrl(row.userPhotoKey)).url : null,
+      contacts,
     );
   }
 

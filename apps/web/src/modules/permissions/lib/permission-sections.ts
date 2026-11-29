@@ -4,6 +4,7 @@ import { FOLDED_CAPABILITIES, PAIRED_CAPABILITIES } from "@web/modules/permissio
 export interface PermissionRow {
   readonly keys: readonly string[];
   readonly label: string;
+  readonly adminOnly: boolean;
 }
 
 export interface PermissionSection {
@@ -16,6 +17,7 @@ export interface PermissionSection {
 interface CapabilityEntry {
   readonly key: string;
   readonly resource: string;
+  readonly adminOnly?: boolean;
 }
 
 type Translate = (key: string, options: { defaultValue: string }) => string;
@@ -42,6 +44,7 @@ export function buildSections(
     section.permissions.push({
       keys: paired ? [capability.key, paired] : [capability.key],
       label: t(`permissions.capabilities.${capability.key}`, { defaultValue: capability.key }),
+      adminOnly: capability.adminOnly === true,
     });
     byTitle.set(title, section);
   }

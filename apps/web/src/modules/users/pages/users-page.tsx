@@ -20,6 +20,7 @@ import {
   Table,
   TotalBadge,
   usePageParams,
+  useConfirm,
   usePersonName,
   useToast,
   type Column,
@@ -91,13 +92,32 @@ export function UsersPage(): JSX.Element {
     }
   };
 
-  const toggleActive = async (row: User): Promise<void> => {
+  const { confirm: confirmDeactivate, dialog: deactivateDialog } =
+    useConfirm("user-deactivate-modal");
+
+  const setActive = async (row: User, isActive: boolean): Promise<void> => {
     try {
-      await updateUser.mutateAsync({ id: row.id, body: { isActive: !row.isActive } });
+      await updateUser.mutateAsync({ id: row.id, body: { isActive } });
       toast.success("users.updated");
     } catch (error) {
       toast.error(...errorToast(error));
+      throw error;
     }
+  };
+
+  const toggleActive = (row: User): void => {
+    if (!row.isActive) {
+      void setActive(row, true).catch(() => undefined);
+      return;
+    }
+
+    confirmDeactivate({
+      title: "users.deactivateTitle",
+      titleValues: { name: displayName(row.name) },
+      consequences: [t("users.deactivateConsequence")],
+      confirmLabel: "users.deactivate",
+      onConfirm: () => setActive(row, false),
+    });
   };
 
   const columns = useMemo<Column<User>[]>(
@@ -160,7 +180,7 @@ export function UsersPage(): JSX.Element {
               data-testid="user-active-switch"
               checked={row.isActive}
               disabled={row.id === currentUser?.id}
-              onCheckedChange={() => void toggleActive(row)}
+              onCheckedChange={() => toggleActive(row)}
               label={row.isActive ? t("users.deactivate") : t("users.activate")}
               hideLabel
             />
@@ -378,6 +398,7 @@ export function UsersPage(): JSX.Element {
         user={resetUser}
       />
 
+      {deactivateDialog}
       <ConfirmDialog
         data-testid="user-delete-modal"
         open={deleting !== null}

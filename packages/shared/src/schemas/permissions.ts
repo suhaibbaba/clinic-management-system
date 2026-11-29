@@ -4,6 +4,7 @@ import { USER_ROLES } from "@shared/enums";
 export const capabilitySchema = z.object({
   key: z.string(),
   resource: z.string(),
+  adminOnly: z.boolean(),
 });
 export type Capability = z.infer<typeof capabilitySchema>;
 

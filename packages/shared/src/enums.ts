@@ -1060,6 +1060,10 @@ export const AUTH_ERROR = {
   PASSKEY_INVALID: "auth_passkey_invalid",
 } as const satisfies Record<string, string>;
 
+export const USER_ERROR = {
+  LAST_ADMIN: "user_last_admin",
+} as const satisfies Record<string, string>;
+
 export const BOOKING_ERROR = {
   TOO_MANY_MESSAGES: "booking_too_many_messages",
 } as const satisfies Record<string, string>;

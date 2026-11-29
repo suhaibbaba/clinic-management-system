@@ -37,7 +37,7 @@ import {
   AUTH_CHALLENGE_TTL_MINUTES,
   PASSKEYS_PER_USER,
 } from "@api/modules/auth/constants";
-import { type UserRow } from "@api/modules/auth/lib/auth";
+import { type PasskeyAttempt } from "@api/modules/auth/lib/auth";
 import { relyingParty, toPasskey, type RelyingParty } from "@api/modules/auth/lib/webauthn";
 import { inSignInClinic } from "@api/common/lib/sign-in-scope";
 import { inLiveClinic } from "@api/common/lib/live-clinic";
@@ -66,7 +66,7 @@ export class PasskeyService {
     const rp = await this.rpFor(site);
     const options = await generateAuthenticationOptions({
       rpID: rp.id,
-      userVerification: "preferred",
+      userVerification: "required",
     });
 
     return {
@@ -82,7 +82,7 @@ export class PasskeyService {
   async authenticate(
     input: VerifyPasskeyLoginInput,
     site: RequestSite,
-  ): Promise<UserRow | undefined> {
+  ): Promise<PasskeyAttempt | undefined> {
     const rp = await this.rpFor(site);
     const challenge = await this.takeChallenge(
       input.challengeId,
@@ -120,6 +120,7 @@ export class PasskeyService {
     }
 
     let newCounter: number;
+    const refused: PasskeyAttempt = { user: found.user, clinicId, verified: false };
 
     try {
       const result = await verifyAuthenticationResponse({
@@ -133,16 +134,16 @@ export class PasskeyService {
           counter: found.passkey.counter,
           transports: found.passkey.transports,
         },
-        requireUserVerification: false,
+        requireUserVerification: true,
       });
 
       if (!result.verified) {
-        return undefined;
+        return refused;
       }
 
       newCounter = result.authenticationInfo.newCounter;
     } catch {
-      return undefined;
+      return refused;
     }
 
     await this.db
@@ -150,7 +151,7 @@ export class PasskeyService {
       .set({ counter: newCounter, lastUsedAt: new Date() })
       .where(eq(passkeys.id, found.passkey.id));
 
-    return found.user;
+    return { user: found.user, clinicId, verified: true };
   }
 
   async registrationOptions(
@@ -185,7 +186,7 @@ export class PasskeyService {
         id: row.credentialId,
         transports: row.transports,
       })),
-      authenticatorSelection: { residentKey: "required", userVerification: "preferred" },
+      authenticatorSelection: { residentKey: "required", userVerification: "required" },
     });
 
     return {
@@ -231,7 +232,7 @@ export class PasskeyService {
         expectedChallenge: challenge,
         expectedOrigin: rp.origins,
         expectedRPID: rp.id,
-        requireUserVerification: false,
+        requireUserVerification: true,
       });
 
       if (!result.verified) {
