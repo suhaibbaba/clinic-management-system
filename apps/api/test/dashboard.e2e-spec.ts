@@ -1,4 +1,5 @@
 import {
+  APPOINTMENT_STATUS,
   instantFromLocal,
   localDate,
   PAYMENT_METHOD,
@@ -8,7 +9,7 @@ import {
   type UserRole,
 } from "@clinic/shared";
 import { eq } from "drizzle-orm";
-import { clinics } from "@api/database/schema";
+import { appointments, clinics } from "@api/database/schema";
 import {
   createPatient,
   procedurePayload,
@@ -226,23 +227,22 @@ describe("Dashboard (e2e)", () => {
       phone: uniquePhone(),
     });
 
-    const requested = await context.app.inject({
-      method: "POST",
-      url: "/appointments",
-      headers: auth(tokens[USER_ROLE.RECEPTIONIST]),
-      payload: {
-        patientId,
-        doctorId: fixtures.doctorId,
-        startsAt: at(today, 12 * 60),
-        durationMinutes: 30,
-        type: "checkup",
-        status: "requested",
-      },
+    const before = await summary(USER_ROLE.RECEPTIONIST);
+
+    await context.db.insert(appointments).values({
+      clinicId: clinic.id,
+      patientId,
+      doctorId: fixtures.doctorId,
+      startsAt: new Date(at(today, 12 * 60)),
+      durationMinutes: 30,
+      type: "checkup",
+      status: APPOINTMENT_STATUS.REQUESTED,
     });
 
-    expect(requested.statusCode).toBe(201);
-
     const body = await summary(USER_ROLE.RECEPTIONIST);
+
+    expect(body.appointmentsToday).toBe(before.appointmentsToday);
+    expect(body.requestedToday).toBe((before.requestedToday ?? 0) + 1);
 
     const queue = await context.app.inject({
       method: "GET",

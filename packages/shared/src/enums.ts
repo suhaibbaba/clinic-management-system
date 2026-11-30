@@ -234,7 +234,31 @@ export const APPOINTMENT_ERROR = {
   CANCEL_NEEDS_REASON: "appointment_cancel_needs_reason",
   HAS_VISIT: "appointment_has_visit",
   NOT_ARRIVED: "appointment_not_arrived",
+  UNAVAILABLE: "appointment_unavailable",
+  PATIENT_BUSY: "appointment_patient_busy",
 } as const;
+
+export const APPOINTMENT_CANCELLATION = {
+  PATIENT_ARCHIVED: "patient_archived",
+  BOOKING_EXPIRED: "booking_expired",
+  HOLD_EXPIRED: "hold_expired",
+  CANCELLED_BY_LINK: "cancelled_by_link",
+} as const;
+export type AppointmentCancellation =
+  (typeof APPOINTMENT_CANCELLATION)[keyof typeof APPOINTMENT_CANCELLATION];
+
+export const APPOINTMENT_TODAY_STATUSES = [
+  APPOINTMENT_STATUS.CONFIRMED,
+  APPOINTMENT_STATUS.ARRIVED,
+  APPOINTMENT_STATUS.IN_PROGRESS,
+  APPOINTMENT_STATUS.COMPLETED,
+] as const;
+
+export const APPOINTMENT_ATTENDED_STATUSES = [
+  APPOINTMENT_STATUS.ARRIVED,
+  APPOINTMENT_STATUS.IN_PROGRESS,
+  APPOINTMENT_STATUS.COMPLETED,
+] as const;
 
 export interface AppointmentTiming {
   readonly day: string;

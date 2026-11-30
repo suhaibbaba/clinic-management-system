@@ -701,6 +701,20 @@
       "when": 1795994759037,
       "tag": "0099_treatment_discount_within_price",
       "breakpoints": true
+    },
+    {
+      "idx": 100,
+      "version": "7",
+      "when": 1795996554682,
+      "tag": "0100_appointment_override_and_reminder_time",
+      "breakpoints": true
+    },
+    {
+      "idx": 101,
+      "version": "7",
+      "when": 1795996573530,
+      "tag": "0101_localized_message_templates",
+      "breakpoints": true
     }
   ]
 }

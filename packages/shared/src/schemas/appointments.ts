@@ -40,6 +40,7 @@ export const appointmentSchema = z.object({
   notes: z.string().nullable(),
   visitId: uuidSchema.nullable(),
   cancelledReason: z.string().nullable(),
+  overrideReason: z.string().nullable(),
   createdAt: z.iso.datetime(),
   updatedAt: z.iso.datetime(),
 });
@@ -65,21 +66,41 @@ const appointmentWritableFields = {
   notes: z.string().trim().max(2000).nullish(),
 };
 
+export const availabilityOverrideFields = {
+  force: z.boolean().optional(),
+  overrideReason: z.string().trim().min(3).max(500).optional(),
+};
+
+const OVERRIDE_REASON_MESSAGE = {
+  message: "A reason is required to book outside the available times",
+  path: ["overrideReason"],
+};
+
+const hasOverrideReason = (input: {
+  readonly force?: boolean | undefined;
+  readonly overrideReason?: string | undefined;
+}): boolean => input.force !== true || (input.overrideReason ?? "") !== "";
+
 export const createAppointmentSchema = z
   .object({
     ...appointmentWritableFields,
     ...patientRefFields,
+    ...availabilityOverrideFields,
     durationMinutes: durationMinutesSchema.optional(),
     type: lookupCodeSchema.default(APPOINTMENT_TYPE.CHECKUP),
-    status: z.enum(APPOINTMENT_STATUSES).optional(),
   })
-  .refine(hasExactlyOnePatient, PATIENT_REF_MESSAGE);
+  .refine(hasExactlyOnePatient, PATIENT_REF_MESSAGE)
+  .refine(hasOverrideReason, OVERRIDE_REASON_MESSAGE);
 export type CreateAppointmentInput = z.infer<typeof createAppointmentSchema>;
 
 export const updateAppointmentSchema = z
-  .object(appointmentWritableFields)
+  .object({ ...appointmentWritableFields, ...availabilityOverrideFields })
   .partial()
-  .refine((input) => Object.keys(input).length > 0, "At least one field must be provided");
+  .refine(
+    (input) => Object.keys(input).some((key) => key !== "force" && key !== "overrideReason"),
+    "At least one field must be provided",
+  )
+  .refine(hasOverrideReason, OVERRIDE_REASON_MESSAGE);
 export type UpdateAppointmentInput = z.infer<typeof updateAppointmentSchema>;
 
 export const cancelAppointmentSchema = z.object({
@@ -207,13 +228,16 @@ export const listWaitingListQuerySchema = paginationQuerySchema.extend({
 });
 export type ListWaitingListQuery = z.infer<typeof listWaitingListQuerySchema>;
 
-export const promoteWaitingListEntrySchema = z.object({
-  doctorId: uuidSchema,
-  startsAt: z.iso.datetime(),
-  durationMinutes: durationMinutesSchema.optional(),
-  type: lookupCodeSchema.optional(),
-  notify: z.boolean().default(false),
-});
+export const promoteWaitingListEntrySchema = z
+  .object({
+    doctorId: uuidSchema,
+    startsAt: z.iso.datetime(),
+    durationMinutes: durationMinutesSchema.optional(),
+    type: lookupCodeSchema.optional(),
+    notify: z.boolean().default(false),
+    ...availabilityOverrideFields,
+  })
+  .refine(hasOverrideReason, OVERRIDE_REASON_MESSAGE);
 export type PromoteWaitingListEntryInput = z.infer<typeof promoteWaitingListEntrySchema>;
 
 export const declineWaitingListEntrySchema = z.object({

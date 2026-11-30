@@ -4,6 +4,7 @@ import { useTranslation } from "react-i18next";
 import { useNavigate, useParams } from "react-router-dom";
 import {
   Avatar,
+  Badge,
   Button,
   Icon,
   Ltr,
@@ -22,6 +23,7 @@ import { Skeleton, SkeletonStatus } from "@clinic/ui/components/skeleton";
 import { AppointmentFormModal } from "@web/modules/appointments/components/appointment-form-modal";
 import { canBookAppointment } from "@web/shared/permissions/appointments";
 import { useSession } from "@web/shared/providers/session";
+import { seesAppointments } from "@web/shared/permissions/appointments";
 import { AccountTab } from "@web/modules/billing/pages/account-tab";
 import { PatientBalanceCard } from "@web/modules/billing/components/patient-balance-card";
 import { canSeeBilling } from "@web/shared/permissions/billing";
@@ -97,7 +99,10 @@ export function PatientPage(): JSX.Element {
     confirm({
       title: "patients.confirmDelete.title",
       titleValues: { name: file.fullName },
-      consequences: [t("patients.confirmDelete.consequence")],
+      consequences: [
+        t("patients.confirmDelete.consequence"),
+        ...(seesAppointments(can) ? [t("patients.confirmDelete.appointments")] : []),
+      ],
       onConfirm: async () => {
         try {
           await deletePatient.mutateAsync(file.id);
@@ -232,6 +237,11 @@ export function PatientPage(): JSX.Element {
                     label={t("patients.chatOnWhatsapp")}
                     data-testid="patient-whatsapp"
                   />
+                  {patient.data.sharedPhone && (
+                    <Badge tone="warning" data-testid="patient-shared-phone">
+                      {t("patients.sharedPhone")}
+                    </Badge>
+                  )}
                 </dd>
               </div>
 

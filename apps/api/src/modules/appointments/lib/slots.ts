@@ -149,3 +149,21 @@ function closedBecause(
 
   return allAway ? "doctor_time_off" : "fully_booked";
 }
+
+export type IntervalInput = Omit<SlotComputationInput, "stepMinutes" | "notBeforeMinute">;
+
+export function intervalBookable(input: IntervalInput, startMinute: number): boolean {
+  if (input.isClosed || input.clinicRanges.length === 0 || input.doctorRanges.length === 0) {
+    return false;
+  }
+
+  const slot: Interval = { start: startMinute, end: startMinute + input.durationMinutes };
+
+  return (
+    intersectRanges(input.clinicRanges, input.doctorRanges).some(
+      (window) => window.start <= slot.start && slot.end <= window.end,
+    ) &&
+    !input.timeOff.some((off) => overlaps(slot, off)) &&
+    !input.busy.some((busy) => overlaps(slot, busy))
+  );
+}

@@ -8,7 +8,7 @@ import {
   type UpsertTranslationOverrideInput,
 } from "@clinic/shared";
 import { Inject, Injectable } from "@nestjs/common";
-import { eq, isNull } from "drizzle-orm";
+import { eq, isNull, like } from "drizzle-orm";
 import { ClinicScopeService } from "@api/common/database/clinic-scope.service";
 import { type AuthenticatedUser } from "@api/common/types/authenticated-user";
 import { DATABASE, type Database, type DatabaseExecutor } from "@api/database/database.module";
@@ -52,6 +52,35 @@ export class TranslationsService {
     }
 
     return bundle;
+  }
+
+  async withPrefix(
+    clinicId: string,
+    prefix: string,
+  ): Promise<Partial<Record<TranslationLanguage, Record<string, string>>>> {
+    const rows = await this.db
+      .select({
+        language: translationOverrides.language,
+        key: translationOverrides.key,
+        value: translationOverrides.value,
+      })
+      .from(translationOverrides)
+      .where(
+        this.scope.where(
+          translationOverrides,
+          clinicId,
+          like(translationOverrides.key, `${prefix}.%`),
+        ),
+      );
+    const found: Partial<Record<TranslationLanguage, Record<string, string>>> = {};
+
+    for (const row of rows) {
+      const language = row.language as TranslationLanguage;
+
+      found[language] = { ...found[language], [row.key.slice(prefix.length + 1)]: row.value };
+    }
+
+    return found;
   }
 
   async upsert(

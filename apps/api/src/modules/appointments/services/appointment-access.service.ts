@@ -21,6 +21,10 @@ export class AppointmentAccessService {
     return this.permissions.can(actor, RULE.ALL_CALENDARS);
   }
 
+  async mayOverrideAvailability(actor: AuthenticatedUser): Promise<boolean> {
+    return this.permissions.can(actor, RULE.OVERRIDE_AVAILABILITY);
+  }
+
   async ownDoctorId(actor: AuthenticatedUser): Promise<string | null> {
     if (await this.seesAllCalendars(actor)) {
       return null;

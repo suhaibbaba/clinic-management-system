@@ -1,6 +1,11 @@
 import { z } from "zod";
 import { EXCLUSION_VIOLATION } from "@api/common/constants/postgres-errors";
-import { type BookingSettings, type NotificationChannel, type PersonName } from "@clinic/shared";
+import {
+  normalizeArabic,
+  type BookingSettings,
+  type NotificationChannel,
+  type PersonName,
+} from "@clinic/shared";
 
 export const slugParamSchema = z.object({
   clinicSlug: z
@@ -41,3 +46,14 @@ export interface ClinicContext {
   readonly booking: BookingSettings;
   readonly messageChannel: NotificationChannel;
 }
+
+interface NameParts {
+  readonly firstName: string;
+  readonly lastName: string;
+}
+
+const nameKey = (name: NameParts): string =>
+  `${normalizeArabic(name.firstName).trim()} ${normalizeArabic(name.lastName).trim()}`.toLowerCase();
+
+export const sameName = (left: NameParts, right: NameParts): boolean =>
+  nameKey(left) === nameKey(right);

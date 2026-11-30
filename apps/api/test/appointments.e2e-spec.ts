@@ -3,6 +3,7 @@ import {
   APPOINTMENT_TIMING_ERROR,
   USER_ROLE,
   addDays,
+  clinicLocale,
   instantFromLocal,
   localDate,
   localWeekday,
@@ -397,7 +398,7 @@ describe("Appointments (e2e)", () => {
     });
 
     it("refuses attendance before the appointment's day", async () => {
-      const created = await book("17:00");
+      const created = await book("10:00", { startsAt: at(addDays(monday, 7), "10:00") });
       const id = (created.json() as { id: string }).id;
 
       for (const step of ["arrived", "no-show"]) {
@@ -421,7 +422,7 @@ describe("Appointments (e2e)", () => {
     });
 
     it("refuses a no-show before the appointment time", async () => {
-      const created = await book("17:30");
+      const created = await book("10:30", { startsAt: at(addDays(monday, 7), "10:30") });
       const id = (created.json() as { id: string }).id;
 
       const response = await context.app.inject({
@@ -437,9 +438,9 @@ describe("Appointments (e2e)", () => {
     });
 
     it("settles a past appointment as a no-show", async () => {
-      const created = await book("18:00");
+      const created = await book("11:00", { startsAt: at(addDays(monday, 7), "11:00") });
       const id = (created.json() as { id: string }).id;
-      await moveIntoPast(context.db, id);
+      await moveIntoPast(context.db, id, 21);
 
       const response = await context.app.inject({
         method: "PATCH",
@@ -635,7 +636,7 @@ describe("Appointments (e2e)", () => {
       expect(body.appointments[0]?.endsAt).toBeTruthy();
     });
 
-    it("snaps a week to its Sunday and covers seven days", async () => {
+    it("snaps a week to the clinic's first day and covers seven days", async () => {
       const response = await context.app.inject({
         method: "GET",
         url: `/appointments/calendar?date=${monday}&range=week`,
@@ -644,7 +645,14 @@ describe("Appointments (e2e)", () => {
 
       const { from, to } = response.json() as { from: string; to: string };
 
-      expect(new Date(`${from}T00:00:00Z`).getUTCDay()).toBe(0);
+      const [row] = await context.db
+        .select({ country: clinics.country, settings: clinics.settings })
+        .from(clinics)
+        .where(eq(clinics.id, clinic.id));
+
+      expect(new Date(`${from}T00:00:00Z`).getUTCDay()).toBe(
+        clinicLocale({ country: row?.country ?? null, settings: row?.settings ?? null }).weekStart,
+      );
       expect(
         (new Date(`${to}T00:00:00Z`).getTime() - new Date(`${from}T00:00:00Z`).getTime()) /
           86_400_000,

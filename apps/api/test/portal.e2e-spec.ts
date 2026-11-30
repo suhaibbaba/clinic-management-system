@@ -263,6 +263,30 @@ describe("Patient portal (e2e)", () => {
     expect(sent.length).toBe(before);
   });
 
+  it("says it cannot send a code while the clinic's messages are off, for any phone", async () => {
+    await context.db
+      .update(clinics)
+      .set({
+        settings: { notifications: { ...notificationSettings.notifications, enabled: false } },
+      })
+      .where(eq(clinics.id, clinic.id));
+
+    try {
+      for (const phone of [familyPhone, uniquePhone()]) {
+        await forgetCodes(phone);
+        const response = await inject("POST", `/public/portal/${clinic.slug}/code`, {}, { phone });
+
+        expect(response.statusCode).toBe(202);
+        expect(response.json()).toMatchObject({ sent: false });
+      }
+    } finally {
+      await context.db
+        .update(clinics)
+        .set({ settings: notificationSettings })
+        .where(eq(clinics.id, clinic.id));
+    }
+  });
+
   it("holds back a second code asked for within a minute", async () => {
     await forgetCodes(familyPhone);
     const ask = () =>

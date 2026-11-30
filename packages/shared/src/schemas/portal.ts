@@ -17,7 +17,7 @@ export const requestPortalCodeSchema = z.object({ phone: phoneSchema });
 export type RequestPortalCodeInput = z.infer<typeof requestPortalCodeSchema>;
 
 export const portalCodeReceiptSchema = z.object({
-  sent: z.literal(true),
+  sent: z.boolean(),
   expiresInSeconds: z.number().int().positive(),
   resendAfterSeconds: z.number().int().nonnegative(),
 });

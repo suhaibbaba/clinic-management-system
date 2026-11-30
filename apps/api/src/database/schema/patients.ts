@@ -96,6 +96,7 @@ export const patients = pgTable(
     emergencyContactPhone: text("emergency_contact_phone"),
     notes: text("notes"),
     assignedDoctorId: uuid("assigned_doctor_id").references(() => doctors.id),
+    sharedPhone: boolean("shared_phone").notNull().default(false),
     ...auditColumns,
     ...softDeleteColumn,
   },

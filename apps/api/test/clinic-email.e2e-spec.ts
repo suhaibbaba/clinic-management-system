@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { USER_ROLE, VENDOR_SECRET_KIND } from "@clinic/shared";
 import { eq } from "drizzle-orm";
-import { clinics, users } from "@api/database/schema";
+import { clinics, translationOverrides, users } from "@api/database/schema";
 import { EMAIL_PROVIDER } from "@api/modules/email/constants";
 import { type EmailProvider, type OutboundEmail } from "@api/modules/email/lib/email-provider";
 import { SecretsService } from "@api/modules/secrets/services/secrets.service";
@@ -85,6 +85,22 @@ describe("A clinic's own email sender (e2e)", () => {
     expect(resendSends[0]?.to).toEqual([await emailOf(clinic.userIds[USER_ROLE.RECEPTIONIST])]);
     expect(resendSends[0]?.text).toContain(`https://${host}/reset/`);
     expect(serverSent).toEqual([]);
+  });
+
+  it("words the email the way the clinic rewrote it", async () => {
+    const clinic = await context.createClinic();
+
+    await context.db.insert(translationOverrides).values(
+      ["ar", "en", "tr"].map((language) => ({
+        clinicId: clinic.id,
+        language,
+        key: "accountEmail.reset.subject",
+        value: "كلمة مرور جديدة لعيادتنا",
+      })),
+    );
+
+    expect((await sendOwnReset(clinic)).statusCode).toBe(204);
+    expect(serverSent[0]?.subject).toBe("كلمة مرور جديدة لعيادتنا");
   });
 
   it("falls back to the server's sender and address without the clinic's own", async () => {

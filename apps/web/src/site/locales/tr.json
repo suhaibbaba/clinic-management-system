@@ -252,7 +252,8 @@
     "balanceSummary": "Bakiye",
     "showMore": "{{count}} tane daha göster",
     "showLess": "Daha az göster",
-    "drugCount": "İlaçlar: {{count}}"
+    "drugCount": "İlaçlar: {{count}}",
+    "cannotSend": "Şu anda kod gönderemiyoruz. Lütfen kliniği arayın."
   },
   "editor": {
     "blocks": {

@@ -40,6 +40,7 @@ export const patientClinicalViewSchema = z.object({
   notes: z.string().nullable(),
   assignedDoctorId: z.uuid().nullable(),
   profileIncomplete: z.boolean(),
+  sharedPhone: z.boolean(),
   createdAt: z.iso.datetime(),
   updatedAt: z.iso.datetime(),
   balance: signedMoneySchema.optional(),
@@ -58,6 +59,7 @@ export const patientPublicViewSchema = patientClinicalViewSchema
     whatsapp: true,
     dateOfBirth: true,
     assignedDoctorId: true,
+    sharedPhone: true,
     profileIncomplete: true,
   })
   .extend({ balance: signedMoneySchema.optional() });

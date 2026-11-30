@@ -628,7 +628,9 @@
       "badTransition": "The appointment cannot move to that status",
       "cancelNeedsReason": "Give a reason for the cancellation",
       "hasVisit": "This appointment already has a visit",
-      "notArrived": "Mark the patient as arrived before opening a visit"
+      "notArrived": "Mark the patient as arrived before opening a visit",
+      "unavailable": "That time is outside the doctor's available hours.",
+      "patientBusy": "This patient already has an appointment with another doctor at that time."
     },
     "invalidFields": "Check: {{fields}}",
     "payroll": {
@@ -685,6 +687,9 @@
       "paidAbovePrice": "The patient's payments for this treatment are more than its new price. Refund the difference from the statement first.",
       "notBillable": "This treatment is switched off in the catalog, or its specialty is no longer on, so it cannot be billed",
       "discountAbovePrice": "The discount cannot be larger than the price"
+    },
+    "schedule": {
+      "inPast": "A closure or time off cannot start in the past."
     }
   },
   "patients": {
@@ -774,14 +779,16 @@
     "lastName": "Last Name",
     "confirmDelete": {
       "title": "Delete the file of “{{name}}”?",
-      "consequence": "It leaves every list and search; its medical and financial records are kept."
+      "consequence": "It leaves every list and search; its medical and financial records are kept.",
+      "appointments": "Their upcoming appointments are cancelled and they leave the waiting list."
     },
     "deleted": "The patient's file was deleted",
     "assignedDoctor": "Treating Doctor",
     "assignedDoctorHint": "The doctor who follows this patient. It can be changed later.",
     "doctorFilter": "Doctor",
     "allDoctors": "All doctors",
-    "overdue": "Overdue"
+    "overdue": "Overdue",
+    "sharedPhone": "Shares a phone with another file"
   },
   "chart": {
     "title": "Tooth Chart",
@@ -1136,7 +1143,15 @@
       "reason": "Reason for cancelling",
       "reasonPlaceholder": "Patient called off, clash with another booking",
       "confirm": "Confirm cancellation",
-      "done": "Appointment Cancelled"
+      "done": "Appointment Cancelled",
+      "reasons": {
+        "patientArchived": "The patient's file was archived",
+        "bookingExpired": "The online request was never answered",
+        "holdExpired": "The online booking was not confirmed in time",
+        "cancelledByLink": "The patient cancelled through the booking link",
+        "closure": "The clinic is closed that day",
+        "timeOff": "The doctor is away at that time"
+      }
     },
     "visit": {
       "created": "Visit Opened",
@@ -1230,7 +1245,12 @@
       "fromDay": "Attendance is recorded from the appointment's day",
       "afterStart": "No show becomes available once the appointment time passes"
     },
-    "rebook": "Book Again"
+    "rebook": "Book Again",
+    "override": {
+      "title": "Book outside the available times?",
+      "reason": "Why it has to be booked anyway",
+      "confirm": "Book anyway"
+    }
   },
   "booking": {
     "pending": {
@@ -2253,7 +2273,8 @@
       "visits": "Visits Today",
       "collected": "Collected Today",
       "newPatients": "New Patients Today",
-      "heldByDoctors": "Doctors hold {{amount}}"
+      "heldByDoctors": "Doctors hold {{amount}}",
+      "requestedToday": "Awaiting confirmation: {{count}}"
     },
     "lastAppointment": "Last Appointment",
     "schedule": {
@@ -2381,7 +2402,8 @@
         "update": "Edit an Appointment",
         "allCalendars": "Manage Every Doctor's Calendar",
         "list": "See the Appointments",
-        "findOne": "Open an Appointment"
+        "findOne": "Open an Appointment",
+        "overrideAvailability": "Book Outside the Available Times"
       },
       "attachments": {
         "findOne": "Open an Attachment",

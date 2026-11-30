@@ -13,6 +13,7 @@ export interface SendNotification {
   readonly vars: NotificationVars;
   readonly channel?: NotificationChannel | undefined;
   readonly appointmentId?: string | undefined;
+  readonly scheduledFor?: Date | undefined;
 }
 
 export interface AddressedNotification extends SendNotification {

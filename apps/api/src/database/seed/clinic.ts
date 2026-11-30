@@ -2,7 +2,6 @@ import {
   BOOKING_CONFIRMATION_MODE,
   CLINIC_MODULE,
   STANDARD_CLINIC_MODULES,
-  DEFAULT_NOTIFICATION_TEMPLATES,
   PROCEDURE_OUTCOME,
   USER_ROLE,
   type LocalizedText,
@@ -121,7 +120,7 @@ export const CLINIC_DEFAULTS = {
       enabled: true,
       remind24h: true,
       remind2h: true,
-      templates: { ...DEFAULT_NOTIFICATION_TEMPLATES.ar },
+      templates: {},
     },
   },
 };

@@ -49,6 +49,7 @@ A new clinic gets `appointments`, `booking`, `labs`, `inventory`, `expenses` and
 | `patients.all` | Every patient; without it, only assigned patients (the visiting doctor rule) | doctor, receptionist, technician |
 | `procedure-catalog.details` | The full catalog; without it, names and prices only (plus each item's chart outcome under `patients.clinical`, so the chart colours its teeth) | doctor, visiting doctor, technician |
 | `appointments.allCalendars` | Every doctor's calendar, lab orders, time off and extra hours; without it, one's own | receptionist, technician |
+| `appointments.overrideAvailability` | Booking or moving an appointment outside what `AvailabilityService` offers (a closure, time off, off-hours, or a patient already booked with another doctor then), with `force` and a reason kept on the appointment and in its audit entry | — |
 | `lab-orders.setPrice` | Setting the price of lab work | receptionist, technician |
 | `doctors.allSchedules` | Changing any doctor's weekly hours; without it, one's own | — |
 | `notes.manageAll` | Editing or deleting another person's note | — |
@@ -119,6 +120,29 @@ A discount never exceeds the price (the shared schema, the service and a databas
 | Online booking requests | RU (confirm, reject) | RU | RU | RU |
 | Booking settings (rules, windows) | CRU | — | — | R |
 | Public slot listing + create booking | — | — | — | — (public endpoints, rate-limited, OTP) |
+
+Staff create and move appointments through `AvailabilityService` like the public page: a time outside
+the clinic's and the doctor's hours, on a closure or in a time off answers 409
+`appointment_unavailable`, and a patient already booked with another doctor at that time answers 409
+`appointment_patient_busy`. Only `appointments.overrideAvailability` may pass `force` with an
+`overrideReason`. Staff always create an appointment as `confirmed`; every other status is a
+transition. Archiving a patient cancels their upcoming appointments and removes their open
+waiting-list entries, each audited. A `requested` booking whose time has passed is cancelled by the
+hourly job (`booking_expired`), audited; so is an OTP hold that expires (`hold_expired`), and so are
+pending confirm and reject and the public cancel and reschedule. A closure or time off may not start in
+the past, and arrived, in-progress and completed appointments never count as its conflicts; mass
+cancellation follows the state machine and audits each appointment. An annual closure may cross the
+year end. *Appointments today* counts confirmed, arrived, in-progress and completed; requested ones
+are shown apart. The closures panel follows `clinic-closures.*`.
+
+Online booking: a phone that belongs to patients none of whom carries the typed name creates a new
+patient flagged `sharedPhone`; the active-bookings limit counts every future requested or confirmed
+booking on the phone; a code that cannot be delivered (messages switched off or the channel failing)
+turns the booking into one awaiting manual confirmation, and the patient account answers `sent: false`
+while messages are off. Reminders are keyed by the appointment and its time, so a moved appointment is
+reminded again; a reschedule through the link sends a fresh confirmation. Custom message templates
+are stored per language. The booking page and the account emails follow the clinic's translation
+overrides (`publicBooking.*`, `accountEmail.*`).
 
 ### Website (module `website`)
 Only for a clinic whose `modules` include `website`; without it every endpoint below is refused and the public site answers 404.
@@ -253,6 +277,8 @@ For each role, one test per ✗ cell that matters most:
 - any role editing or deleting a clinic note somebody else wrote → 403; the admin → allowed
 - doctor writing time off in another doctor's calendar → 403; in their own → allowed
 - a closure or time off over booked appointments without `force` → 409 carrying the affected appointments
+- a closure or time off starting before today → 400 `schedule_in_past`
+- staff booking outside the available times without `force` → 409; `force` without `appointments.overrideAvailability` → 403
 - deleting a procedure, or a visit, whose charges the patient's payments cover (oldest charge first) → 409; the charge of one that is removable is reversed, never deleted, and a deleted visit's prescriptions go with it, audited
 - cancelling or cheapening a treatment below what its payments cover → 409
 - receptionist deleting a visit or a procedure → 403

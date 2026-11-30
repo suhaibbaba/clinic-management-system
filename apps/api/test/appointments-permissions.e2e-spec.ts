@@ -104,21 +104,36 @@ describe("Appointments permission boundaries (e2e)", () => {
     otherDoctorId = (otherDoctor.json() as { id: string }).id;
 
     ownAppointmentId = await bookAs(USER_ROLE.RECEPTIONIST, fixtures.doctorId, "09:00");
-    otherDoctorAppointmentId = await bookAs(USER_ROLE.RECEPTIONIST, otherDoctorId, "09:00");
+    const otherPatientId = await createPatient(context, tokens[USER_ROLE.RECEPTIONIST], {
+      ...nameParts("مريض الطبيب الآخر"),
+      phone: uniquePhone(),
+    });
+
+    otherDoctorAppointmentId = await bookAs(
+      USER_ROLE.RECEPTIONIST,
+      otherDoctorId,
+      "09:00",
+      otherPatientId,
+    );
   });
 
   afterAll(async () => {
     await context.close();
   });
 
-  async function bookAs(role: UserRole, doctorId: string, time: string): Promise<string> {
+  async function bookAs(
+    role: UserRole,
+    doctorId: string,
+    time: string,
+    patient = patientId,
+  ): Promise<string> {
     const [hours = "0", minutes = "0"] = time.split(":");
     const response = await context.app.inject({
       method: "POST",
       url: "/appointments",
       headers: auth(tokens[role]),
       payload: {
-        patientId,
+        patientId: patient,
         doctorId,
         startsAt: instantFromLocal(
           monday,

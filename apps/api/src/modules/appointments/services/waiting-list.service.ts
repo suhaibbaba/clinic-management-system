@@ -3,6 +3,7 @@ import {
   clinicLocale,
   type LocalizedText,
   APPOINTMENT_TYPE,
+  AUDIT_ACTION,
   canTransitionWaitingListEntry,
   localDate,
   shortDate,
@@ -27,12 +28,14 @@ import { AuditSnapshotRegistry } from "@api/modules/audit/services/audit-snapsho
 import { ClinicScopeService } from "@api/common/database/clinic-scope.service";
 import { toLimitOffset, toPaginated } from "@api/common/database/pagination";
 import { type AuthenticatedUser } from "@api/common/types/authenticated-user";
-import { DATABASE, type Database } from "@api/database/database.module";
+import { DATABASE, type Database, type DatabaseExecutor } from "@api/database/database.module";
+import { AuditService } from "@api/modules/audit/services/audit.service";
+import { PatientArchiveHooks } from "@api/modules/patients/services/patient-archive-hooks.service";
 import { clinics, doctors, patients, users, waitingList } from "@api/database/schema";
 import { NotificationsService } from "@api/modules/notifications/services/notifications.service";
 import { PatientAccessService } from "@api/modules/patients/services/patient-access.service";
 import { PatientRegistrationService } from "@api/modules/patients/services/patient-registration.service";
-import { WAITING_LIST_ENTITY } from "@api/common/constants/audit-entities";
+import { APPOINTMENTS_ENTITY, WAITING_LIST_ENTITY } from "@api/common/constants/audit-entities";
 import { toWaitingListEntry, WaitingListRow } from "@api/modules/appointments/lib/waiting-list";
 import { timeIn } from "@api/common/lib/time";
 import { phoneMatches } from "@api/common/lib/phone";
@@ -47,6 +50,8 @@ export class WaitingListService implements OnModuleInit {
     private readonly appointments: AppointmentsService,
     private readonly notifications: NotificationsService,
     private readonly auditSnapshots: AuditSnapshotRegistry,
+    private readonly audit: AuditService,
+    private readonly archiveHooks: PatientArchiveHooks,
   ) {}
 
   onModuleInit(): void {
@@ -70,6 +75,41 @@ export class WaitingListService implements OnModuleInit {
           }
         : null;
     });
+    this.archiveHooks.register((actor, patientId, tx) => this.dropOpen(actor, patientId, tx));
+  }
+
+  private async dropOpen(
+    actor: AuthenticatedUser,
+    patientId: string,
+    tx: DatabaseExecutor,
+  ): Promise<void> {
+    const removed = await tx
+      .update(waitingList)
+      .set({ deletedAt: new Date(), updatedAt: new Date(), updatedBy: actor.id })
+      .where(
+        this.scope.where(
+          waitingList,
+          actor.clinicId,
+          eq(waitingList.patientId, patientId),
+          isNull(waitingList.resolvedAt),
+        ),
+      )
+      .returning();
+
+    for (const row of removed) {
+      await this.audit.record(
+        {
+          clinicId: actor.clinicId,
+          userId: actor.id,
+          action: AUDIT_ACTION.DELETE,
+          entity: WAITING_LIST_ENTITY,
+          entityId: row.id,
+          oldValue: { patientId: row.patientId, status: row.status, reason: row.reason },
+          newValue: null,
+        },
+        tx,
+      );
+    }
   }
 
   async list(
@@ -212,6 +252,18 @@ export class WaitingListService implements OnModuleInit {
       type: input.type ?? APPOINTMENT_TYPE.CHECKUP,
       reason: existing.reason,
       ...(input.durationMinutes !== undefined && { durationMinutes: input.durationMinutes }),
+      ...(input.force !== undefined && { force: input.force }),
+      ...(input.overrideReason !== undefined && { overrideReason: input.overrideReason }),
+    });
+
+    await this.audit.record({
+      clinicId: actor.clinicId,
+      userId: actor.id,
+      action: AUDIT_ACTION.CREATE,
+      entity: APPOINTMENTS_ENTITY,
+      entityId: appointment.id,
+      oldValue: null,
+      newValue: appointment,
     });
 
     await this.db

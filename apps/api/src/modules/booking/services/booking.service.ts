@@ -10,8 +10,10 @@ import {
 } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
 import {
+  APPOINTMENT_CANCELLATION,
   APPOINTMENT_STATUS,
   APPOINTMENT_TYPE,
+  AUDIT_ACTION,
   BOOKING_CONFIRMATION_MODE,
   bookingSettings,
   CLINIC_MODULE,
@@ -19,10 +21,13 @@ import {
   joinPatientName,
   localDate,
   shortDate,
+  NOTIFICATION_STATUS,
   NOTIFICATION_TEMPLATE,
+  PUBLIC_BOOKING_KEY_PREFIX,
   USER_ROLE,
   occupiesSlot,
   type BookingReceipt,
+  type AppointmentStatus,
   type ClinicLocale,
   type CreateBookingInput,
   type CreateUrgentRequestInput,
@@ -57,7 +62,16 @@ import {
 } from "@api/database/schema";
 import { NotificationsService } from "@api/modules/notifications/services/notifications.service";
 import { StorageService } from "@api/modules/storage/services/storage.service";
-import { phoneDigits, isOverlapConflict, ClinicContext } from "@api/modules/booking/lib/booking";
+import {
+  phoneDigits,
+  isOverlapConflict,
+  sameName,
+  ClinicContext,
+} from "@api/modules/booking/lib/booking";
+import { toAppointment } from "@api/common/lib/appointment-rows";
+import { APPOINTMENTS_ENTITY } from "@api/common/constants/audit-entities";
+import { AuditService } from "@api/modules/audit/services/audit.service";
+import { TranslationsService } from "@api/modules/translations/services/translations.service";
 import { timeIn } from "@api/common/lib/time";
 import {
   MESSAGES_PER_PHONE_PER_HOUR,
@@ -77,6 +91,8 @@ export class BookingService {
     private readonly notifications: NotificationsService,
     private readonly config: ConfigService<Env, true>,
     private readonly storage: StorageService,
+    private readonly audit: AuditService,
+    private readonly translations: TranslationsService,
   ) {}
 
   async clinicBySlug(slug: string): Promise<PublicClinic> {
@@ -94,6 +110,7 @@ export class BookingService {
       maxDaysAhead: clinic.booking.maxDaysAhead,
       messageChannel: clinic.messageChannel,
       locale: clinic.locale,
+      translations: await this.translations.withPrefix(clinic.id, PUBLIC_BOOKING_KEY_PREFIX),
     };
   }
 
@@ -213,7 +230,19 @@ export class BookingService {
       };
     }
 
-    await this.issueOtp(clinic, appointmentId, patientId, phone);
+    if (!(await this.issueOtp(clinic, appointmentId, patientId, phone))) {
+      await this.db
+        .update(bookingOtps)
+        .set({ skippedAt: new Date() })
+        .where(eq(bookingOtps.appointmentId, appointmentId));
+
+      return {
+        token,
+        status: "pending_confirmation",
+        otpExpiresInSeconds: null,
+        holdExpiresAt: holdExpiresAt.toISOString(),
+      };
+    }
 
     return {
       token,
@@ -257,7 +286,7 @@ export class BookingService {
     await this.requireMessageQuota(clinic.id, phone);
 
     const patientId = input.newPatient
-      ? await this.createPatient(clinic.id, phone, input.newPatient)
+      ? await this.createPatient(clinic.id, phone, input.newPatient, true)
       : family.find((member) => member.id === input.patientId)?.id;
 
     if (!patientId) {
@@ -398,14 +427,10 @@ export class BookingService {
 
     this.requireWithinWindow(clinic, existing.startsAt.toISOString());
 
-    await this.db
-      .update(appointments)
-      .set({
-        status: APPOINTMENT_STATUS.CANCELLED,
-        cancelledReason: reason?.trim() || "ألغى المريض الحجز عبر الرابط",
-        updatedAt: new Date(),
-      })
-      .where(eq(appointments.id, appointmentId));
+    await this.changeAndAudit(clinic.id, appointmentId, {
+      status: APPOINTMENT_STATUS.CANCELLED,
+      cancelledReason: reason?.trim() || APPOINTMENT_CANCELLATION.CANCELLED_BY_LINK,
+    });
 
     await this.notifications.send({
       clinicId: clinic.id,
@@ -431,10 +456,7 @@ export class BookingService {
     await this.requireOfferedSlot(clinic, existing.doctorId, startsAt, appointmentId);
 
     try {
-      await this.db
-        .update(appointments)
-        .set({ startsAt: new Date(startsAt), updatedAt: new Date() })
-        .where(eq(appointments.id, appointmentId));
+      await this.changeAndAudit(clinic.id, appointmentId, { startsAt: new Date(startsAt) });
     } catch (error) {
       if (isOverlapConflict(error)) {
         throw new BadRequestException("That time is no longer available");
@@ -443,7 +465,47 @@ export class BookingService {
       throw error;
     }
 
+    if (existing.status === APPOINTMENT_STATUS.CONFIRMED) {
+      return this.announceConfirmed(clinic, appointmentId, token);
+    }
+
     return this.loadManaged(clinic, appointmentId);
+  }
+
+  private async changeAndAudit(
+    clinicId: string,
+    appointmentId: string,
+    change: Partial<
+      Pick<typeof appointments.$inferInsert, "status" | "cancelledReason" | "startsAt">
+    >,
+  ): Promise<void> {
+    await this.db.transaction(async (tx) => {
+      const [before] = await tx
+        .select()
+        .from(appointments)
+        .where(and(eq(appointments.id, appointmentId), eq(appointments.clinicId, clinicId)))
+        .limit(1);
+      const [after] = await tx
+        .update(appointments)
+        .set({ ...change, updatedAt: new Date() })
+        .where(and(eq(appointments.id, appointmentId), eq(appointments.clinicId, clinicId)))
+        .returning();
+
+      if (before && after) {
+        await this.audit.record(
+          {
+            clinicId,
+            userId: null,
+            action: AUDIT_ACTION.UPDATE,
+            entity: APPOINTMENTS_ENTITY,
+            entityId: appointmentId,
+            oldValue: toAppointment(before),
+            newValue: toAppointment(after),
+          },
+          tx,
+        );
+      }
+    });
   }
 
   private async issueOtp(
@@ -451,7 +513,7 @@ export class BookingService {
     appointmentId: string,
     patientId: string,
     phone: string,
-  ): Promise<void> {
+  ): Promise<boolean> {
     const code = String(randomInt(0, 1_000_000)).padStart(6, "0");
 
     await this.db.delete(bookingOtps).where(eq(bookingOtps.appointmentId, appointmentId));
@@ -464,7 +526,7 @@ export class BookingService {
       expiresAt: new Date(Date.now() + OTP_TTL_SECONDS * 1000),
     });
 
-    await this.notifications.send({
+    const sent = await this.notifications.send({
       clinicId: clinic.id,
       to: phone,
       template: NOTIFICATION_TEMPLATE.BOOKING_OTP,
@@ -475,6 +537,8 @@ export class BookingService {
         minutes: String(OTP_TTL_SECONDS / 60),
       },
     });
+
+    return sent !== null && sent.status !== NOTIFICATION_STATUS.FAILED;
   }
 
   private async requireMessageQuota(clinicId: string, phone: string): Promise<void> {
@@ -567,8 +631,8 @@ export class BookingService {
     phone: string,
     name: { readonly firstName: string; readonly lastName: string },
   ): Promise<string> {
-    const [existing] = await this.db
-      .select({ id: patients.id })
+    const onPhone = await this.db
+      .select({ id: patients.id, firstName: patients.firstName, lastName: patients.lastName })
       .from(patients)
       .where(
         and(
@@ -577,15 +641,22 @@ export class BookingService {
           phoneMatches(patients.phone, phone),
         ),
       )
-      .limit(1);
+      .orderBy(asc(patients.createdAt));
 
-    return existing?.id ?? this.createPatient(clinicId, phone, name);
+    const same = onPhone.find((patient) => sameName(patient, name));
+
+    if (same) {
+      return same.id;
+    }
+
+    return this.createPatient(clinicId, phone, name, onPhone.length > 0);
   }
 
   private async createPatient(
     clinicId: string,
     phone: string,
     name: { readonly firstName: string; readonly lastName: string },
+    sharedPhone = false,
   ): Promise<string> {
     const fileNumber = await this.nextFileNumber(clinicId);
 
@@ -598,6 +669,7 @@ export class BookingService {
         lastName: name.lastName,
         fullName: joinPatientName(name),
         phone,
+        sharedPhone,
         notes: "أُنشئ من الحجز الإلكتروني — لم يُتحقق من الهوية بعد",
       })
       .returning({ id: patients.id });
@@ -627,7 +699,10 @@ export class BookingService {
         and(
           eq(appointments.clinicId, clinic.id),
           isNull(appointments.deletedAt),
-          eq(appointments.status, APPOINTMENT_STATUS.REQUESTED),
+          inArray(appointments.status, [
+            APPOINTMENT_STATUS.REQUESTED,
+            APPOINTMENT_STATUS.CONFIRMED,
+          ]),
           gte(appointments.startsAt, new Date()),
           phoneMatches(patients.phone, phone),
         ),
@@ -770,7 +845,7 @@ export class BookingService {
   private async requireOpen(
     clinic: ClinicContext,
     appointmentId: string,
-  ): Promise<{ startsAt: Date; doctorId: string }> {
+  ): Promise<{ startsAt: Date; doctorId: string; status: AppointmentStatus }> {
     const [row] = await this.db
       .select({
         startsAt: appointments.startsAt,
@@ -795,7 +870,7 @@ export class BookingService {
       throw new BadRequestException("This booking can no longer be changed");
     }
 
-    return { startsAt: row.startsAt, doctorId: row.doctorId };
+    return { startsAt: row.startsAt, doctorId: row.doctorId, status: row.status };
   }
 
   private async requireOfferedSlot(

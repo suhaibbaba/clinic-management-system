@@ -2,12 +2,12 @@ import { Inject, Injectable, Logger } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
 import {
   DEFAULT_LANGUAGE,
-  defaultNotificationTemplate,
   documentLanguage,
   NOTIFICATION_CHANNEL,
   NOTIFICATION_STATUS,
   NOTIFICATION_TEMPLATE,
   notificationSettings,
+  notificationTemplateBody,
   renderTemplate,
   resolveNotificationVars,
   type LanguageCode,
@@ -62,7 +62,7 @@ export class NotificationsService {
 
     const channel = input.channel ?? messageChannel;
     const vars = resolveNotificationVars(input.vars, language);
-    const body = renderTemplate(this.bodyFor(settings, input.template, language), vars);
+    const body = renderTemplate(notificationTemplateBody(settings, input.template, language), vars);
 
     const [row] = await this.db
       .insert(notificationsLog)
@@ -78,6 +78,7 @@ export class NotificationsService {
             : vars,
         status: NOTIFICATION_STATUS.QUEUED,
         appointmentId: input.appointmentId ?? null,
+        scheduledFor: input.scheduledFor ?? null,
       })
       .returning({ id: notificationsLog.id });
 
@@ -139,7 +140,11 @@ export class NotificationsService {
     return this.provider.send(message);
   }
 
-  async alreadySent(appointmentId: string, template: NotificationTemplate): Promise<boolean> {
+  async alreadySent(
+    appointmentId: string,
+    template: NotificationTemplate,
+    scheduledFor: Date,
+  ): Promise<boolean> {
     const [row] = await this.db
       .select({ id: notificationsLog.id })
       .from(notificationsLog)
@@ -147,6 +152,7 @@ export class NotificationsService {
         and(
           eq(notificationsLog.appointmentId, appointmentId),
           eq(notificationsLog.template, template),
+          eq(notificationsLog.scheduledFor, scheduledFor),
         ),
       )
       .limit(1);
@@ -182,17 +188,5 @@ export class NotificationsService {
       language: row ? documentLanguage(row) : DEFAULT_LANGUAGE,
       messageChannel: row?.messageChannel ?? NOTIFICATION_CHANNEL.SMS,
     };
-  }
-
-  private bodyFor(
-    settings: NotificationSettings,
-    template: NotificationTemplate,
-    language: LanguageCode,
-  ): string {
-    const custom = settings.templates[template];
-
-    return typeof custom === "string" && custom.trim() !== ""
-      ? custom
-      : defaultNotificationTemplate(template, language);
   }
 }

@@ -7,7 +7,7 @@ import {
 } from "@clinic/shared";
 import { useCallback, useEffect, useState } from "react";
 import { LANGUAGE_PARAM } from "@web/booking/constants";
-import { activateBookingLocale } from "@web/booking/i18n";
+import { activateBookingLocale, type BookingOverrides } from "@web/booking/i18n";
 import { languageUrl } from "@web/booking/route";
 
 export interface BookingLanguage {
@@ -25,7 +25,12 @@ export function useBookingLanguage(
   {
     fixed,
     standalone = true,
-  }: { readonly fixed?: LanguageCode; readonly standalone?: boolean } = {},
+    overrides,
+  }: {
+    readonly fixed?: LanguageCode;
+    readonly standalone?: boolean;
+    readonly overrides?: BookingOverrides | undefined;
+  } = {},
 ): BookingLanguage {
   const [requested, setRequested] = useState(() => (standalone ? requestedLanguage() : null));
 
@@ -47,7 +52,7 @@ export function useBookingLanguage(
     isLanguageCode(code) && (locale === undefined || languages.includes(code));
   const language = fixed ?? (offered(requested) ? requested : primaryLanguage);
 
-  activateBookingLocale({ language, primaryLanguage, clock: locale?.clock ?? "12h" });
+  activateBookingLocale({ language, primaryLanguage, clock: locale?.clock ?? "12h", overrides });
 
   useEffect(() => {
     if (!standalone) {

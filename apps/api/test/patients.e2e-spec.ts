@@ -225,6 +225,7 @@ describe("Patients (e2e)", () => {
         "middleName",
         "phone",
         "profileIncomplete",
+        "sharedPhone",
         "whatsapp",
       ];
 

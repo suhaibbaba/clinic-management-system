@@ -9,6 +9,7 @@ import {
   type UpdatePatientInput,
 } from "@clinic/shared";
 import { and, asc, desc, eq, exists, gte, isNull, or, sql, type SQL } from "drizzle-orm";
+import { PatientArchiveHooks } from "@api/modules/patients/services/patient-archive-hooks.service";
 import { AuditSnapshotRegistry } from "@api/modules/audit/services/audit-snapshot.registry";
 import { LedgerService } from "@api/modules/billing/services/ledger.service";
 import { arabicNameSearch } from "@api/common/database/arabic-search";
@@ -32,6 +33,7 @@ export class PatientsService implements OnModuleInit {
     private readonly registration: PatientRegistrationService,
     private readonly access: PatientAccessService,
     private readonly auditSnapshots: AuditSnapshotRegistry,
+    private readonly archiveHooks: PatientArchiveHooks,
   ) {}
 
   onModuleInit(): void {
@@ -211,9 +213,12 @@ export class PatientsService implements OnModuleInit {
   async softDelete(actor: AuthenticatedUser, id: string): Promise<void> {
     await this.scope.findOneOrFail<PatientRow>(patients, actor.clinicId, id);
 
-    await this.db
-      .update(patients)
-      .set({ deletedAt: new Date(), updatedAt: new Date(), updatedBy: actor.id })
-      .where(this.scope.where(patients, actor.clinicId, eq(patients.id, id)));
+    await this.db.transaction(async (tx) => {
+      await tx
+        .update(patients)
+        .set({ deletedAt: new Date(), updatedAt: new Date(), updatedBy: actor.id })
+        .where(this.scope.where(patients, actor.clinicId, eq(patients.id, id)));
+      await this.archiveHooks.run(actor, id, tx);
+    });
   }
 }

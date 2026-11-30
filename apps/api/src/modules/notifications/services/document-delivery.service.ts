@@ -1,7 +1,7 @@
 import { BadGatewayException, ConflictException, Inject, Injectable, Logger } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
 import {
-  defaultNotificationTemplate,
+  notificationTemplateBody,
   DOCUMENT_SEND_ERROR,
   NOTIFICATION_CHANNEL,
   NOTIFICATION_STATUS,
@@ -55,13 +55,10 @@ export class DocumentDeliveryService {
     const title = documentStrings(clinic.language)[input.kind].title;
     const settings = await this.notifications.settingsFor(input.clinicId);
     const vars = { document: title, clinic: clinic.name };
-    const custom = settings.templates[NOTIFICATION_TEMPLATE.DOCUMENT];
     const caption = input.message?.trim()
       ? input.message.trim()
       : renderTemplate(
-          typeof custom === "string" && custom.trim() !== ""
-            ? custom
-            : defaultNotificationTemplate(NOTIFICATION_TEMPLATE.DOCUMENT, clinic.language),
+          notificationTemplateBody(settings, NOTIFICATION_TEMPLATE.DOCUMENT, clinic.language),
           vars,
         );
 

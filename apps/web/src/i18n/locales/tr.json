@@ -628,7 +628,9 @@
       "badTransition": "Randevu bu duruma geçemez",
       "cancelNeedsReason": "İptal için bir neden belirtin",
       "hasVisit": "Bu randevunun zaten bir muayenesi var",
-      "notArrived": "Muayene açmadan önce hastayı geldi olarak işaretleyin"
+      "notArrived": "Muayene açmadan önce hastayı geldi olarak işaretleyin",
+      "unavailable": "Bu saat doktorun müsait saatlerinin dışında.",
+      "patientBusy": "Bu hastanın aynı saatte başka bir doktorla randevusu var."
     },
     "invalidFields": "Kontrol edin: {{fields}}",
     "payroll": {
@@ -685,6 +687,9 @@
       "paidAbovePrice": "Hastanın bu tedavi için ödemeleri yeni fiyattan fazla. Önce farkı ekstreden iade edin.",
       "notBillable": "Bu tedavi katalogda kapalı ya da uzmanlığı artık açık değil, bu yüzden ücretlendirilemez",
       "discountAbovePrice": "İndirim fiyattan büyük olamaz"
+    },
+    "schedule": {
+      "inPast": "Kapanış veya izin geçmişte başlayamaz."
     }
   },
   "patients": {
@@ -774,14 +779,16 @@
     "lastName": "Soyad",
     "confirmDelete": {
       "title": "“{{name}}” dosyası silinsin mi?",
-      "consequence": "Tüm liste ve aramalardan çıkar; tıbbi ve mali kayıtları saklanır."
+      "consequence": "Tüm liste ve aramalardan çıkar; tıbbi ve mali kayıtları saklanır.",
+      "appointments": "Gelecek randevuları iptal edilir ve bekleme listesinden çıkarılır."
     },
     "deleted": "Hasta dosyası silindi",
     "assignedDoctor": "Sorumlu doktor",
     "assignedDoctorHint": "Bu hastayı takip eden doktor. Sonradan değiştirilebilir.",
     "doctorFilter": "Doktor",
     "allDoctors": "Tüm doktorlar",
-    "overdue": "Gecikmiş"
+    "overdue": "Gecikmiş",
+    "sharedPhone": "Telefonu başka bir dosyayla ortak"
   },
   "chart": {
     "title": "Diş şeması",
@@ -1136,7 +1143,15 @@
       "reason": "İptal nedeni",
       "reasonPlaceholder": "Hasta vazgeçti, başka bir randevuyla çakışma",
       "confirm": "İptali onayla",
-      "done": "Randevu iptal edildi"
+      "done": "Randevu iptal edildi",
+      "reasons": {
+        "patientArchived": "Hastanın dosyası arşivlendi",
+        "bookingExpired": "Çevrimiçi talep yanıtlanmadı",
+        "holdExpired": "Çevrimiçi randevu zamanında onaylanmadı",
+        "cancelledByLink": "Hasta randevu bağlantısından iptal etti",
+        "closure": "Klinik o gün kapalı",
+        "timeOff": "Doktor o saatte izinde"
+      }
     },
     "visit": {
       "created": "Muayene açıldı",
@@ -1230,7 +1245,12 @@
       "fromDay": "Katılım, randevu gününden itibaren kaydedilir",
       "afterStart": "Gelmedi seçeneği randevu saati geçince kullanılabilir"
     },
-    "rebook": "Yeniden randevu ver"
+    "rebook": "Yeniden randevu ver",
+    "override": {
+      "title": "Müsait saatlerin dışında randevu verilsin mi?",
+      "reason": "Yine de neden verilmesi gerektiği",
+      "confirm": "Yine de randevu ver"
+    }
   },
   "booking": {
     "pending": {
@@ -2253,7 +2273,8 @@
       "visits": "Bugünkü ziyaretler",
       "collected": "Bugün tahsil edilen",
       "newPatients": "Bugünkü yeni hastalar",
-      "heldByDoctors": "Doktorlarda {{amount}}"
+      "heldByDoctors": "Doktorlarda {{amount}}",
+      "requestedToday": "Onay bekleyen: {{count}}"
     },
     "lastAppointment": "Son randevu",
     "schedule": {
@@ -2381,7 +2402,8 @@
         "update": "Randevuyu düzenle",
         "allCalendars": "Tüm doktorların takvimini yönet",
         "list": "Randevuları gör",
-        "findOne": "Randevu aç"
+        "findOne": "Randevu aç",
+        "overrideAvailability": "Müsait saatlerin dışında randevu ver"
       },
       "attachments": {
         "findOne": "Ek aç",

@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { languageCodeSchema } from "@shared/locale/languages";
 import { localizedTextSchema } from "@shared/locale/localized-text";
 import { clinicLocaleSchema } from "@shared/locale/profile";
 import { BOOKING_NAME_LENGTH } from "@shared/constants/booking";
@@ -53,6 +54,7 @@ export const publicClinicSchema = z.object({
   maxDaysAhead: z.number().int(),
   messageChannel: z.enum(NOTIFICATION_CHANNELS),
   locale: clinicLocaleSchema,
+  translations: z.partialRecord(languageCodeSchema, z.record(z.string(), z.string())),
 });
 export type PublicClinic = z.infer<typeof publicClinicSchema>;
 

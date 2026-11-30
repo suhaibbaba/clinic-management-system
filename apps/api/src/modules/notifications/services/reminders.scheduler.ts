@@ -1,19 +1,24 @@
 import { Inject, Injectable, Logger } from "@nestjs/common";
 import { Cron, CronExpression } from "@nestjs/schedule";
 import {
+  APPOINTMENT_CANCELLATION,
   APPOINTMENT_STATUS,
+  AUDIT_ACTION,
   bookingSettings,
   CLINIC_MODULE,
   clinicLocale,
   localDate,
   shortDate,
 } from "@clinic/shared";
-import { and, eq, gt, isNotNull, isNull, lt, notExists } from "drizzle-orm";
+import { and, eq, exists, gt, isNotNull, isNull, lt, notExists } from "drizzle-orm";
 import { DATABASE, type Database } from "@api/database/database.module";
 import { clinicHasModule } from "@api/common/lib/clinic-modules";
 import { appointments, bookingOtps, clinics, doctors, patients, users } from "@api/database/schema";
 import { NotificationsService } from "@api/modules/notifications/services/notifications.service";
 import { REMINDERS, WINDOW, MINUTE } from "@api/modules/notifications/constants";
+import { APPOINTMENTS_ENTITY } from "@api/common/constants/audit-entities";
+import { AuditService } from "@api/modules/audit/services/audit.service";
+import { toAppointment } from "@api/common/lib/appointment-rows";
 import { timeIn } from "@api/common/lib/time";
 
 @Injectable()
@@ -23,6 +28,7 @@ export class RemindersScheduler {
   constructor(
     @Inject(DATABASE) private readonly db: Database,
     private readonly notifications: NotificationsService,
+    private readonly audit: AuditService,
   ) {}
 
   @Cron(CronExpression.EVERY_5_MINUTES)
@@ -74,7 +80,7 @@ export class RemindersScheduler {
           continue;
         }
 
-        if (await this.notifications.alreadySent(row.id, reminder.template)) {
+        if (await this.notifications.alreadySent(row.id, reminder.template, row.startsAt)) {
           continue;
         }
 
@@ -85,6 +91,7 @@ export class RemindersScheduler {
           to: row.phone,
           template: reminder.template,
           appointmentId: row.id,
+          scheduledFor: row.startsAt,
           vars: {
             clinic: row.clinicName,
             doctor: row.doctorName,
@@ -103,8 +110,7 @@ export class RemindersScheduler {
   async releaseExpiredHolds(): Promise<number> {
     const rows = await this.db
       .select({
-        id: appointments.id,
-        createdAt: appointments.createdAt,
+        appointment: appointments,
         settings: clinics.settings,
       })
       .from(appointments)
@@ -113,6 +119,14 @@ export class RemindersScheduler {
         and(
           isNull(appointments.deletedAt),
           eq(appointments.status, APPOINTMENT_STATUS.REQUESTED),
+          clinicHasModule(CLINIC_MODULE.BOOKING),
+          isNull(clinics.deletedAt),
+          exists(
+            this.db
+              .select({ id: bookingOtps.id })
+              .from(bookingOtps)
+              .where(eq(bookingOtps.appointmentId, appointments.id)),
+          ),
           notExists(
             this.db
               .select({ id: bookingOtps.id })
@@ -129,27 +143,50 @@ export class RemindersScheduler {
 
     let released = 0;
 
-    for (const row of rows) {
-      const booking = bookingSettings(row.settings);
+    for (const { appointment, settings } of rows) {
+      const booking = bookingSettings(settings);
 
       if (booking.confirmationMode !== "otp") {
         continue;
       }
 
-      if (Date.now() - row.createdAt.getTime() < booking.holdMinutes * MINUTE) {
+      if (Date.now() - appointment.createdAt.getTime() < booking.holdMinutes * MINUTE) {
         continue;
       }
 
-      await this.db
-        .update(appointments)
-        .set({
-          status: APPOINTMENT_STATUS.CANCELLED,
-          cancelledReason: "انتهت مهلة تأكيد الحجز الإلكتروني",
-          updatedAt: new Date(),
-        })
-        .where(eq(appointments.id, row.id));
+      await this.db.transaction(async (tx) => {
+        const [after] = await tx
+          .update(appointments)
+          .set({
+            status: APPOINTMENT_STATUS.CANCELLED,
+            cancelledReason: APPOINTMENT_CANCELLATION.HOLD_EXPIRED,
+            updatedAt: new Date(),
+            updatedBy: null,
+          })
+          .where(
+            and(
+              eq(appointments.id, appointment.id),
+              eq(appointments.status, APPOINTMENT_STATUS.REQUESTED),
+            ),
+          )
+          .returning();
 
-      released += 1;
+        if (after) {
+          await this.audit.record(
+            {
+              clinicId: appointment.clinicId,
+              userId: null,
+              action: AUDIT_ACTION.UPDATE,
+              entity: APPOINTMENTS_ENTITY,
+              entityId: appointment.id,
+              oldValue: toAppointment(appointment),
+              newValue: toAppointment(after),
+            },
+            tx,
+          );
+          released += 1;
+        }
+      });
     }
 
     if (released > 0) {

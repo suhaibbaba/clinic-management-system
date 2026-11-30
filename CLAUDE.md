@@ -190,7 +190,8 @@ packages/ui       components, tokens, the theme contract
    subtracts, in order: clinic closures, clinic working hours, the doctor's schedule, doctor time
    off, and booked appointments. `closedReason` says which. A closure or absence over booked
    appointments answers 409 with who is in the way; the caller returns with `force` and optionally
-   `cancelAppointments`.
+   `cancelAppointments`. Staff creates and moves ask it too; only `appointments.overrideAvailability`
+   passes it, with `force` and a reason that is kept and audited.
 7. **Public booking is anonymous.** The phone number is the identity; a patient has no password. The
    patient account on the website signs in with a one-time code sent to that phone and only reads
    (see `ROLES.md`). Slots are computed, never stored.

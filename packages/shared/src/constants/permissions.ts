@@ -4,6 +4,7 @@ export const RULE = {
   PATIENTS_ALL: "patients.all",
   CATALOG_DETAILS: "procedure-catalog.details",
   ALL_CALENDARS: "appointments.allCalendars",
+  OVERRIDE_AVAILABILITY: "appointments.overrideAvailability",
   LAB_PRICE: "lab-orders.setPrice",
   ALL_SCHEDULES: "doctors.allSchedules",
   ALL_NOTES: "notes.manageAll",

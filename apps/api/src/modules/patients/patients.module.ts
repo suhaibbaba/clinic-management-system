@@ -15,6 +15,7 @@ import { PatientAccessService } from "@api/modules/patients/services/patient-acc
 import { PatientRegistrationService } from "@api/modules/patients/services/patient-registration.service";
 import { PatientsController } from "@api/modules/patients/controllers/patients.controller";
 import { PatientsService } from "@api/modules/patients/services/patients.service";
+import { PatientArchiveHooks } from "@api/modules/patients/services/patient-archive-hooks.service";
 import { PrescriptionsController } from "@api/modules/patients/controllers/prescriptions.controller";
 import { PrescriptionsService } from "@api/modules/patients/services/prescriptions.service";
 import { ProcedureCatalogController } from "@api/modules/patients/controllers/procedure-catalog.controller";
@@ -48,6 +49,7 @@ import { VisitsService } from "@api/modules/patients/services/visits.service";
     PatientAccessService,
     PatientRegistrationService,
     PatientsService,
+    PatientArchiveHooks,
     MedicalHistoriesService,
     VisitsService,
     ProceduresService,
@@ -59,6 +61,7 @@ import { VisitsService } from "@api/modules/patients/services/visits.service";
     PatientDocumentsService,
   ],
   exports: [
+    PatientArchiveHooks,
     PatientAccessService,
     PatientRegistrationService,
     PatientsService,

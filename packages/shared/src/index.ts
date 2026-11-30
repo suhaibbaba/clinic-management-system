@@ -8,6 +8,7 @@ export * from "@shared/geo/coordinates";
 export * from "@shared/text/arabic";
 export * from "@shared/text/digits";
 export * from "@shared/time/zone";
+export * from "@shared/locale/account-email";
 export * from "@shared/locale/countries";
 export * from "@shared/locale/currencies";
 export * from "@shared/locale/languages";

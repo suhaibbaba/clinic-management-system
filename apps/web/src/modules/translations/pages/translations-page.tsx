@@ -1,4 +1,12 @@
-import { DEFAULT_LANGUAGE, isRtlLanguage, type TranslationLanguage } from "@clinic/shared";
+import {
+  ACCOUNT_EMAIL_KEY_PREFIX,
+  ACCOUNT_EMAIL_STRINGS,
+  DEFAULT_LANGUAGE,
+  isRtlLanguage,
+  PUBLIC_BOOKING_KEY_PREFIX,
+  type AccountEmailStrings,
+  type TranslationLanguage,
+} from "@clinic/shared";
 import { useMemo, useState, type JSX } from "react";
 import { useTranslation } from "react-i18next";
 import { useSearchParams } from "react-router-dom";
@@ -38,11 +46,30 @@ const LOCALE_FILES = import.meta.glob<Record<string, unknown>>("../../../i18n/lo
   import: "default",
 });
 
+const BOOKING_LOCALE_FILES = import.meta.glob<Record<string, unknown>>(
+  "../../../booking/locales/*.json",
+  { eager: true, import: "default" },
+);
+
+const languageOf = (path: string): string => path.replace(/^.*\/(\w+)\.json$/, "$1");
+
 const SHIPPED: Partial<Record<TranslationLanguage, Record<string, string>>> = Object.fromEntries(
-  Object.entries(LOCALE_FILES).map(([path, strings]) => [
-    path.replace(/^.*\/(\w+)\.json$/, "$1"),
-    flatten(strings),
-  ]),
+  Object.entries(LOCALE_FILES).map(([path, strings]) => {
+    const language = languageOf(path);
+    const booking = Object.entries(BOOKING_LOCALE_FILES).find(
+      ([bookingPath]) => languageOf(bookingPath) === language,
+    )?.[1];
+    const email = (ACCOUNT_EMAIL_STRINGS as Partial<Record<string, AccountEmailStrings>>)[language];
+
+    return [
+      language,
+      {
+        ...flatten(strings),
+        ...(booking ? flatten(booking, PUBLIC_BOOKING_KEY_PREFIX) : {}),
+        ...(email ? flatten({ ...email }, ACCOUNT_EMAIL_KEY_PREFIX) : {}),
+      },
+    ];
+  }),
 );
 
 const shippedIn = (language: TranslationLanguage, key: string): string =>

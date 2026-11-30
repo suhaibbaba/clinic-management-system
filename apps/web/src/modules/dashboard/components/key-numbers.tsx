@@ -35,7 +35,11 @@ export function KeyNumbers({ shown, data, currency, isLoading }: KeyNumbersProps
             data-testid="dashboard-kpi-today"
             label={t("dashboard.kpi.today")}
             value={data.appointmentsToday}
-            caption={formatDate(data.date)}
+            caption={
+              data.requestedToday
+                ? t("dashboard.kpi.requestedToday", { count: data.requestedToday })
+                : formatDate(data.date)
+            }
           />
         </KpiLink>
       );

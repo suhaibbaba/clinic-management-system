@@ -18,6 +18,7 @@ import {
   Modal,
   Select,
   Textarea,
+  useConfirm,
   usePersonName,
   useToast,
 } from "@clinic/ui";
@@ -46,7 +47,10 @@ import {
 import { SlotPicker } from "@web/modules/appointments/components/slot-picker";
 import { isIsoDate, toIsoDate, todayIso } from "@web/shared/lib/dates";
 import { useFormErrors } from "@web/shared/hooks/use-form-errors";
-import { errorToast } from "@web/shared/lib/api-error";
+import { codedMessageKey, errorToast } from "@web/shared/lib/api-error";
+import { overridableConflict } from "@web/modules/appointments/lib/availability-override";
+import { canOverrideAvailability } from "@web/shared/permissions/appointments";
+import { useSession } from "@web/shared/providers/session";
 import { fieldNeeds } from "@web/shared/lib/schema-fields";
 
 const need = fieldNeeds(createAppointmentSchema);
@@ -79,6 +83,8 @@ export function AppointmentFormModal({
   const doctorName = usePersonName();
   const typeOptions = useLookupOptions(LOOKUP_LIST.APPOINTMENT_TYPE);
   const toast = useToast();
+  const { can } = useSession();
+  const { confirm, dialog } = useConfirm("appointment-override");
 
   const doctors = useDoctors({ limit: 100 });
   const create = useCreateAppointment();
@@ -209,14 +215,17 @@ export function AppointmentFormModal({
   const form = useFormErrors(validate());
   const { errors } = form;
 
-  const submit = async (): Promise<void> => {
+  const submit = async (override?: {
+    readonly force: true;
+    readonly overrideReason: string;
+  }): Promise<void> => {
     if (!form.check() || !startsAt || movedIntoPast) {
       return;
     }
 
     try {
       if (appointment) {
-        await update.mutateAsync({ id: appointment.id, body: { ...body, startsAt } });
+        await update.mutateAsync({ id: appointment.id, body: { ...body, startsAt, ...override } });
         toast.success("appointments.updated");
       } else if (waitingEntry) {
         await promote.mutateAsync({
@@ -227,6 +236,7 @@ export function AppointmentFormModal({
             durationMinutes: Number(durationMinutes),
             type,
             notify: waitingEntry.source === WAITING_LIST_SOURCE.ONLINE,
+            ...override,
           },
         });
         toast.success("appointments.waiting.scheduled");
@@ -235,7 +245,7 @@ export function AppointmentFormModal({
           return;
         }
 
-        await create.mutateAsync({ ...body, startsAt, ...toPatientRef(patient) });
+        await create.mutateAsync({ ...body, startsAt, ...toPatientRef(patient), ...override });
         toast.success("appointments.created");
       }
 
@@ -246,6 +256,20 @@ export function AppointmentFormModal({
 
       if (existing) {
         setClash(existing);
+        return;
+      }
+
+      const conflict = overridableConflict(error);
+
+      if (conflict && !override && canOverrideAvailability(can)) {
+        confirm({
+          title: "appointments.override.title",
+          consequences: [t(codedMessageKey(conflict) ?? "errors.conflict")],
+          note: { label: "appointments.override.reason" },
+          confirmLabel: "appointments.override.confirm",
+          tone: "primary",
+          onConfirm: ({ note }) => submit({ force: true, overrideReason: note }),
+        });
         return;
       }
 
@@ -289,6 +313,7 @@ export function AppointmentFormModal({
         </>
       }
     >
+      {dialog}
       <div ref={form.formRef} data-testid={`${testId}-form`} className="flex flex-col gap-4">
         <div onBlur={form.leave(FORM_ROOT)}>
           <FormField

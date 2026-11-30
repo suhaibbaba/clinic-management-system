@@ -24,6 +24,7 @@ import {
   useToast,
 } from "@clinic/ui";
 import { useSession } from "@web/shared/providers/session";
+import { seesAppointments } from "@web/shared/permissions/appointments";
 import { Money } from "@web/shared/components/money";
 import { canSeeBilling } from "@web/shared/permissions/billing";
 import { useClinic } from "@web/shared/queries/clinic";
@@ -140,7 +141,10 @@ export function PatientsPage(): JSX.Element {
       confirm({
         title: "patients.confirmDelete.title",
         titleValues: { name: patient.fullName },
-        consequences: [t("patients.confirmDelete.consequence")],
+        consequences: [
+          t("patients.confirmDelete.consequence"),
+          ...(seesAppointments(can) ? [t("patients.confirmDelete.appointments")] : []),
+        ],
         onConfirm: async () => {
           try {
             await deletePatient(patient.id);
@@ -151,7 +155,7 @@ export function PatientsPage(): JSX.Element {
           }
         },
       }),
-    [confirm, deletePatient, t, toast],
+    [can, confirm, deletePatient, t, toast],
   );
   const clinic = useClinic();
   const currency = clinic.data?.currency;

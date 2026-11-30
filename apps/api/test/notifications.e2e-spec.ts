@@ -1,4 +1,5 @@
 import {
+  APPOINTMENT_CANCELLATION,
   APPOINTMENT_STATUS,
   BOOKING_CONFIRMATION_MODE,
   CLINIC_MODULES,
@@ -14,7 +15,15 @@ import {
 } from "@clinic/shared";
 import { eq } from "drizzle-orm";
 import { randomUUID } from "node:crypto";
-import { appointments, clinics, doctors, notificationsLog, users } from "@api/database/schema";
+import {
+  appointments,
+  auditLog,
+  bookingOtps,
+  clinics,
+  doctors,
+  notificationsLog,
+  users,
+} from "@api/database/schema";
 import { NOTIFICATION_PROVIDER } from "@api/modules/notifications/constants";
 import { type NotificationProvider } from "@api/modules/notifications/lib/notification-provider";
 import { NotificationsService } from "@api/modules/notifications/services/notifications.service";
@@ -246,7 +255,9 @@ describe("Notifications and schedulers (e2e)", () => {
         .update(clinics)
         .set({
           settings: settings({
-            templates: { [NOTIFICATION_TEMPLATE.REMINDER_2H]: "موعدك مع {doctor} في {branch}" },
+            templates: {
+              [NOTIFICATION_TEMPLATE.REMINDER_2H]: { ar: "موعدك مع {doctor} في {branch}" },
+            },
           }),
         })
         .where(eq(clinics.id, clinic.id));
@@ -327,6 +338,29 @@ describe("Notifications and schedulers (e2e)", () => {
       expect(forTomorrow[0]?.vars["doctor"]).toMatch(/^طبيب اختبار/);
       expect(forTomorrow[0]?.vars["time"]).toMatch(/^\d{1,2}:\d{2} (AM|PM)$/);
       expect(forTomorrow[0]?.vars["date"]).toMatch(/^\d{2}\/\d{2}\/\d{4}$/);
+    });
+
+    it("reminds a moved appointment again for its new time", async () => {
+      const doctorId = await createDoctor();
+      const appointmentId = await insertAppointment({
+        startsAt: new Date(Date.now() + 2 * HOUR + 2 * MINUTE),
+        doctorId,
+      });
+
+      await scheduler.sendReminders();
+
+      await context.db
+        .update(appointments)
+        .set({ startsAt: new Date(Date.now() + 2 * HOUR + 7 * MINUTE) })
+        .where(eq(appointments.id, appointmentId));
+
+      await scheduler.sendReminders();
+      await scheduler.sendReminders();
+
+      expect((await logged(appointmentId)).map((row) => row.template)).toEqual([
+        NOTIFICATION_TEMPLATE.REMINDER_2H,
+        NOTIFICATION_TEMPLATE.REMINDER_2H,
+      ]);
     });
 
     it("counts a failed reminder as sent, so a dead gateway is not retried forever", async () => {
@@ -416,6 +450,33 @@ describe("Notifications and schedulers (e2e)", () => {
   });
 
   describe("hold expiry", () => {
+    const holdCode = async (appointmentId: string): Promise<void> => {
+      await context.db.insert(bookingOtps).values({
+        clinicId: clinic.id,
+        appointmentId,
+        patientId,
+        codeHash: "unused",
+        expiresAt: new Date(Date.now() - MINUTE),
+      });
+    };
+
+    it("leaves a requested appointment that was never an online hold", async () => {
+      const appointmentId = await insertAppointment({
+        startsAt: new Date(nextSlot()),
+        status: APPOINTMENT_STATUS.REQUESTED,
+        createdAt: new Date(Date.now() - 30 * MINUTE),
+      });
+
+      await scheduler.releaseExpiredHolds();
+
+      const [row] = await context.db
+        .select({ status: appointments.status })
+        .from(appointments)
+        .where(eq(appointments.id, appointmentId));
+
+      expect(row?.status).toBe(APPOINTMENT_STATUS.REQUESTED);
+    });
+
     it("gives back the slot of a booking nobody confirmed", async () => {
       const startsAt = nextSlot();
       const appointmentId = await insertAppointment({
@@ -423,6 +484,8 @@ describe("Notifications and schedulers (e2e)", () => {
         status: APPOINTMENT_STATUS.REQUESTED,
         createdAt: new Date(Date.now() - 30 * MINUTE),
       });
+
+      await holdCode(appointmentId);
 
       const taken = await context.app.inject({
         method: "GET",
@@ -446,7 +509,14 @@ describe("Notifications and schedulers (e2e)", () => {
 
       expect(row?.status).toBe(APPOINTMENT_STATUS.CANCELLED);
       expect(row?.deletedAt).toBeNull();
-      expect(row?.reason).toBe("انتهت مهلة تأكيد الحجز الإلكتروني");
+      expect(row?.reason).toBe(APPOINTMENT_CANCELLATION.HOLD_EXPIRED);
+
+      const [entry] = await context.db
+        .select({ userId: auditLog.userId })
+        .from(auditLog)
+        .where(eq(auditLog.entityId, appointmentId));
+
+      expect(entry).toEqual({ userId: null });
 
       const free = await context.app.inject({
         method: "GET",
@@ -465,6 +535,7 @@ describe("Notifications and schedulers (e2e)", () => {
         createdAt: new Date(Date.now() - 2 * MINUTE),
       });
 
+      await holdCode(appointmentId);
       await scheduler.releaseExpiredHolds();
 
       const [row] = await context.db

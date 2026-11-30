@@ -72,6 +72,7 @@ export function BookingWizard({
   const language = useBookingLanguage(clinic.data?.locale, {
     ...(fixedLanguage && { fixed: fixedLanguage }),
     standalone: !inline,
+    overrides: clinic.data?.translations,
   });
   const doctors = useAsync(() => bookingApi.doctors(slug), [slug], clinic.data?.bookingEnabled);
 
