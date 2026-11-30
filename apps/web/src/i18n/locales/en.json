@@ -2479,7 +2479,8 @@
         "update": "Edit a Doctor",
         "updateSchedule": "Edit a Doctor’s Weekly Hours",
         "createVisiting": "Add a Visiting Doctor",
-        "allSchedules": "Change Any Doctor's Weekly Hours"
+        "allSchedules": "Change Any Doctor's Weekly Hours",
+        "removeProfile": "Remove a Doctor Profile and Keep the Account"
       },
       "inventory": {
         "adjust": "Correct an Item's Quantity",
@@ -2562,7 +2563,9 @@
         "remove": "Delete an Option from a List",
         "reorder": "Reorder a List",
         "setActive": "Switch Options On or Off in Bulk",
-        "update": "Edit an Option in a List"
+        "update": "Edit an Option in a List",
+        "deleted": "See Options Deleted from the Lists",
+        "restore": "Restore a Deleted Option"
       },
       "medical-histories": {
         "allergyFlags": "See Allergy Flags",
@@ -2646,7 +2649,9 @@
         "list": "See the Suppliers",
         "remove": "Delete a Supplier",
         "statement": "See a Supplier's Statement",
-        "update": "Edit a Supplier"
+        "update": "Edit a Supplier",
+        "invoices": "See a Supplier's Invoices",
+        "uninvoiced": "See a Supplier's Purchases without an Invoice"
       },
       "timeline": {
         "list": "See a Patient's Timeline"
@@ -2736,7 +2741,11 @@
         "reverse": "Reverse a Payment to Staff"
       },
       "dashboard": {
-        "overdue": "See Overdue Balances on the Dashboard"
+        "overdue": "See Overdue Balances on the Dashboard",
+        "visitsToday": "See Today's Visits on the Dashboard",
+        "collections": "See Today's Collections on the Dashboard",
+        "layoutsByRole": "See the Dashboard Layout of Each Role",
+        "saveLayouts": "Edit the Dashboard Layout of Each Role"
       },
       "doctor-extra-hours": {
         "create": "Add Extra Hours for a Doctor",
@@ -2786,7 +2795,9 @@
       },
       "supplier-payments": {
         "create": "Record a Supplier Payment",
-        "reverse": "Reverse a Supplier Payment"
+        "reverse": "Reverse a Supplier Payment",
+        "reallocate": "Reallocate a Supplier Payment across Invoices",
+        "refund": "Record a Refund from a Supplier"
       },
       "purchasing": {
         "backdate": "Date Purchase Documents More Than 7 Days Back"
@@ -2813,7 +2824,8 @@
         "send": "Send a Request to the Supplier",
         "markOrdered": "Mark a Request Ordered",
         "close": "Close a Request's Remainder",
-        "cancel": "Cancel a Purchase Request"
+        "cancel": "Cancel a Purchase Request",
+        "openLines": "See Requested Items Not Yet Received"
       },
       "stock-counts": {
         "list": "See Stock Counts",
@@ -2822,6 +2834,46 @@
         "recordCounts": "Enter Counted Quantities",
         "post": "Post a Stock Count",
         "cancel": "Cancel a Stock Count"
+      },
+      "ai": {
+        "chat": "Chat with the Assistant",
+        "list": "See Assistant Conversations",
+        "messages": "Open an Assistant Conversation",
+        "rename": "Rename a Conversation",
+        "remove": "Delete a Conversation"
+      },
+      "ai-actions": {
+        "read": "See a Change the Assistant Proposes",
+        "confirm": "Approve a Change the Assistant Proposes",
+        "cancel": "Cancel a Change the Assistant Proposes",
+        "settings": "See the Assistant's Change Settings",
+        "update-settings": "Edit the Assistant's Change Settings"
+      },
+      "ai-automation": {
+        "settings": "See the Daily Follow-up Settings",
+        "update-settings": "Edit the Daily Follow-up Settings"
+      },
+      "ai-outbound": {
+        "list": "See Suggested Follow-up Messages",
+        "read": "Open a Suggested Follow-up Message",
+        "send": "Send a Suggested Follow-up Message",
+        "cancel": "Cancel a Suggested Follow-up Message",
+        "audit": "See the Log of Sent Follow-up Messages"
+      },
+      "ai-secrets": {
+        "status": "See the Assistant Key Status",
+        "update": "Edit the Assistant Key"
+      },
+      "message-secrets": {
+        "status": "See the Messaging Keys Status",
+        "update": "Edit the Messaging Keys"
+      },
+      "specialties": {
+        "update": "Rename a Specialty"
+      },
+      "whats-app-checks": {
+        "find": "See Whether a Number Is on WhatsApp",
+        "check": "Check Whether a Number Is on WhatsApp"
       }
     },
     "hints": {
@@ -2901,7 +2953,12 @@
       "purchasing": "Purchasing",
       "purchases": "Purchases",
       "purchase-requests": "Purchase Requests",
-      "stock-counts": "Stock Counts"
+      "stock-counts": "Stock Counts",
+      "dashboard": "Dashboard",
+      "my-settlement": "My Earnings",
+      "notifications": "Messages",
+      "specialties": "Specialties",
+      "whatsapp-checks": "Messages"
     },
     "subtitle": "What each role is able to do",
     "title": "Permissions",

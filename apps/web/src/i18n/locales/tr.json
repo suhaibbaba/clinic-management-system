@@ -2479,7 +2479,8 @@
         "update": "Doktoru düzenle",
         "updateSchedule": "Doktorun haftalık saatlerini düzenle",
         "createVisiting": "Konuk doktor ekle",
-        "allSchedules": "Tüm doktorların haftalık saatlerini değiştir"
+        "allSchedules": "Tüm doktorların haftalık saatlerini değiştir",
+        "removeProfile": "Hesabı koruyarak doktor profilini kaldır"
       },
       "inventory": {
         "adjust": "Ürün miktarını düzelt",
@@ -2562,7 +2563,9 @@
         "remove": "Listeden seçeneği sil",
         "reorder": "Listeyi yeniden sırala",
         "setActive": "Seçenekleri toplu aç veya kapat",
-        "update": "Listedeki seçeneği düzenle"
+        "update": "Listedeki seçeneği düzenle",
+        "deleted": "Listelerden silinen seçenekleri gör",
+        "restore": "Silinen seçeneği geri getir"
       },
       "medical-histories": {
         "allergyFlags": "Alerji işaretlerini gör",
@@ -2646,7 +2649,9 @@
         "list": "Tedarikçileri gör",
         "remove": "Tedarikçiyi sil",
         "statement": "Tedarikçi ekstresini gör",
-        "update": "Tedarikçiyi düzenle"
+        "update": "Tedarikçiyi düzenle",
+        "invoices": "Tedarikçinin faturalarını gör",
+        "uninvoiced": "Tedarikçinin faturasız alımlarını gör"
       },
       "timeline": {
         "list": "Hastanın zaman çizelgesini gör"
@@ -2736,7 +2741,11 @@
         "reverse": "Personele yapılan ödemeyi ters kaydet"
       },
       "dashboard": {
-        "overdue": "Panoda gecikmiş bakiyeleri gör"
+        "overdue": "Panoda gecikmiş bakiyeleri gör",
+        "visitsToday": "Panoda bugünün ziyaretlerini gör",
+        "collections": "Panoda bugünün tahsilatlarını gör",
+        "layoutsByRole": "Her rolün pano düzenini gör",
+        "saveLayouts": "Her rolün pano düzenini düzenle"
       },
       "doctor-extra-hours": {
         "create": "Doktor için ek saat ekle",
@@ -2786,7 +2795,9 @@
       },
       "supplier-payments": {
         "create": "Tedarikçi ödemesi kaydet",
-        "reverse": "Tedarikçi ödemesini ters kaydet"
+        "reverse": "Tedarikçi ödemesini ters kaydet",
+        "reallocate": "Tedarikçi ödemesini faturalara yeniden dağıt",
+        "refund": "Tedarikçiden iade kaydet"
       },
       "purchasing": {
         "backdate": "Satın alma belgelerini 7 günden eski tarihle düzenle"
@@ -2813,7 +2824,8 @@
         "send": "Talebi tedarikçiye gönder",
         "markOrdered": "Talebi sipariş verildi olarak işaretle",
         "close": "Talebin kalanını kapat",
-        "cancel": "Satın alma talebini iptal et"
+        "cancel": "Satın alma talebini iptal et",
+        "openLines": "Henüz teslim alınmayan talep kalemlerini gör"
       },
       "stock-counts": {
         "list": "Sayımları gör",
@@ -2822,6 +2834,46 @@
         "recordCounts": "Sayılan miktarları gir",
         "post": "Sayımı işle",
         "cancel": "Sayımı iptal et"
+      },
+      "ai": {
+        "chat": "Asistanla sohbet et",
+        "list": "Asistan sohbetlerini gör",
+        "messages": "Asistan sohbetini aç",
+        "rename": "Sohbeti yeniden adlandır",
+        "remove": "Sohbeti sil"
+      },
+      "ai-actions": {
+        "read": "Asistanın önerdiği değişikliği gör",
+        "confirm": "Asistanın önerdiği değişikliği onayla",
+        "cancel": "Asistanın önerdiği değişikliği iptal et",
+        "settings": "Asistan değişiklik ayarlarını gör",
+        "update-settings": "Asistan değişiklik ayarlarını düzenle"
+      },
+      "ai-automation": {
+        "settings": "Günlük takip ayarlarını gör",
+        "update-settings": "Günlük takip ayarlarını düzenle"
+      },
+      "ai-outbound": {
+        "list": "Önerilen takip mesajlarını gör",
+        "read": "Önerilen takip mesajını aç",
+        "send": "Önerilen takip mesajını gönder",
+        "cancel": "Önerilen takip mesajını iptal et",
+        "audit": "Gönderilen takip mesajlarının kaydını gör"
+      },
+      "ai-secrets": {
+        "status": "Asistan anahtarının durumunu gör",
+        "update": "Asistan anahtarını düzenle"
+      },
+      "message-secrets": {
+        "status": "Mesaj anahtarlarının durumunu gör",
+        "update": "Mesaj anahtarlarını düzenle"
+      },
+      "specialties": {
+        "update": "Uzmanlık alanını yeniden adlandır"
+      },
+      "whats-app-checks": {
+        "find": "Numaranın WhatsApp'ta olup olmadığını gör",
+        "check": "Numaranın WhatsApp'ta olup olmadığını kontrol et"
       }
     },
     "hints": {
@@ -2901,7 +2953,12 @@
       "purchasing": "Satın alma",
       "purchases": "Alımlar",
       "purchase-requests": "Satın alma talepleri",
-      "stock-counts": "Sayımlar"
+      "stock-counts": "Sayımlar",
+      "dashboard": "Pano",
+      "my-settlement": "Kazançlarım",
+      "notifications": "Mesajlar",
+      "specialties": "Uzmanlık Alanları",
+      "whatsapp-checks": "Mesajlar"
     },
     "subtitle": "Her rolün neler yapabileceği",
     "title": "Yetkiler",
