@@ -29,6 +29,7 @@ import { assignableRoles } from "@web/modules/users/lib/roles";
 import { errorToast } from "@web/shared/lib/api-error";
 import { Modal } from "@clinic/ui/components/modal";
 import { fieldNeeds } from "@web/shared/lib/schema-fields";
+import { useSession } from "@web/shared/providers/session";
 
 const need = fieldNeeds(createUserSchema);
 
@@ -39,7 +40,7 @@ interface UserFormModalProps {
   userId: string | null;
 }
 
-type FormValues = CreateUserInput & { password?: string };
+type FormValues = CreateUserInput & { password?: string; currentPassword?: string };
 
 export function UserFormModal({
   open,
@@ -55,6 +56,7 @@ export function UserFormModal({
   const userQuery = useUser(userId, open);
   const user: User | null = isEdit ? (userQuery.data ?? null) : null;
   const loadedFor = useRef<string | null>(null);
+  const { user: me, can } = useSession();
 
   const {
     watch,
@@ -113,7 +115,16 @@ export function UserFormModal({
     label: t(`roles.${role}`),
   }));
 
+  const editingSelf = user !== null && user.id === me?.id;
+  const showsRole = !editingSelf;
+  const showsJoinedOn = !editingSelf || can("users.update");
+
   const email = watch("email")?.trim() ?? "";
+  const phone = watch("phone");
+  const asksCurrentPassword =
+    user !== null &&
+    user.id === me?.id &&
+    (phone !== user.phone || (watch("email") ?? null) !== user.email);
 
   const onSubmit = handleSubmit(
     async (values) => {
@@ -124,8 +135,9 @@ export function UserFormModal({
             lastName: values.lastName,
             phone: values.phone,
             email: values.email ?? null,
-            role: values.role,
-            joinedOn: values.joinedOn,
+            ...(showsRole && { role: values.role }),
+            ...(showsJoinedOn && { joinedOn: values.joinedOn }),
+            ...(values.currentPassword && { currentPassword: values.currentPassword }),
           };
           await updateUser.mutateAsync({ id: user.id, body });
           toast.success("users.updated");
@@ -229,49 +241,73 @@ export function UserFormModal({
           />
         </FormField>
 
-        <FormField
-          label="users.joinedOn"
-          htmlFor="user-joined-on"
-          error={errors.joinedOn}
-          {...need("joinedOn")}
-        >
-          <Controller
-            name="joinedOn"
-            control={control}
-            render={({ field }) => (
-              <div onBlur={field.onBlur}>
-                <DatePicker
-                  id="user-joined-on"
-                  data-testid="user-field-joined-on"
-                  label={t("users.joinedOn")}
-                  value={field.value ?? ""}
-                  max={todayIso()}
-                  hasError={errors.joinedOn !== undefined}
-                  onChange={field.onChange}
-                />
-              </div>
-            )}
-          />
-        </FormField>
+        {asksCurrentPassword && (
+          <FormField
+            label="users.currentPassword"
+            htmlFor="user-current-password"
+            hint="users.currentPasswordHint"
+            error={errors.currentPassword}
+          >
+            <PasswordInput
+              id="user-current-password"
+              data-testid="user-field-current-password"
+              autoComplete="current-password"
+              hasError={errors.currentPassword !== undefined}
+              {...register("currentPassword", {
+                shouldUnregister: true,
+                setValueAs: (value: string) => (value === "" ? undefined : value),
+              })}
+            />
+          </FormField>
+        )}
 
-        <FormField label="users.role" htmlFor="user-role" error={errors.role} {...need("role")}>
-          <Controller
-            name="role"
-            control={control}
-            render={({ field }) => (
-              <Select
-                id="user-role"
-                data-testid="user-field-role"
-                options={roleOptions}
-                placeholder={t("users.selectRole")}
-                hasError={errors.role !== undefined}
-                value={field.value ?? ""}
-                onBlur={field.onBlur}
-                onChange={(event) => field.onChange(event.target.value)}
-              />
-            )}
-          />
-        </FormField>
+        {showsJoinedOn && (
+          <FormField
+            label="users.joinedOn"
+            htmlFor="user-joined-on"
+            error={errors.joinedOn}
+            {...need("joinedOn")}
+          >
+            <Controller
+              name="joinedOn"
+              control={control}
+              render={({ field }) => (
+                <div onBlur={field.onBlur}>
+                  <DatePicker
+                    id="user-joined-on"
+                    data-testid="user-field-joined-on"
+                    label={t("users.joinedOn")}
+                    value={field.value ?? ""}
+                    max={todayIso()}
+                    hasError={errors.joinedOn !== undefined}
+                    onChange={field.onChange}
+                  />
+                </div>
+              )}
+            />
+          </FormField>
+        )}
+
+        {showsRole && (
+          <FormField label="users.role" htmlFor="user-role" error={errors.role} {...need("role")}>
+            <Controller
+              name="role"
+              control={control}
+              render={({ field }) => (
+                <Select
+                  id="user-role"
+                  data-testid="user-field-role"
+                  options={roleOptions}
+                  placeholder={t("users.selectRole")}
+                  hasError={errors.role !== undefined}
+                  value={field.value ?? ""}
+                  onBlur={field.onBlur}
+                  onChange={(event) => field.onChange(event.target.value)}
+                />
+              )}
+            />
+          </FormField>
+        )}
 
         {!isEdit &&
           (email ? (

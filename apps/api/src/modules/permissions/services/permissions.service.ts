@@ -2,6 +2,7 @@ import { BadRequestException, Inject, Injectable } from "@nestjs/common";
 import { and, eq } from "drizzle-orm";
 import {
   ADMIN_ONLY_CAPABILITIES,
+  capabilityLockedFor,
   AUDIT_ACTION,
   READ_ONLY_SUBSCRIPTION_STATUSES,
   USER_ROLE,
@@ -67,7 +68,7 @@ export class PermissionsService {
       return true;
     }
 
-    if (ADMIN_ONLY_CAPABILITIES.has(capability)) {
+    if (capabilityLockedFor(role, capability)) {
       return false;
     }
 
@@ -97,7 +98,7 @@ export class PermissionsService {
     return Object.fromEntries(
       available.map((entry) => [
         entry.key,
-        !ADMIN_ONLY_CAPABILITIES.has(entry.key) &&
+        !capabilityLockedFor(role, entry.key) &&
           (grants.get(entry.key) ?? entry.defaultRoles.includes(role)),
       ]),
     );
@@ -122,6 +123,10 @@ export class PermissionsService {
 
     if (ADMIN_ONLY_CAPABILITIES.has(capability)) {
       throw new BadRequestException(`Only the administrator may hold ${capability}`);
+    }
+
+    if (capabilityLockedFor(role, capability)) {
+      throw new BadRequestException(`The ${role} role may never hold ${capability}`);
     }
 
     const before = await this.allows(clinicId, role, capability);

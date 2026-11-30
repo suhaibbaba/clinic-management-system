@@ -13,6 +13,7 @@ import { PatientRow } from "@api/modules/patients/lib/patient-access";
 import { PermissionsService } from "@api/modules/permissions/services/permissions.service";
 
 const assigned = alias(patients, "assigned_patient");
+const live = alias(patients, "live_patient");
 
 @Injectable()
 export class PatientAccessService {
@@ -75,9 +76,7 @@ export class PatientAccessService {
   ): Promise<TRow> {
     const row = await this.scope.findOneOrFail<TRow>(table, actor.clinicId, id);
 
-    if (!(await this.seesAllPatients(actor))) {
-      await this.requirePatientId(actor, row.patientId);
-    }
+    await this.requirePatientId(actor, row.patientId);
 
     return row;
   }
@@ -86,8 +85,10 @@ export class PatientAccessService {
     actor: AuthenticatedUser,
     patientIdColumn: PgColumn,
   ): Promise<SQL | undefined> {
+    const alive = this.livePatient(patientIdColumn);
+
     if (await this.seesAllPatients(actor)) {
-      return undefined;
+      return alive;
     }
 
     const [own] = await this.db
@@ -100,7 +101,16 @@ export class PatientAccessService {
       return sql`false`;
     }
 
-    return this.doctorFilter(actor.clinicId, own.id, patientIdColumn);
+    return and(alive, this.doctorFilter(actor.clinicId, own.id, patientIdColumn));
+  }
+
+  private livePatient(patientIdColumn: PgColumn): SQL {
+    return exists(
+      this.db
+        .select({ one: sql`1` })
+        .from(live)
+        .where(and(eq(live.id, patientIdColumn), isNull(live.deletedAt))),
+    );
   }
 
   async requireDoctor(

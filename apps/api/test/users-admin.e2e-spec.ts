@@ -47,7 +47,11 @@ describe("Admin user management and specialties (e2e)", () => {
         method: "PATCH",
         url: `/users/${own(USER_ROLE.TECHNICIAN)}`,
         headers: auth(tokens[USER_ROLE.TECHNICIAN]),
-        payload: { ...withoutJoinedOn(staffName("مؤيد كنعان", "Muayyad Kanaan")), email },
+        payload: {
+          ...withoutJoinedOn(staffName("مؤيد كنعان", "Muayyad Kanaan")),
+          email,
+          currentPassword: TEST_PASSWORD,
+        },
       });
       const body = response.json<{ name: { ar: string }; email: string; role: string }>();
 
@@ -130,7 +134,7 @@ describe("Admin user management and specialties (e2e)", () => {
         method: "PATCH",
         url: `/users/${own(USER_ROLE.DOCTOR)}`,
         headers: auth(tokens[USER_ROLE.DOCTOR]),
-        payload: { phone },
+        payload: { phone, currentPassword: TEST_PASSWORD },
       });
 
       expect(response.statusCode).toBe(409);

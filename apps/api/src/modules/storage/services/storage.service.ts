@@ -68,13 +68,26 @@ export class StorageService implements OnApplicationShutdown {
     return !hasDotSegment(key) && key.startsWith(`clinic/${clinicId}/${category}/`);
   }
 
-  async createUploadUrl(key: string, mime: string): Promise<SignedUpload> {
+  async createUploadUrl(
+    key: string,
+    mime: string,
+    { replace = false }: { readonly replace?: boolean } = {},
+  ): Promise<SignedUpload> {
     const ttl = this.config.get("STORAGE_UPLOAD_URL_TTL_SECONDS", { infer: true });
 
+    // Signing the type and create-only keeps a checked file from being overwritten through its own link.
     const uploadUrl = await getSignedUrl(
       this.client,
-      new PutObjectCommand({ Bucket: this.bucket, Key: key, ContentType: mime }),
-      { expiresIn: ttl },
+      new PutObjectCommand({
+        Bucket: this.bucket,
+        Key: key,
+        ContentType: mime,
+        ...(!replace && { IfNoneMatch: "*" }),
+      }),
+      {
+        expiresIn: ttl,
+        signableHeaders: new Set(replace ? ["content-type"] : ["content-type", "if-none-match"]),
+      },
     );
 
     return { key, uploadUrl, expiresAt: new Date(Date.now() + ttl * 1000) };

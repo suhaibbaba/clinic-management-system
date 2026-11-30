@@ -6,7 +6,8 @@ import { and, eq, isNull } from "drizzle-orm";
 import { type AccessTokenPayload } from "@api/common/types/authenticated-user";
 import { type Env } from "@api/config/env.schema";
 import { DATABASE, type Database } from "@api/database/database.module";
-import { refreshTokens } from "@api/database/schema";
+import { passkeys, refreshTokens, users } from "@api/database/schema";
+import { forgetSessionState } from "@api/common/database/session-state";
 import { UserRow, IssuedRefreshToken } from "@api/modules/auth/lib/token";
 import { REFRESH_TOKEN_BYTES, SESSION_REFRESH_TTL_HOURS } from "@api/modules/auth/constants";
 
@@ -107,5 +108,12 @@ export class TokenService {
       .update(refreshTokens)
       .set({ revokedAt: new Date(), updatedAt: new Date() })
       .where(and(eq(refreshTokens.userId, userId), isNull(refreshTokens.revokedAt)));
+  }
+
+  async revokeCredentialsOfUser(userId: string): Promise<void> {
+    await this.revokeAllForUser(userId);
+    await this.db.delete(passkeys).where(eq(passkeys.userId, userId));
+    await this.db.update(users).set({ sessionsValidFrom: new Date() }).where(eq(users.id, userId));
+    forgetSessionState(userId);
   }
 }

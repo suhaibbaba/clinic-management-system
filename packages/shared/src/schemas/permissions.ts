@@ -5,6 +5,7 @@ export const capabilitySchema = z.object({
   key: z.string(),
   resource: z.string(),
   adminOnly: z.boolean(),
+  lockedFor: z.array(z.enum(USER_ROLES)),
 });
 export type Capability = z.infer<typeof capabilitySchema>;
 

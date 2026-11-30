@@ -1,4 +1,4 @@
-import type { TimelineEntryType } from "@shared/enums";
+import { USER_ROLE, type TimelineEntryType, type UserRole } from "@shared/enums";
 
 export const RULE = {
   PATIENTS_CLINICAL: "patients.clinical",
@@ -25,6 +25,10 @@ export const ADMIN_ONLY_CAPABILITIES: ReadonlySet<string> = new Set([
   "users.update",
   "users.remove",
   "users.resetPassword",
+  "doctors.create",
+  "doctors.createVisiting",
+  "doctors.removeProfile",
+  "doctors.remove",
   "permissions.update",
   "audit.list",
   "payments.remove",
@@ -33,6 +37,18 @@ export const ADMIN_ONLY_CAPABILITIES: ReadonlySet<string> = new Set([
   "translations.save",
   "translations.reset",
 ]);
+
+export const ROLE_LOCKED_CAPABILITIES: Readonly<Partial<Record<UserRole, ReadonlySet<string>>>> = {
+  [USER_ROLE.RECEPTIONIST]: new Set(["attachments.findOne"]),
+};
+
+export function capabilityLockedFor(role: UserRole, capability: string): boolean {
+  return (
+    role !== USER_ROLE.ADMIN &&
+    (ADMIN_ONLY_CAPABILITIES.has(capability) ||
+      (ROLE_LOCKED_CAPABILITIES[role]?.has(capability) ?? false))
+  );
+}
 
 export const CLINIC_MODULE = {
   APPOINTMENTS: "appointments",

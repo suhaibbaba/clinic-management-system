@@ -124,6 +124,8 @@
     "network": "Couldn't connect. Check your internet and try again.",
     "slotTaken": "That time is no longer available. We picked the nearest available times for you.",
     "throttled": "Too many attempts in a short time. Wait a minute and try again.",
+    "messageLimit": "This number has reached its message limit for the hour. Try again in an hour or call the clinic.",
+    "tooLate": "This appointment can no longer be changed online. Call the clinic.",
     "closed": "Online booking is unavailable right now. You can call the clinic.",
     "notFound": "We couldn't find this clinic.",
     "invalidLink": "This link is invalid or has expired.",

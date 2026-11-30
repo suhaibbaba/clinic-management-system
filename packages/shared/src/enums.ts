@@ -1100,10 +1100,13 @@ export const AUTH_ERROR = {
   GOOGLE_FAILED: "auth_google_failed",
   GOOGLE_NO_ACCOUNT: "auth_google_no_account",
   PASSKEY_INVALID: "auth_passkey_invalid",
+  LINK_EXPIRED: "auth_link_expired",
 } as const satisfies Record<string, string>;
 
 export const USER_ERROR = {
   LAST_ADMIN: "user_last_admin",
+  CURRENT_PASSWORD: "user_current_password",
+  OWN_PASSWORD_RESET: "user_own_password_reset",
 } as const satisfies Record<string, string>;
 
 export const TRANSLATION_ERROR = {
@@ -1122,6 +1125,7 @@ export const PATIENT_ERROR = {
 
 export const BOOKING_ERROR = {
   TOO_MANY_MESSAGES: "booking_too_many_messages",
+  TOO_LATE: "booking_too_late",
 } as const satisfies Record<string, string>;
 
 export const WEBSITE_ERROR = {

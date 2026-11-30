@@ -66,3 +66,12 @@ export const SURFACE_INSET = 34;
 export const TREATMENT_FORM_ID = "treatment-form";
 
 export const SKELETON_URL = "/charts/skeleton.svg";
+
+export const ATTACHMENT_LINK_FRESH_MS = 60_000;
+
+export const PREVIEWABLE_IMAGE_MIME_TYPES: readonly string[] = [
+  "image/jpeg",
+  "image/png",
+  "image/webp",
+  "image/bmp",
+];

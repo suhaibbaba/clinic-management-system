@@ -1,5 +1,6 @@
 import {
   BadRequestException,
+  ConflictException,
   ForbiddenException,
   HttpException,
   HttpStatus,
@@ -40,8 +41,9 @@ import {
   type PublicSlotsQuery,
   type UrgentRequestReceipt,
   BOOKING_ERROR,
+  nationalPhoneDigits,
 } from "@clinic/shared";
-import { and, asc, count, eq, gt, gte, inArray, isNull, lt, ne, sql } from "drizzle-orm";
+import { and, asc, count, eq, gt, gte, inArray, isNull, lt, ne, sql, type SQL } from "drizzle-orm";
 import { randomInt } from "node:crypto";
 import { hashCode } from "@api/common/lib/codes";
 import { clinicHasModule } from "@api/common/lib/clinic-modules";
@@ -49,9 +51,10 @@ import { AvailabilityService } from "@api/modules/appointments/services/availabi
 import { WaitingListService } from "@api/modules/appointments/services/waiting-list.service";
 import { BookingTokenService } from "@api/modules/booking/services/booking-token.service";
 import { type Env } from "@api/config/env.schema";
-import { DATABASE, type Database } from "@api/database/database.module";
+import { DATABASE, type Database, type DatabaseExecutor } from "@api/database/database.module";
 import {
   appointments,
+  auditLog,
   bookingOtps,
   clinics,
   doctors,
@@ -63,6 +66,7 @@ import {
 import { NotificationsService } from "@api/modules/notifications/services/notifications.service";
 import { StorageService } from "@api/modules/storage/services/storage.service";
 import {
+  type AppointmentChange,
   phoneDigits,
   isOverlapConflict,
   sameName,
@@ -74,6 +78,7 @@ import { AuditService } from "@api/modules/audit/services/audit.service";
 import { TranslationsService } from "@api/modules/translations/services/translations.service";
 import { timeIn } from "@api/common/lib/time";
 import {
+  CODE_TEMPLATES,
   MESSAGES_PER_PHONE_PER_HOUR,
   OTP_MAX_ATTEMPTS,
   OTP_TTL_SECONDS,
@@ -285,6 +290,13 @@ export class BookingService {
     await this.requireUnderActiveLimit(clinic, phone);
     await this.requireMessageQuota(clinic.id, phone);
 
+    if (
+      (await this.patientChangesInLastHour(this.db, clinic.id, phone)) >=
+      MESSAGES_PER_PHONE_PER_HOUR
+    ) {
+      throw new HttpException(BOOKING_ERROR.TOO_MANY_MESSAGES, HttpStatus.TOO_MANY_REQUESTS);
+    }
+
     const patientId = input.newPatient
       ? await this.createPatient(clinic.id, phone, input.newPatient, true)
       : family.find((member) => member.id === input.patientId)?.id;
@@ -300,10 +312,11 @@ export class BookingService {
       return { token, booking: null };
     }
 
-    await this.db
-      .update(appointments)
-      .set({ status: APPOINTMENT_STATUS.CONFIRMED, updatedAt: new Date() })
-      .where(and(eq(appointments.id, appointmentId), eq(appointments.clinicId, clinic.id)));
+    await this.db.transaction((tx) =>
+      this.changeAndAudit(tx, clinic.id, appointmentId, APPOINTMENT_STATUS.REQUESTED, undefined, {
+        status: APPOINTMENT_STATUS.CONFIRMED,
+      }),
+    );
 
     return { token, booking: await this.announceConfirmed(clinic, appointmentId, token) };
   }
@@ -425,24 +438,27 @@ export class BookingService {
     const clinic = await this.clinicForAppointment(appointmentId);
     const existing = await this.requireOpen(clinic, appointmentId);
 
-    this.requireWithinWindow(clinic, existing.startsAt.toISOString());
+    this.requireChangeable(clinic, existing.startsAt);
 
-    await this.changeAndAudit(clinic.id, appointmentId, {
+    const phone = await this.phoneFor(appointmentId);
+    const announce = await this.changeAsPatient(clinic.id, phone, appointmentId, existing, {
       status: APPOINTMENT_STATUS.CANCELLED,
       cancelledReason: reason?.trim() || APPOINTMENT_CANCELLATION.CANCELLED_BY_LINK,
     });
 
-    await this.notifications.send({
-      clinicId: clinic.id,
-      to: await this.phoneFor(appointmentId),
-      template: NOTIFICATION_TEMPLATE.BOOKING_CANCELLED,
-      appointmentId,
-      vars: {
-        clinic: clinic.name,
-        date: shortDate(localDate(existing.startsAt, clinic.timeZone)),
-        time: timeIn(clinic.timeZone, existing.startsAt, clinic.locale.clock),
-      },
-    });
+    if (announce) {
+      await this.notifications.send({
+        clinicId: clinic.id,
+        to: phone,
+        template: NOTIFICATION_TEMPLATE.BOOKING_CANCELLED,
+        appointmentId,
+        vars: {
+          clinic: clinic.name,
+          date: shortDate(localDate(existing.startsAt, clinic.timeZone)),
+          time: timeIn(clinic.timeZone, existing.startsAt, clinic.locale.clock),
+        },
+      });
+    }
 
     return this.loadManaged(clinic, appointmentId);
   }
@@ -452,11 +468,28 @@ export class BookingService {
     const clinic = await this.clinicForAppointment(appointmentId);
     const existing = await this.requireOpen(clinic, appointmentId);
 
+    if (existing.startsAt.getTime() === new Date(startsAt).getTime()) {
+      return this.loadManaged(clinic, appointmentId);
+    }
+
+    this.requireChangeable(clinic, existing.startsAt);
     this.requireWithinWindow(clinic, startsAt);
     await this.requireOfferedSlot(clinic, existing.doctorId, startsAt, appointmentId);
 
+    const confirmed = existing.status === APPOINTMENT_STATUS.CONFIRMED;
+
     try {
-      await this.changeAndAudit(clinic.id, appointmentId, { startsAt: new Date(startsAt) });
+      const withinCap = await this.changeAsPatient(
+        clinic.id,
+        await this.phoneFor(appointmentId),
+        appointmentId,
+        existing,
+        { startsAt: new Date(startsAt) },
+      );
+
+      if (confirmed && !withinCap) {
+        throw new HttpException(BOOKING_ERROR.TOO_MANY_MESSAGES, HttpStatus.TOO_MANY_REQUESTS);
+      }
     } catch (error) {
       if (isOverlapConflict(error)) {
         throw new BadRequestException("That time is no longer available");
@@ -465,47 +498,118 @@ export class BookingService {
       throw error;
     }
 
-    if (existing.status === APPOINTMENT_STATUS.CONFIRMED) {
+    if (confirmed) {
       return this.announceConfirmed(clinic, appointmentId, token);
     }
 
     return this.loadManaged(clinic, appointmentId);
   }
 
+  private async changeAsPatient(
+    clinicId: string,
+    phone: string,
+    appointmentId: string,
+    existing: { readonly status: AppointmentStatus; readonly startsAt: Date },
+    change: AppointmentChange,
+  ): Promise<boolean> {
+    return this.db.transaction(async (tx) => {
+      await tx.execute(
+        sql`select pg_advisory_xact_lock(hashtext(${`booking-changes:${clinicId}:${nationalPhoneDigits(phone)}`}))`,
+      );
+
+      const withinCap =
+        (await this.patientChangesInLastHour(tx, clinicId, phone)) < MESSAGES_PER_PHONE_PER_HOUR;
+
+      if (
+        !withinCap &&
+        change.startsAt !== undefined &&
+        existing.status === APPOINTMENT_STATUS.CONFIRMED
+      ) {
+        return false;
+      }
+
+      await this.changeAndAudit(
+        tx,
+        clinicId,
+        appointmentId,
+        existing.status,
+        existing.startsAt,
+        change,
+      );
+
+      return withinCap;
+    });
+  }
+
+  private async patientChangesInLastHour(
+    executor: DatabaseExecutor,
+    clinicId: string,
+    phone: string,
+  ): Promise<number> {
+    const [row] = await executor
+      .select({ value: count() })
+      .from(auditLog)
+      .innerJoin(appointments, eq(appointments.id, auditLog.entityId))
+      .innerJoin(patients, eq(patients.id, appointments.patientId))
+      .where(
+        and(
+          eq(auditLog.clinicId, clinicId),
+          eq(auditLog.entity, APPOINTMENTS_ENTITY),
+          isNull(auditLog.userId),
+          gt(auditLog.createdAt, sql`now() - interval '1 hour'`),
+          phoneMatches(patients.phone, phone),
+        ),
+      );
+
+    return row?.value ?? 0;
+  }
+
   private async changeAndAudit(
+    executor: DatabaseExecutor,
     clinicId: string,
     appointmentId: string,
-    change: Partial<
-      Pick<typeof appointments.$inferInsert, "status" | "cancelledReason" | "startsAt">
-    >,
+    expectedStatus: AppointmentStatus,
+    expectedStartsAt: Date | undefined,
+    change: AppointmentChange,
   ): Promise<void> {
-    await this.db.transaction(async (tx) => {
-      const [before] = await tx
-        .select()
-        .from(appointments)
-        .where(and(eq(appointments.id, appointmentId), eq(appointments.clinicId, clinicId)))
-        .limit(1);
-      const [after] = await tx
-        .update(appointments)
-        .set({ ...change, updatedAt: new Date() })
-        .where(and(eq(appointments.id, appointmentId), eq(appointments.clinicId, clinicId)))
-        .returning();
+    const conditions: SQL[] = [
+      eq(appointments.id, appointmentId),
+      eq(appointments.clinicId, clinicId),
+      eq(appointments.status, expectedStatus),
+      isNull(appointments.deletedAt),
+      ...(expectedStartsAt === undefined ? [] : [eq(appointments.startsAt, expectedStartsAt)]),
+    ];
 
-      if (before && after) {
-        await this.audit.record(
-          {
-            clinicId,
-            userId: null,
-            action: AUDIT_ACTION.UPDATE,
-            entity: APPOINTMENTS_ENTITY,
-            entityId: appointmentId,
-            oldValue: toAppointment(before),
-            newValue: toAppointment(after),
-          },
-          tx,
-        );
-      }
-    });
+    const [before] = await executor
+      .select()
+      .from(appointments)
+      .where(and(...conditions))
+      .limit(1)
+      .for("update");
+    const [after] = before
+      ? await executor
+          .update(appointments)
+          .set({ ...change, updatedAt: new Date() })
+          .where(and(...conditions))
+          .returning()
+      : [];
+
+    if (!before || !after) {
+      throw new ConflictException("This booking has just changed");
+    }
+
+    await this.audit.record(
+      {
+        clinicId,
+        userId: null,
+        action: AUDIT_ACTION.UPDATE,
+        entity: APPOINTMENTS_ENTITY,
+        entityId: appointmentId,
+        oldValue: toAppointment(before),
+        newValue: toAppointment(after),
+      },
+      executor,
+    );
   }
 
   private async issueOtp(
@@ -548,11 +652,8 @@ export class BookingService {
       .where(
         and(
           eq(notificationsLog.clinicId, clinicId),
-          eq(notificationsLog.to, phone),
-          inArray(notificationsLog.template, [
-            NOTIFICATION_TEMPLATE.BOOKING_OTP,
-            NOTIFICATION_TEMPLATE.URGENT_RECEIVED,
-          ]),
+          phoneMatches(notificationsLog.to, phone),
+          inArray(notificationsLog.template, [...CODE_TEMPLATES]),
           gt(notificationsLog.createdAt, sql`now() - interval '1 hour'`),
         ),
       );
@@ -715,6 +816,12 @@ export class BookingService {
 
   private earliestBookable(clinic: ClinicContext): Date {
     return new Date(Date.now() + clinic.booking.minHoursBefore * 3_600_000);
+  }
+
+  private requireChangeable(clinic: ClinicContext, startsAt: Date): void {
+    if (startsAt < this.earliestBookable(clinic)) {
+      throw new ForbiddenException(BOOKING_ERROR.TOO_LATE);
+    }
   }
 
   private requireWithinWindow(

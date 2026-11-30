@@ -1,4 +1,4 @@
-import { Injectable, Logger, type ExecutionContext } from "@nestjs/common";
+import { ForbiddenException, Injectable, Logger, type ExecutionContext } from "@nestjs/common";
 import { joinPath, METHOD_NAMES } from "@api/common/lib/routes";
 import {
   CUSTOM_ROUTE_ARGS_METADATA,
@@ -8,7 +8,7 @@ import {
 } from "@nestjs/common/constants";
 import { RouteParamtypes } from "@nestjs/common/enums/route-paramtypes.enum";
 import { DiscoveryService, MetadataScanner, Reflector } from "@nestjs/core";
-import { AI_RISK_TIER, type AiRiskTier } from "@clinic/shared";
+import { AI_RISK_TIER, type AiRiskTier, type ClinicModule } from "@clinic/shared";
 import { from, lastValueFrom } from "rxjs";
 import { z } from "zod";
 import { AI_ROUTE_TOOL, type AiToolOptions } from "@api/modules/ai/tools/route-tool.decorator";
@@ -17,7 +17,9 @@ import { AuditInterceptor } from "@api/modules/audit/services/audit.interceptor"
 import { AuditSnapshotRegistry } from "@api/modules/audit/services/audit-snapshot.registry";
 import { AuditService } from "@api/modules/audit/services/audit.service";
 import type { AuthenticatedUser } from "@api/common/types/authenticated-user";
+import { CLINIC_FEATURE_KEY } from "@api/common/decorators/clinic-feature.decorator";
 import { CapabilityRegistry } from "@api/modules/permissions/services/capability-registry.service";
+import { PermissionsService } from "@api/modules/permissions/services/permissions.service";
 
 const FORBIDDEN_AREAS = [
   "auth",
@@ -40,6 +42,7 @@ export interface RouteTool {
   readonly group: ToolGroup;
   readonly description: string;
   readonly capability: string | null;
+  readonly module: ClinicModule | null;
   readonly verb: string;
   readonly path: string;
   readonly risk: AiRiskTier | null;
@@ -72,6 +75,7 @@ export class RouteToolRegistry {
     private readonly scanner: MetadataScanner,
     private readonly reflector: Reflector,
     private readonly capabilities: CapabilityRegistry,
+    private readonly permissions: PermissionsService,
     snapshots: AuditSnapshotRegistry,
     auditService: AuditService,
   ) {
@@ -239,6 +243,11 @@ export class RouteToolRegistry {
     }
 
     const key = this.capabilities.keyFor(handler, metatype);
+    const module =
+      this.reflector.getAllAndOverride<ClinicModule | undefined>(CLINIC_FEATURE_KEY, [
+        handler,
+        metatype,
+      ]) ?? null;
 
     const parse = (args: Record<string, unknown>): Invocation["parts"] => {
       const values = { params: {}, query: {}, body: {} } as Invocation["parts"];
@@ -261,6 +270,7 @@ export class RouteToolRegistry {
       group: options.group,
       description: options.description,
       capability: this.capabilities.get(key) ? key : null,
+      module,
       verb,
       path,
       risk:
@@ -273,6 +283,10 @@ export class RouteToolRegistry {
       schema: z.object(shape),
       parse,
       invoke: async (actor, args) => {
+        if (module && !(await this.permissions.moduleEnabled(actor.clinicId, module))) {
+          throw new ForbiddenException("This module is not enabled for the clinic");
+        }
+
         const values = parse(args);
         const request = {
           user: actor,

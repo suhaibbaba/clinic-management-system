@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { EXCLUSION_VIOLATION } from "@api/common/constants/postgres-errors";
+import type { appointments } from "@api/database/schema";
 import {
   normalizeArabic,
   type BookingSettings,
@@ -57,3 +58,7 @@ const nameKey = (name: NameParts): string =>
 
 export const sameName = (left: NameParts, right: NameParts): boolean =>
   nameKey(left) === nameKey(right);
+
+export type AppointmentChange = Partial<
+  Pick<typeof appointments.$inferInsert, "status" | "cancelledReason" | "startsAt">
+>;

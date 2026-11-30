@@ -9,6 +9,7 @@ import {
 import { and, count, desc, eq, ilike, isNull, ne, or, type SQL } from "drizzle-orm";
 import { forgetSessionState } from "@api/common/database/session-state";
 import {
+  AUDIT_ACTION,
   DOCTOR_PROFILE_ROLES,
   DOCTOR_USER_REF_MESSAGE,
   USER_ROLE,
@@ -30,7 +31,8 @@ import { DATABASE, type Database, type DatabaseExecutor } from "@api/database/da
 import { StorageService } from "@api/modules/storage/services/storage.service";
 import { UsersService } from "@api/modules/users/services/users.service";
 import { doctors, specialties, users } from "@api/database/schema";
-import { DOCTORS_ENTITY } from "@api/common/constants/audit-entities";
+import { DOCTORS_ENTITY, USERS_ENTITY } from "@api/common/constants/audit-entities";
+import { AuditService } from "@api/modules/audit/services/audit.service";
 import {
   DoctorRow,
   doctorColumns,
@@ -49,6 +51,7 @@ export class DoctorsService implements OnModuleInit {
     private readonly storage: StorageService,
     private readonly users: UsersService,
     private readonly permissions: PermissionsService,
+    private readonly audit: AuditService,
   ) {}
 
   onModuleInit(): void {
@@ -122,6 +125,8 @@ export class DoctorsService implements OnModuleInit {
   async create(actor: AuthenticatedUser, input: CreateDoctorInput): Promise<Doctor> {
     await this.requireSpecialty(actor, input.specialtyId);
 
+    const accountBefore = input.userId ? await this.account(actor.clinicId, input.userId) : null;
+
     const created = await this.db.transaction(async (tx) => {
       const userId = input.newUser
         ? (
@@ -144,7 +149,7 @@ export class DoctorsService implements OnModuleInit {
           createdBy: actor.id,
           updatedBy: actor.id,
         })
-        .returning({ id: doctors.id });
+        .returning({ id: doctors.id, userId: doctors.userId });
 
       if (!row) {
         throw new Error("Failed to create doctor");
@@ -152,6 +157,8 @@ export class DoctorsService implements OnModuleInit {
 
       return row;
     });
+
+    await this.recordAccountChange(actor, created.userId, accountBefore);
 
     return this.present(await this.findJoinedOrFail(actor.clinicId, created.id));
   }
@@ -185,7 +192,7 @@ export class DoctorsService implements OnModuleInit {
           createdBy: actor.id,
           updatedBy: actor.id,
         })
-        .returning({ id: doctors.id });
+        .returning({ id: doctors.id, userId: doctors.userId });
 
       if (!row) {
         throw new Error("Failed to create visiting doctor");
@@ -193,6 +200,8 @@ export class DoctorsService implements OnModuleInit {
 
       return row;
     });
+
+    await this.recordAccountChange(actor, created.userId, null);
 
     return this.present(await this.findJoinedOrFail(actor.clinicId, created.id));
   }
@@ -295,12 +304,15 @@ export class DoctorsService implements OnModuleInit {
 
   async softDelete(actor: AuthenticatedUser, id: string): Promise<void> {
     const doctor = await this.scope.findOneOrFail<DoctorRow>(doctors, actor.clinicId, id);
+    const accountBefore = await this.account(actor.clinicId, doctor.userId);
 
     await this.users.softDelete(actor, doctor.userId);
+    await this.recordAccountChange(actor, doctor.userId, accountBefore);
   }
 
   async removeProfile(actor: AuthenticatedUser, id: string): Promise<void> {
     const doctor = await this.scope.findOneOrFail<DoctorRow>(doctors, actor.clinicId, id);
+    const accountBefore = await this.account(actor.clinicId, doctor.userId);
 
     await this.db.transaction(async (tx) => {
       const stamp = { updatedAt: new Date(), updatedBy: actor.id };
@@ -321,6 +333,38 @@ export class DoctorsService implements OnModuleInit {
     });
 
     forgetSessionState(doctor.userId);
+    await this.recordAccountChange(actor, doctor.userId, accountBefore);
+  }
+
+  private async account(clinicId: string, userId: string): Promise<Record<string, unknown> | null> {
+    return (await this.auditSnapshots.get(USERS_ENTITY)?.(userId, clinicId)) ?? null;
+  }
+
+  private async recordAccountChange(
+    actor: AuthenticatedUser,
+    userId: string,
+    before: Record<string, unknown> | null,
+  ): Promise<void> {
+    const after = await this.account(actor.clinicId, userId);
+
+    if (JSON.stringify(before) === JSON.stringify(after)) {
+      return;
+    }
+
+    await this.audit.record({
+      clinicId: actor.clinicId,
+      userId: actor.id,
+      action:
+        before === null
+          ? AUDIT_ACTION.CREATE
+          : after === null
+            ? AUDIT_ACTION.DELETE
+            : AUDIT_ACTION.UPDATE,
+      entity: USERS_ENTITY,
+      entityId: userId,
+      oldValue: before,
+      newValue: after,
+    });
   }
 
   private baseQuery() {

@@ -318,8 +318,11 @@ export class ClinicsService implements OnModuleInit {
       CLINIC_ICONS.map(async (icon) => ({
         name: icon.name,
         mime: icon.mime,
-        uploadUrl: (await this.storage.createUploadUrl(iconKey(source, icon.name), icon.mime))
-          .uploadUrl,
+        uploadUrl: (
+          await this.storage.createUploadUrl(iconKey(source, icon.name), icon.mime, {
+            replace: true,
+          })
+        ).uploadUrl,
       })),
     );
 

@@ -6,6 +6,7 @@ import {
   type AiToolError,
   type AiToolName,
   type AiView,
+  type ClinicModule,
 } from "@clinic/shared";
 import type { AuthenticatedUser } from "@api/common/types/authenticated-user";
 import { TOOL_GROUP } from "@api/modules/ai/tools/tool-groups";
@@ -73,6 +74,7 @@ export interface AiTool {
   readonly group: string;
   readonly description: string;
   readonly capability: string | null;
+  readonly module?: ClinicModule | null;
   readonly risk: AiRiskTier | null;
   readonly parameters: Record<string, unknown>;
   execute(actor: AuthenticatedUser, raw: unknown, context: ToolContext): Promise<ToolOutcome>;
@@ -83,6 +85,7 @@ export interface ToolDefinition<TSchema extends z.ZodType> {
   readonly group?: string;
   readonly description: string;
   readonly capability: string | null;
+  readonly module?: ClinicModule | null;
   readonly risk?: AiRiskTier;
   readonly schema: TSchema;
   run(actor: AuthenticatedUser, args: z.output<TSchema>, context: ToolContext): Promise<unknown>;
@@ -96,6 +99,7 @@ export function defineTool<TSchema extends z.ZodType>(definition: ToolDefinition
     group: definition.group ?? TOOL_GROUP[definition.name as AiToolName],
     description: definition.description,
     capability: definition.capability,
+    module: definition.module ?? null,
     risk: definition.risk ?? null,
     parameters,
 

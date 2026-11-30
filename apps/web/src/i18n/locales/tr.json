@@ -206,6 +206,8 @@
     "name": "Ad",
     "newPassword": "Yeni şifre",
     "password": "Şifre",
+    "currentPassword": "Mevcut şifre",
+    "currentPasswordHint": "Giriş yaptığınız telefonu veya e-postayı değiştirmek için mevcut şifreniz gerekir.",
     "passwordNoEmail": "Bağlantı gönderilecek e-posta adresi yok; bir şifre belirleyin ve kendiniz iletin.",
     "pending": "Etkinleştirme bekliyor",
     "phone": "Telefon",
@@ -622,7 +624,8 @@
       "codeInvalid": "Bu kod yanlış veya süresi dolmuş. Gerekirse yeni bir kod isteyin.",
       "googleFailed": "Google ile giriş tamamlanmadı. Tekrar deneyin.",
       "googleNoAccount": "Burada bu Google adresini kullanan bir hesap yok. Başka bir yolla giriş yapın veya yöneticinizden bu e-postayı hesabınıza eklemesini isteyin.",
-      "passkeyInvalid": "Bu geçiş anahtarı burada tanınmıyor. Başka bir yolla giriş yapın."
+      "passkeyInvalid": "Bu geçiş anahtarı burada tanınmıyor. Başka bir yolla giriş yapın.",
+      "linkExpired": "Bu bağlantının süresi doldu veya zaten kullanıldı. Klinik yöneticinizden yeni bir bağlantı isteyin."
     },
     "appointment": {
       "dayNotReached": "Bu randevunun günü henüz gelmedi",
@@ -687,7 +690,9 @@
       "countryLocked": "Klinikte bir tutar kaydedildikten sonra ülke değiştirilemez."
     },
     "user": {
-      "lastAdmin": "Kliniğin en az bir etkin yöneticisi kalmalı. Önce başka bir kullanıcıyı yönetici yapın."
+      "lastAdmin": "Kliniğin en az bir etkin yöneticisi kalmalı. Önce başka bir kullanıcıyı yönetici yapın.",
+      "currentPassword": "Telefonunuzu veya e-postanızı değiştirmek için doğru mevcut şifreniz gerekir. Şifreniz yoksa önce bir şifre bağlantısı isteyin veya bir yöneticiden değiştirmesini isteyin.",
+      "ownPasswordReset": "Kendi şifrenizi buradan belirleyemezsiniz. E-postayla şifre bağlantısı isteyin."
     },
     "treatment": {
       "paidAbovePrice": "Hastanın bu tedavi için ödemeleri yeni fiyattan fazla. Önce farkı ekstreden iade edin.",
@@ -1052,7 +1057,13 @@
     "confirmDelete": {
       "title": "“{{name}}” silinsin mi?",
       "consequence": "Hasta dosyasından çıkar; saklanır ve bir yönetici geri yükleyebilir."
-    }
+    },
+    "detailsTitle": "Dosya ayrıntıları",
+    "type": "Tür",
+    "typePlaceholder": "Bir tür seçin",
+    "visit": "Ziyaret",
+    "visitPlaceholder": "Ziyaret yok",
+    "note": "Not"
   },
   "billing": {
     "outstanding": "Ödenmemiş bakiye",
@@ -1295,7 +1306,7 @@
       "confirmed": "Randevu onaylandı ve hastaya bildirildi",
       "rejected": "Randevu reddedildi ve hastaya bildirildi",
       "rejectTitle": "Randevuyu reddet",
-      "rejectBody": "Randevu iptal edilir ve nedeni hastaya gönderilir.",
+      "rejectBody": "Randevu iptal edilir ve hastaya mesajla bildirilir. Neden klinik kayıtlarında kalır, hastaya gönderilmez.",
       "reasonLabel": "Neden",
       "empty": "Onay bekleyen yok",
       "emptyHint": "Randevu sayfasından gelen her şey ele alındı.",
@@ -2901,7 +2912,8 @@
     "collapseAll": "Tümünü daralt",
     "noMatch": "Aramanızla eşleşen yetki yok",
     "saved": "Yetkiler kaydedildi",
-    "adminOnly": "{{permission}}: yalnızca yöneticiye aittir, verilemez"
+    "adminOnly": "{{permission}}: yalnızca yöneticiye aittir, verilemez",
+    "roleLocked": "{{permission}}: {{role}} rolüne verilemez"
   },
   "notifications": {
     "markAllRead": "Tümünü Okundu İşaretle",

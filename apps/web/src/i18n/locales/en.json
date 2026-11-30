@@ -206,6 +206,8 @@
     "name": "Name",
     "newPassword": "New Password",
     "password": "Password",
+    "currentPassword": "Current password",
+    "currentPasswordHint": "Changing the phone or email you sign in with needs your current password.",
     "passwordNoEmail": "No email address to send a link to, so set a password and hand it over yourself.",
     "pending": "Pending Activation",
     "phone": "Phone",
@@ -622,7 +624,8 @@
       "codeInvalid": "That code is wrong or has expired. Ask for a new one if you need to.",
       "googleFailed": "Google sign-in didn't finish. Try again.",
       "googleNoAccount": "No account here uses that Google address. Sign in another way, or ask your admin to put this email on your account.",
-      "passkeyInvalid": "That passkey isn't recognised here. Sign in another way."
+      "passkeyInvalid": "That passkey isn't recognised here. Sign in another way.",
+      "linkExpired": "This link has expired or has already been used. Ask your clinic administrator for a new one."
     },
     "appointment": {
       "dayNotReached": "This appointment's day has not come yet",
@@ -687,7 +690,9 @@
       "countryLocked": "The country cannot change once the clinic has recorded an amount."
     },
     "user": {
-      "lastAdmin": "The clinic must keep at least one active administrator. Make another user an administrator first."
+      "lastAdmin": "The clinic must keep at least one active administrator. Make another user an administrator first.",
+      "currentPassword": "Changing your phone or email needs your correct current password. If you have no password, ask for a password link first, or ask an administrator to change it.",
+      "ownPasswordReset": "You can't set your own password here. Ask for a password link by email."
     },
     "treatment": {
       "paidAbovePrice": "The patient's payments for this treatment are more than its new price. Refund the difference from the statement first.",
@@ -1052,7 +1057,13 @@
     "confirmDelete": {
       "title": "Delete “{{name}}”?",
       "consequence": "It leaves the patient's file; it is kept, and an admin can restore it."
-    }
+    },
+    "detailsTitle": "File details",
+    "type": "Type",
+    "typePlaceholder": "Choose a type",
+    "visit": "Visit",
+    "visitPlaceholder": "No visit",
+    "note": "Note"
   },
   "billing": {
     "outstanding": "Outstanding Balance",
@@ -1295,7 +1306,7 @@
       "confirmed": "Booking confirmed and the patient told",
       "rejected": "Booking Rejected and the Patient Told",
       "rejectTitle": "Reject the Booking",
-      "rejectBody": "The appointment is cancelled and the patient is sent the reason.",
+      "rejectBody": "The appointment is cancelled and the patient is told by message. The reason stays in the clinic's records and isn't sent.",
       "reasonLabel": "Reason",
       "empty": "Nothing waiting to be confirmed",
       "emptyHint": "Everything from the booking page has been dealt with.",
@@ -2901,7 +2912,8 @@
     "collapseAll": "Collapse All",
     "noMatch": "No permission matches your search",
     "saved": "Permissions saved",
-    "adminOnly": "{{permission}}: the administrator's alone, it cannot be granted"
+    "adminOnly": "{{permission}}: the administrator's alone, it cannot be granted",
+    "roleLocked": "{{permission}}: cannot be granted to {{role}}"
   },
   "notifications": {
     "markAllRead": "Mark All as Read",

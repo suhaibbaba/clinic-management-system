@@ -80,6 +80,7 @@ const CODED_MESSAGES: Readonly<Record<string, string>> = {
   [AUTH_ERROR.GOOGLE_FAILED]: "errors.auth.googleFailed",
   [AUTH_ERROR.GOOGLE_NO_ACCOUNT]: "errors.auth.googleNoAccount",
   [AUTH_ERROR.PASSKEY_INVALID]: "errors.auth.passkeyInvalid",
+  [AUTH_ERROR.LINK_EXPIRED]: "errors.auth.linkExpired",
   [CLINICAL_DELETE_ERROR.HAS_PAYMENTS]: "errors.clinicalDelete.hasPayments",
   [TREATMENT_ERROR.PAID_ABOVE_PRICE]: "errors.treatment.paidAbovePrice",
   [TREATMENT_ERROR.NOT_BILLABLE]: "errors.treatment.notBillable",
@@ -122,6 +123,8 @@ const CODED_MESSAGES: Readonly<Record<string, string>> = {
   [PAYMENT_ERROR.NOT_A_HOLDER]: "errors.payment.notAHolder",
   [PAYMENT_ERROR.REFUND_EXCEEDS]: "errors.payment.refundExceeds",
   [USER_ERROR.LAST_ADMIN]: "errors.user.lastAdmin",
+  [USER_ERROR.CURRENT_PASSWORD]: "errors.user.currentPassword",
+  [USER_ERROR.OWN_PASSWORD_RESET]: "errors.user.ownPasswordReset",
   [DOCUMENT_SEND_ERROR.UNAVAILABLE]: "errors.document.unavailable",
   [DOCUMENT_SEND_ERROR.FAILED]: "errors.document.failed",
 };

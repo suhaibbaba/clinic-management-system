@@ -129,6 +129,7 @@ export const users = pgTable(
     photoKey: text("photo_key"),
     language: text("language"),
     lastLoginAt: timestamp("last_login_at", { withTimezone: true }),
+    sessionsValidFrom: timestamp("sessions_valid_from", { withTimezone: true }),
     ...auditColumns,
     ...softDeleteColumn,
   },

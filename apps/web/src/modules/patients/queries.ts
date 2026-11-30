@@ -36,6 +36,7 @@ import type {
 } from "@clinic/shared";
 import { patientsApi } from "@web/modules/patients/api";
 import { uploadToStorage } from "@web/shared/lib/upload";
+import { ATTACHMENT_LINK_FRESH_MS } from "@web/modules/patients/constants";
 
 export const PATIENT_PROCEDURES_KEY = "patient-procedures";
 export const PATIENT_ALLERGIES_KEY = "patient-allergies";
@@ -180,7 +181,9 @@ export function useAttachment(id: string, enabled: boolean): UseQueryResult<Atta
     queryKey: ["attachment", id],
     queryFn: () => patientsApi.attachment(id),
     enabled,
-    staleTime: 60_000,
+    staleTime: ATTACHMENT_LINK_FRESH_MS,
+    refetchInterval: ATTACHMENT_LINK_FRESH_MS,
+    refetchOnWindowFocus: true,
   });
 }
 
@@ -380,6 +383,7 @@ export function usePatientAttachments(
 
 export interface UploadAttachmentInput {
   readonly file: File;
+  readonly type?: string | null | undefined;
   readonly note?: string | null | undefined;
   readonly visitId?: string | null | undefined;
 }
@@ -393,6 +397,7 @@ export function useUploadAttachment(patientId: string) {
         filename: input.file.name,
         mime: input.file.type as PresignAttachmentUploadInput["mime"],
         sizeBytes: input.file.size,
+        ...(input.type != null && { type: input.type }),
       });
 
       await uploadToStorage(presigned.uploadUrl, input.file);
@@ -400,6 +405,7 @@ export function useUploadAttachment(patientId: string) {
       const body: ConfirmAttachmentUploadInput = {
         key: presigned.key,
         filename: input.file.name,
+        ...(input.type != null && { type: input.type }),
         ...(input.note != null && input.note !== "" && { note: input.note }),
         ...(input.visitId != null && { visitId: input.visitId }),
       };

@@ -1,3 +1,4 @@
+import { BOOKING_ERROR } from "@clinic/shared";
 import type {
   BookingReceipt,
   ManagedBooking,
@@ -17,6 +18,8 @@ export type BookingFailure =
   | "network"
   | "slotTaken"
   | "throttled"
+  | "messageLimit"
+  | "tooLate"
   | "closed"
   | "notFound"
   | "invalidLink"
@@ -36,7 +39,18 @@ export class BookingError extends Error {
 
 type Intent = "read" | "book" | "verify" | "manage";
 
-function failureFor(status: number, intent: Intent): BookingFailure {
+const CODED_FAILURES: Readonly<Record<string, BookingFailure>> = {
+  [BOOKING_ERROR.TOO_MANY_MESSAGES]: "messageLimit",
+  [BOOKING_ERROR.TOO_LATE]: "tooLate",
+};
+
+function failureFor(status: number, intent: Intent, code: string | undefined): BookingFailure {
+  const coded = code === undefined ? undefined : CODED_FAILURES[code];
+
+  if (coded) {
+    return coded;
+  }
+
   if (status === 429) {
     return "throttled";
   }
@@ -89,10 +103,22 @@ async function request<TResult>(
   }
 
   if (!response.ok) {
-    throw new BookingError(failureFor(response.status, intent), response.status);
+    throw new BookingError(
+      failureFor(response.status, intent, await errorCode(response)),
+      response.status,
+    );
   }
 
   return (await response.json()) as TResult;
+}
+
+async function errorCode(response: Response): Promise<string | undefined> {
+  try {
+    const body = (await response.json()) as { message?: unknown };
+    return typeof body.message === "string" ? body.message : undefined;
+  } catch {
+    return undefined;
+  }
 }
 
 const encode = encodeURIComponent;

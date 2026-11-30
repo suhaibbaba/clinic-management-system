@@ -258,7 +258,7 @@ export function UsersPage(): JSX.Element {
               </MenuItem>
             )}
 
-            {!row.email && can("users.resetPassword") && (
+            {!row.email && row.id !== currentUser?.id && can("users.resetPassword") && (
               <MenuItem
                 icon="key"
                 data-testid="user-menu-reset-password"

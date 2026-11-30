@@ -16,7 +16,12 @@ export function MarkdownMessage({
       {...(testId !== undefined && { "data-testid": testId })}
       className="flex flex-col gap-3"
     >
-      <Markdown remarkPlugins={[remarkGfm]} components={COMPONENTS}>
+      <Markdown
+        remarkPlugins={[remarkGfm]}
+        components={COMPONENTS}
+        disallowedElements={UNSAFE_ELEMENTS}
+        unwrapDisallowed
+      >
         {content}
       </Markdown>
     </div>
@@ -26,6 +31,9 @@ export function MarkdownMessage({
 type Props<TTag extends keyof JSX.IntrinsicElements> = ComponentPropsWithoutRef<TTag> & {
   readonly children?: ReactNode;
 };
+
+// A model-written image loads with no click, so it would carry whatever the model was steered to put in its address.
+const UNSAFE_ELEMENTS = ["img"];
 
 const BLOCK = "[unicode-bidi:plaintext]";
 

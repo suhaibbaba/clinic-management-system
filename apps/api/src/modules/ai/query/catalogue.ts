@@ -323,7 +323,7 @@ export function renderReadSchema(): string {
     ].join("\n    AND ");
 
     return [
-      `CREATE VIEW ${READ_SCHEMA}.${view.name} AS`,
+      `CREATE VIEW ${READ_SCHEMA}.${view.name} WITH (security_barrier = true) AS`,
       "  SELECT",
       columns,
       `  FROM public.${view.from} t`,

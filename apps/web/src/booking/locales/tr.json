@@ -124,6 +124,8 @@
     "network": "Bağlantı kurulamadı. İnternetinizi kontrol edip tekrar deneyin.",
     "slotTaken": "Bu saat artık uygun değil. Size en yakın uygun saatleri seçtik.",
     "throttled": "Kısa sürede çok fazla deneme yapıldı. Bir dakika bekleyip tekrar deneyin.",
+    "messageLimit": "Bu numara bu saat için mesaj sınırına ulaştı. Bir saat sonra tekrar deneyin veya kliniği arayın.",
+    "tooLate": "Bu randevu artık çevrim içi değiştirilemez. Kliniği arayın.",
     "closed": "Online randevu şu anda kullanılamıyor. Kliniği arayabilirsiniz.",
     "notFound": "Bu klinik bulunamadı.",
     "invalidLink": "Bu bağlantı geçersiz veya süresi dolmuş.",

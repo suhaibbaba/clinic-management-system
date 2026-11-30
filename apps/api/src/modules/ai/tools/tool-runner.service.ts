@@ -230,9 +230,13 @@ export class ToolRunnerService implements OnApplicationBootstrap {
     }
   }
 
-  private permitted(actor: AuthenticatedUser, tool: AiTool): Promise<boolean> {
+  private async permitted(actor: AuthenticatedUser, tool: AiTool): Promise<boolean> {
+    if (tool.module && !(await this.permissions.moduleEnabled(actor.clinicId, tool.module))) {
+      return false;
+    }
+
     if (!tool.capability) {
-      return Promise.resolve(true);
+      return true;
     }
 
     return this.permissions.allows(actor.clinicId, actor.role, tool.capability);

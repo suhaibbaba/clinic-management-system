@@ -55,7 +55,8 @@ export class JwtAuthGuard implements CanActivate {
     if (
       !current?.isActive ||
       current.role !== payload.role ||
-      current.clinicId !== payload.clinicId
+      current.clinicId !== payload.clinicId ||
+      issuedBefore(payload, current.sessionsValidFrom)
     ) {
       throw new UnauthorizedException("Account is no longer available");
     }
@@ -68,6 +69,10 @@ export class JwtAuthGuard implements CanActivate {
 
     return true;
   }
+}
+
+function issuedBefore(payload: AccessTokenPayload, validFrom: Date | null): boolean {
+  return validFrom !== null && (payload.iat ?? 0) < Math.floor(validFrom.getTime() / 1000);
 }
 
 function extractBearerToken(request: RequestWithUser): string | null {

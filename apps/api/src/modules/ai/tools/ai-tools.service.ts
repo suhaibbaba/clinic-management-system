@@ -438,6 +438,7 @@ export class AiToolsService {
           group: route.group,
           description: route.description,
           capability: route.capability,
+          module: route.module,
           schema: route.schema,
           run: async (actor, args) => maskPhones(await route.invoke(actor, args)),
         }),

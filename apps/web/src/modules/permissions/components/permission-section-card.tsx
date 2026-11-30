@@ -31,6 +31,11 @@ export function PermissionSectionCard({
   const bodyId = `${testId}-body`;
   const total = section.permissions.length;
 
+  const lockLabel = (row: PermissionRow, role: UserRole): string =>
+    row.adminOnly
+      ? t("permissions.adminOnly", { permission: row.label })
+      : t("permissions.roleLocked", { permission: row.label, role: t(`roles.${role}`) });
+
   const granted = (role: UserRole, row: PermissionRow): boolean =>
     row.keys.every((key) => allows.get(role)?.[key] === true);
 
@@ -124,12 +129,12 @@ export function PermissionSectionCard({
                   {EDITABLE_ROLES.map((role) => (
                     <td key={role} className="px-3 py-2 text-center group-hover:bg-inset">
                       <span className="inline-flex align-middle">
-                        {row.adminOnly ? (
+                        {row.adminOnly || row.lockedFor.includes(role) ? (
                           <span
                             data-testid={`permission-locked-${row.keys[0] ?? ""}-${role}`}
                             role="img"
-                            aria-label={t("permissions.adminOnly", { permission: row.label })}
-                            title={t("permissions.adminOnly", { permission: row.label })}
+                            aria-label={lockLabel(row, role)}
+                            title={lockLabel(row, role)}
                             className="inline-flex text-ink-muted"
                           >
                             <Icon name="lock" className="size-4" />

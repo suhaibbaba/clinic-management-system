@@ -736,6 +736,20 @@
       "when": 1795998796613,
       "tag": "0104_orthopedic_arabic_names",
       "breakpoints": true
+    },
+    {
+      "idx": 105,
+      "version": "7",
+      "when": 1796020774085,
+      "tag": "0105_ai_read_security_barrier",
+      "breakpoints": true
+    },
+    {
+      "idx": 106,
+      "version": "7",
+      "when": 1796047071059,
+      "tag": "0106_users_sessions_valid_from",
+      "breakpoints": true
     }
   ]
 }
