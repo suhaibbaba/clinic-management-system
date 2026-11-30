@@ -19,6 +19,7 @@ import {
   isNotFound,
 } from "@api/modules/storage/lib/storage";
 import { FetchedObject } from "@api/common/types/storage";
+import { matchesSignature, SIGNATURE_BYTES } from "@api/modules/storage/lib/file-signature";
 
 @Injectable()
 export class StorageService implements OnApplicationShutdown {
@@ -143,6 +144,27 @@ export class StorageService implements OnApplicationShutdown {
     } catch (error: unknown) {
       if (isNotFound(error)) {
         return null;
+      }
+
+      throw error;
+    }
+  }
+
+  async hasSignatureOf(key: string, mime: string): Promise<boolean> {
+    try {
+      const result = await this.client.send(
+        new GetObjectCommand({
+          Bucket: this.bucket,
+          Key: key,
+          Range: `bytes=0-${SIGNATURE_BYTES - 1}`,
+        }),
+      );
+      const bytes = await result.Body?.transformToByteArray();
+
+      return bytes !== undefined && matchesSignature(mime, bytes);
+    } catch (error: unknown) {
+      if (isNotFound(error)) {
+        return false;
       }
 
       throw error;

@@ -28,6 +28,8 @@ import {
 import { useSaveTranslations, useTranslationOverrides } from "@web/modules/translations/queries";
 import { errorToast } from "@web/shared/lib/api-error";
 import { useDebounced } from "@web/shared/hooks/use-debounced";
+import { formatList } from "@web/shared/lib/format";
+import { overrideProblems } from "@web/modules/translations/lib/override-problems";
 import { useClinicLanguages } from "@web/shared/hooks/use-clinic-languages";
 
 interface Group {
@@ -270,17 +272,32 @@ export function TranslationsPage(): JSX.Element {
   ];
 
   const submit = async (): Promise<void> => {
-    try {
-      await save.mutateAsync({
-        items: pending.map(([id, value]) => {
-          const [language, ...rest] = id.split(":");
-          return {
-            language: language as TranslationLanguage,
-            key: rest.join(":"),
-            value,
-          };
-        }),
+    const items = pending.map(([id, value]) => {
+      const [language, ...rest] = id.split(":");
+      return {
+        language: language as TranslationLanguage,
+        key: rest.join(":"),
+        value,
+      };
+    });
+    const problems = overrideProblems(items, overrides.data ?? [], shippedIn);
+
+    if (problems.placeholders.length > 0) {
+      toast.error("translations.placeholdersDiffer", {
+        keys: formatList(problems.placeholders),
       });
+      return;
+    }
+
+    if (problems.pluralForms.length > 0) {
+      toast.error("translations.pluralFormsMissing", {
+        keys: formatList(problems.pluralForms),
+      });
+      return;
+    }
+
+    try {
+      await save.mutateAsync({ items });
       setDrafts({});
       toast.success("translations.saved");
     } catch (error) {

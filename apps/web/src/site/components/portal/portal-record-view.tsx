@@ -25,13 +25,13 @@ export function PortalRecordView({
   readonly account: PortalAccount;
   readonly onExpired: () => void;
 }): JSX.Element {
-  const { t, params, setParams } = useSite();
+  const { t, params, setParams, language } = useSite();
   const tab = portalTab(params.get(SITE_PARAM.TAB));
   const patientId = chosenPatient(account, params.get(SITE_PARAM.PATIENT));
   const format = usePortalFormat(account);
   const loaded = useAsync(
-    () => portalApi.record(patientId ?? ""),
-    [patientId],
+    () => portalApi.record(patientId ?? "", language),
+    [patientId, language],
     patientId !== undefined,
   );
   const record = loaded.data;

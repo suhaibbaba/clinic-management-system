@@ -58,6 +58,10 @@ export const patientPublicViewSchema = patientClinicalViewSchema
     phone: true,
     whatsapp: true,
     dateOfBirth: true,
+    gender: true,
+    address: true,
+    emergencyContactName: true,
+    emergencyContactPhone: true,
     assignedDoctorId: true,
     sharedPhone: true,
     profileIncomplete: true,
@@ -89,6 +93,16 @@ const patientWritableFields = {
 
 export const createPatientSchema = z.object(patientWritableFields);
 export type CreatePatientInput = z.infer<typeof createPatientSchema>;
+
+export const registerPatientSchema = createPatientSchema.extend({
+  confirmSharedPhone: z.boolean().optional(),
+});
+export type RegisterPatientInput = z.infer<typeof registerPatientSchema>;
+
+export const editPatientSchema = createPatientSchema.extend({
+  middleName: nameParts.middleName.nullish().or(z.literal("")),
+});
+export type EditPatientInput = z.infer<typeof editPatientSchema>;
 
 export const updatePatientSchema = z
   .object(patientWritableFields)

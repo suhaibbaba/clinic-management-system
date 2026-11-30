@@ -1,6 +1,7 @@
 import type {
   CreateLookupOptionInput,
   LookupBundle,
+  LookupListKey,
   LookupOption,
   ReorderLookupOptionsInput,
   SetLookupOptionsActiveInput,
@@ -20,4 +21,8 @@ export const lookupsApi = {
   setActive: (body: SetLookupOptionsActiveInput): Promise<LookupOption[]> =>
     apiRequest("/lookups/active", { method: "PATCH", body }),
   remove: (id: string): Promise<void> => apiRequest(`/lookups/${id}`, { method: "DELETE" }),
+  deleted: (listKey: LookupListKey): Promise<LookupOption[]> =>
+    apiRequest("/lookups/deleted", { query: { listKey } }),
+  restore: (id: string): Promise<LookupOption> =>
+    apiRequest(`/lookups/${id}/restore`, { method: "POST", body: {} }),
 };

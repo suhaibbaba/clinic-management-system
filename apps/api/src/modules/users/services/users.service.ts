@@ -219,6 +219,7 @@ export class UsersService implements OnModuleInit {
         ...(input.role !== undefined && { role: input.role }),
         ...(input.isActive !== undefined && { isActive: input.isActive }),
         ...(input.joinedOn !== undefined && { joinedOn: input.joinedOn }),
+        ...(input.language !== undefined && { language: input.language }),
         updatedAt: new Date(),
         updatedBy: actor.id,
       })
@@ -362,6 +363,11 @@ export class UsersService implements OnModuleInit {
       throw new BadRequestException(
         isImage ? "Uploaded file size is outside the allowed range" : "Unsupported file type",
       );
+    }
+
+    if (!(await this.storage.hasSignatureOf(input.key, stored.mime as string))) {
+      await this.storage.deleteObject(input.key);
+      throw new BadRequestException("The file's contents do not match its type");
     }
 
     const row = await this.setPhotoKey(actor, id, input.key);

@@ -1,11 +1,18 @@
 import { Inject, Injectable, NotFoundException } from "@nestjs/common";
-import type { PortalAttachment, PortalFileLink, PortalRecord } from "@clinic/shared";
+import {
+  CLINIC_MODULE,
+  type LanguageCode,
+  type PortalAttachment,
+  type PortalFileLink,
+  type PortalRecord,
+} from "@clinic/shared";
 import { and, desc, eq, inArray, isNull } from "drizzle-orm";
 import { DATABASE, type Database } from "@api/database/database.module";
 import {
   appointments,
   attachments,
   chartMarks,
+  clinics,
   doctors,
   medicalHistories,
   patients,
@@ -36,10 +43,24 @@ export class PortalRecordsService {
     private readonly storage: StorageService,
   ) {}
 
-  async record(session: PortalSessionContext, patientId: string): Promise<PortalRecord> {
+  async record(
+    session: PortalSessionContext,
+    patientId: string,
+    visitorLanguage?: LanguageCode,
+  ): Promise<PortalRecord> {
     const patient = await this.requirePatient(session, patientId);
     const { clinicId } = session;
-    const language = await clinicDocumentLanguage(this.db, clinicId);
+    const documentLanguage = await clinicDocumentLanguage(this.db, clinicId);
+    const language =
+      visitorLanguage && documentLanguage.languages.includes(visitorLanguage)
+        ? { ...documentLanguage, language: visitorLanguage }
+        : documentLanguage;
+    const [clinic] = await this.db
+      .select({ modules: clinics.modules })
+      .from(clinics)
+      .where(eq(clinics.id, clinicId))
+      .limit(1);
+    const showsAppointments = clinic?.modules.includes(CLINIC_MODULE.APPOINTMENTS) ?? false;
 
     const [history, balance, statement, appointmentRows, procedureRows, visitRows, rxRows, files] =
       await Promise.all([
@@ -128,6 +149,7 @@ export class PortalRecordsService {
             createdAt: prescriptions.createdAt,
             items: prescriptions.items,
             notes: prescriptions.notes,
+            notesForPatient: prescriptions.notesForPatient,
             doctorName: users.name,
           })
           .from(prescriptions)
@@ -193,7 +215,7 @@ export class PortalRecordsService {
         chronicConditions: history[0]?.chronicConditions ?? [],
       },
       balance: { charged: balance.charged, paid: balance.paid, balance: balance.balance },
-      appointments: appointmentRows.map((row) => ({
+      appointments: (showsAppointments ? appointmentRows : []).map((row) => ({
         id: row.id,
         startsAt: toIso(row.startsAt),
         durationMinutes: row.durationMinutes,
@@ -222,7 +244,7 @@ export class PortalRecordsService {
         createdAt: toIso(row.createdAt),
         doctor: row.doctorName,
         items: row.items,
-        notes: row.notes,
+        notes: row.notesForPatient ? row.notes : null,
       })),
       statement: statement.entries.map(statementLine).reverse(),
       attachments: await Promise.all(files.map((row) => this.withPreview(row))),

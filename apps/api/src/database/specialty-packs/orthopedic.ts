@@ -18,106 +18,292 @@ const drug = (
 
 export const ORTHOPEDIC_PACK: SpecialtyPack = {
   procedures: [
-    { code: "ORTHO-CONSULT", name: { en: "Orthopedic consultation", tr: "Ortopedi muayenesi" } },
-    { code: "ORTHO-FOLLOW", name: { en: "Follow-up visit", tr: "Kontrol muayenesi" } },
+    {
+      code: "ORTHO-CONSULT",
+      name: { ar: "استشارة عظام", en: "Orthopedic consultation", tr: "Ortopedi muayenesi" },
+    },
+    {
+      code: "ORTHO-FOLLOW",
+      name: { ar: "زيارة متابعة", en: "Follow-up visit", tr: "Kontrol muayenesi" },
+    },
     {
       code: "ORTHO-EMERG",
-      name: { en: "Emergency orthopedic visit", tr: "Acil ortopedi muayenesi" },
+      name: {
+        ar: "زيارة عظام طارئة",
+        en: "Emergency orthopedic visit",
+        tr: "Acil ortopedi muayenesi",
+      },
     },
     {
       code: "CAST-UL",
-      name: { en: "Cast application, upper limb", tr: "Alçı uygulaması, üst ekstremite" },
+      name: {
+        ar: "تجبير الطرف العلوي",
+        en: "Cast application, upper limb",
+        tr: "Alçı uygulaması, üst ekstremite",
+      },
     },
     {
       code: "CAST-LL",
-      name: { en: "Cast application, lower limb", tr: "Alçı uygulaması, alt ekstremite" },
+      name: {
+        ar: "تجبير الطرف السفلي",
+        en: "Cast application, lower limb",
+        tr: "Alçı uygulaması, alt ekstremite",
+      },
     },
-    { code: "CAST-OFF", name: { en: "Cast removal", tr: "Alçı çıkarma" } },
-    { code: "CAST-CHANGE", name: { en: "Cast change", tr: "Alçı değişimi" } },
+    { code: "CAST-OFF", name: { ar: "فك الجبس", en: "Cast removal", tr: "Alçı çıkarma" } },
+    { code: "CAST-CHANGE", name: { ar: "تغيير الجبس", en: "Cast change", tr: "Alçı değişimi" } },
     {
       code: "BACKSLAB",
-      name: { en: "Back slab application", tr: "Arka atel (yarım alçı) uygulaması" },
+      name: {
+        ar: "تركيب جبيرة خلفية (نصف جبس)",
+        en: "Back slab application",
+        tr: "Arka atel (yarım alçı) uygulaması",
+      },
     },
-    { code: "SPICA", name: { en: "Spica cast application", tr: "Spika alçı uygulaması" } },
+    {
+      code: "SPICA",
+      name: { ar: "تركيب جبس سبايكا", en: "Spica cast application", tr: "Spika alçı uygulaması" },
+    },
     {
       code: "PONSETI",
       name: {
+        ar: "تجبير متسلسل للقدم الحنفاء (بونسيتي)",
         en: "Clubfoot serial casting (Ponseti)",
         tr: "Pes ekinovarus seri alçılama (Ponseti)",
       },
     },
-    { code: "SPLINT", name: { en: "Splint application", tr: "Atel uygulaması" } },
-    { code: "BRACE-FIT", name: { en: "Brace fitting", tr: "Ortez uygulaması" } },
-    { code: "STRAPPING", name: { en: "Strapping and taping", tr: "Bandajlama ve bantlama" } },
-    { code: "CLOSED-RED", name: { en: "Closed reduction", tr: "Kapalı redüksiyon" } },
+    {
+      code: "SPLINT",
+      name: { ar: "تركيب جبيرة", en: "Splint application", tr: "Atel uygulaması" },
+    },
+    { code: "BRACE-FIT", name: { ar: "تركيب دعامة", en: "Brace fitting", tr: "Ortez uygulaması" } },
+    {
+      code: "STRAPPING",
+      name: {
+        ar: "تضميد وتثبيت بالشريط اللاصق",
+        en: "Strapping and taping",
+        tr: "Bandajlama ve bantlama",
+      },
+    },
+    {
+      code: "CLOSED-RED",
+      name: { ar: "رد مغلق للكسر", en: "Closed reduction", tr: "Kapalı redüksiyon" },
+    },
     {
       code: "DISLOC-RED",
-      name: { en: "Joint dislocation reduction", tr: "Eklem çıkığı redüksiyonu" },
+      name: {
+        ar: "رد خلع المفصل",
+        en: "Joint dislocation reduction",
+        tr: "Eklem çıkığı redüksiyonu",
+      },
     },
-    { code: "JOINT-ASP", name: { en: "Joint aspiration", tr: "Eklem aspirasyonu" } },
+    {
+      code: "JOINT-ASP",
+      name: { ar: "شفط سائل المفصل", en: "Joint aspiration", tr: "Eklem aspirasyonu" },
+    },
     {
       code: "INJ-STEROID",
-      name: { en: "Intra-articular steroid injection", tr: "Eklem içi steroid enjeksiyonu" },
+      name: {
+        ar: "حقن كورتيزون داخل المفصل",
+        en: "Intra-articular steroid injection",
+        tr: "Eklem içi steroid enjeksiyonu",
+      },
     },
     {
       code: "INJ-HA",
-      name: { en: "Hyaluronic acid injection", tr: "Hyaluronik asit enjeksiyonu" },
+      name: {
+        ar: "حقن حمض الهيالورونيك",
+        en: "Hyaluronic acid injection",
+        tr: "Hyaluronik asit enjeksiyonu",
+      },
     },
-    { code: "INJ-PRP", name: { en: "PRP injection", tr: "PRP enjeksiyonu" } },
-    { code: "INJ-TRIGGER", name: { en: "Trigger point injection", tr: "Tetik nokta enjeksiyonu" } },
+    {
+      code: "INJ-PRP",
+      name: {
+        ar: "حقن البلازما الغنية بالصفائح (PRP)",
+        en: "PRP injection",
+        tr: "PRP enjeksiyonu",
+      },
+    },
+    {
+      code: "INJ-TRIGGER",
+      name: { ar: "حقن نقاط الألم", en: "Trigger point injection", tr: "Tetik nokta enjeksiyonu" },
+    },
     {
       code: "INJ-TENDON",
-      name: { en: "Tendon sheath injection", tr: "Tendon kılıfı enjeksiyonu" },
+      name: { ar: "حقن غمد الوتر", en: "Tendon sheath injection", tr: "Tendon kılıfı enjeksiyonu" },
     },
-    { code: "INJ-NERVE", name: { en: "Nerve block injection", tr: "Sinir bloğu enjeksiyonu" } },
+    {
+      code: "INJ-NERVE",
+      name: { ar: "حقن إحصار عصبي", en: "Nerve block injection", tr: "Sinir bloğu enjeksiyonu" },
+    },
     {
       code: "INJ-EPIDURAL",
-      name: { en: "Epidural steroid injection", tr: "Epidural steroid enjeksiyonu" },
+      name: {
+        ar: "حقن كورتيزون فوق الجافية",
+        en: "Epidural steroid injection",
+        tr: "Epidural steroid enjeksiyonu",
+      },
     },
-    { code: "DRESSING", name: { en: "Wound dressing", tr: "Yara pansumanı" } },
-    { code: "SUTURE", name: { en: "Wound suturing", tr: "Yara dikişi" } },
-    { code: "DEBRIDE", name: { en: "Wound debridement", tr: "Yara debridmanı" } },
-    { code: "I-AND-D", name: { en: "Incision and drainage", tr: "İnsizyon ve drenaj" } },
-    { code: "PIN-CARE", name: { en: "Pin site care", tr: "Pin yeri bakımı" } },
-    { code: "SUTURE-OFF", name: { en: "Suture removal", tr: "Dikiş alma" } },
-    { code: "KWIRE-OFF", name: { en: "K-wire removal", tr: "K-teli çıkarma" } },
+    {
+      code: "DRESSING",
+      name: { ar: "غيار على الجرح", en: "Wound dressing", tr: "Yara pansumanı" },
+    },
+    { code: "SUTURE", name: { ar: "خياطة جرح", en: "Wound suturing", tr: "Yara dikişi" } },
+    {
+      code: "DEBRIDE",
+      name: {
+        ar: "تنظيف الجرح وإزالة الأنسجة الميتة",
+        en: "Wound debridement",
+        tr: "Yara debridmanı",
+      },
+    },
+    {
+      code: "I-AND-D",
+      name: { ar: "شق وتصريف", en: "Incision and drainage", tr: "İnsizyon ve drenaj" },
+    },
+    {
+      code: "PIN-CARE",
+      name: { ar: "العناية بمكان المسامير", en: "Pin site care", tr: "Pin yeri bakımı" },
+    },
+    { code: "SUTURE-OFF", name: { ar: "فك الغرز", en: "Suture removal", tr: "Dikiş alma" } },
+    {
+      code: "KWIRE-OFF",
+      name: { ar: "إزالة أسلاك كيرشنر", en: "K-wire removal", tr: "K-teli çıkarma" },
+    },
     {
       code: "ORIF",
       name: {
+        ar: "رد مفتوح وتثبيت داخلي (ORIF)",
         en: "Open reduction and internal fixation (ORIF)",
         tr: "Açık redüksiyon ve iç tespit (ORIF)",
       },
     },
     {
       code: "KWIRE-FIX",
-      name: { en: "Percutaneous K-wire fixation", tr: "Perkütan K-teli ile tespit" },
+      name: {
+        ar: "تثبيت بأسلاك كيرشنر عبر الجلد",
+        en: "Percutaneous K-wire fixation",
+        tr: "Perkütan K-teli ile tespit",
+      },
     },
-    { code: "IM-NAIL", name: { en: "Intramedullary nailing", tr: "İntramedüller çivileme" } },
+    {
+      code: "IM-NAIL",
+      name: {
+        ar: "تثبيت بمسمار نخاعي",
+        en: "Intramedullary nailing",
+        tr: "İntramedüller çivileme",
+      },
+    },
     {
       code: "DHS",
-      name: { en: "Dynamic hip screw fixation", tr: "Dinamik kalça vidası ile tespit" },
+      name: {
+        ar: "تثبيت ببرغي الورك الديناميكي",
+        en: "Dynamic hip screw fixation",
+        tr: "Dinamik kalça vidası ile tespit",
+      },
     },
     {
       code: "EX-FIX",
-      name: { en: "External fixator application", tr: "Eksternal fiksatör uygulaması" },
+      name: {
+        ar: "تركيب مثبت خارجي",
+        en: "External fixator application",
+        tr: "Eksternal fiksatör uygulaması",
+      },
     },
-    { code: "ARTHRO-KNEE", name: { en: "Knee arthroscopy", tr: "Diz artroskopisi" } },
-    { code: "MENISCUS", name: { en: "Meniscus repair", tr: "Menisküs tamiri" } },
-    { code: "ACL", name: { en: "ACL reconstruction", tr: "Ön çapraz bağ (ÖÇB) rekonstrüksiyonu" } },
-    { code: "ARTHRO-SHLDR", name: { en: "Shoulder arthroscopy", tr: "Omuz artroskopisi" } },
-    { code: "ROTATOR-CUFF", name: { en: "Rotator cuff repair", tr: "Rotator manşet tamiri" } },
-    { code: "TKR", name: { en: "Total knee replacement", tr: "Total diz protezi" } },
-    { code: "THR", name: { en: "Total hip replacement", tr: "Total kalça protezi" } },
-    { code: "HEMI-HIP", name: { en: "Hip hemiarthroplasty", tr: "Kalça hemiartroplastisi" } },
-    { code: "CTR", name: { en: "Carpal tunnel release", tr: "Karpal tünel gevşetme" } },
-    { code: "TRIGGER-REL", name: { en: "Trigger finger release", tr: "Tetik parmak gevşetme" } },
-    { code: "DEQUERVAIN", name: { en: "De Quervain release", tr: "De Quervain gevşetme" } },
-    { code: "GANGLION", name: { en: "Ganglion cyst excision", tr: "Ganglion kisti eksizyonu" } },
-    { code: "TENDON-REP", name: { en: "Tendon repair", tr: "Tendon tamiri" } },
-    { code: "ACHILLES", name: { en: "Achilles tendon repair", tr: "Aşil tendonu tamiri" } },
-    { code: "HALLUX", name: { en: "Hallux valgus correction", tr: "Halluks valgus düzeltme" } },
-    { code: "DISCECTOMY", name: { en: "Lumbar discectomy", tr: "Lomber diskektomi" } },
-    { code: "HW-REMOVAL", name: { en: "Hardware removal", tr: "İmplant çıkarma" } },
+    {
+      code: "ARTHRO-KNEE",
+      name: { ar: "تنظير الركبة", en: "Knee arthroscopy", tr: "Diz artroskopisi" },
+    },
+    {
+      code: "MENISCUS",
+      name: { ar: "إصلاح الغضروف الهلالي", en: "Meniscus repair", tr: "Menisküs tamiri" },
+    },
+    {
+      code: "ACL",
+      name: {
+        ar: "إعادة بناء الرباط الصليبي الأمامي",
+        en: "ACL reconstruction",
+        tr: "Ön çapraz bağ (ÖÇB) rekonstrüksiyonu",
+      },
+    },
+    {
+      code: "ARTHRO-SHLDR",
+      name: { ar: "تنظير الكتف", en: "Shoulder arthroscopy", tr: "Omuz artroskopisi" },
+    },
+    {
+      code: "ROTATOR-CUFF",
+      name: { ar: "إصلاح الكفة المدورة", en: "Rotator cuff repair", tr: "Rotator manşet tamiri" },
+    },
+    {
+      code: "TKR",
+      name: {
+        ar: "تبديل مفصل الركبة الكامل",
+        en: "Total knee replacement",
+        tr: "Total diz protezi",
+      },
+    },
+    {
+      code: "THR",
+      name: {
+        ar: "تبديل مفصل الورك الكامل",
+        en: "Total hip replacement",
+        tr: "Total kalça protezi",
+      },
+    },
+    {
+      code: "HEMI-HIP",
+      name: {
+        ar: "تبديل نصف مفصل الورك",
+        en: "Hip hemiarthroplasty",
+        tr: "Kalça hemiartroplastisi",
+      },
+    },
+    {
+      code: "CTR",
+      name: { ar: "تحرير النفق الرسغي", en: "Carpal tunnel release", tr: "Karpal tünel gevşetme" },
+    },
+    {
+      code: "TRIGGER-REL",
+      name: {
+        ar: "تحرير الإصبع الزنادية",
+        en: "Trigger finger release",
+        tr: "Tetik parmak gevşetme",
+      },
+    },
+    {
+      code: "DEQUERVAIN",
+      name: { ar: "تحرير دي كيرفان", en: "De Quervain release", tr: "De Quervain gevşetme" },
+    },
+    {
+      code: "GANGLION",
+      name: {
+        ar: "استئصال كيس عقدي",
+        en: "Ganglion cyst excision",
+        tr: "Ganglion kisti eksizyonu",
+      },
+    },
+    { code: "TENDON-REP", name: { ar: "إصلاح وتر", en: "Tendon repair", tr: "Tendon tamiri" } },
+    {
+      code: "ACHILLES",
+      name: { ar: "إصلاح وتر أخيل", en: "Achilles tendon repair", tr: "Aşil tendonu tamiri" },
+    },
+    {
+      code: "HALLUX",
+      name: {
+        ar: "تصحيح انحراف إبهام القدم",
+        en: "Hallux valgus correction",
+        tr: "Halluks valgus düzeltme",
+      },
+    },
+    {
+      code: "DISCECTOMY",
+      name: { ar: "استئصال الديسك القطني", en: "Lumbar discectomy", tr: "Lomber diskektomi" },
+    },
+    {
+      code: "HW-REMOVAL",
+      name: { ar: "إزالة الصفائح والمسامير", en: "Hardware removal", tr: "İmplant çıkarma" },
+    },
   ],
 
   lookups: {
@@ -266,15 +452,15 @@ export const ORTHOPEDIC_PACK: SpecialtyPack = {
     [LOOKUP_LIST.ITEM_CATEGORY]: [
       {
         code: "casting",
-        name: { ar: "Casting materials", en: "Casting materials", tr: "Alçı malzemeleri" },
+        name: { ar: "مواد التجبير", en: "Casting materials", tr: "Alçı malzemeleri" },
       },
       {
         code: "orthoses",
-        name: { ar: "Splints and braces", en: "Splints and braces", tr: "Ateller ve ortezler" },
+        name: { ar: "الجبائر والدعامات", en: "Splints and braces", tr: "Ateller ve ortezler" },
       },
       {
         code: "injectables",
-        name: { ar: "Injectables", en: "Injectables", tr: "Enjeksiyonluk ürünler" },
+        name: { ar: "مواد الحقن", en: "Injectables", tr: "Enjeksiyonluk ürünler" },
       },
     ],
   },

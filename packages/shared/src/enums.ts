@@ -1034,6 +1034,15 @@ export const CLINIC_SECRET_KINDS = [
   CLINIC_SECRET_KIND.WHATSAPP_DOCUMENT_TEMPLATE_NAME,
 ] as const;
 
+export const AI_SECRET_KINDS = [CLINIC_SECRET_KIND.OPENAI_API_KEY] as const;
+
+export const MESSAGE_SECRET_KINDS = [
+  CLINIC_SECRET_KIND.WHATSAPP_ACCESS_TOKEN,
+  CLINIC_SECRET_KIND.WHATSAPP_PHONE_NUMBER_ID,
+  CLINIC_SECRET_KIND.WHATSAPP_TEMPLATE_NAME,
+  CLINIC_SECRET_KIND.WHATSAPP_DOCUMENT_TEMPLATE_NAME,
+] as const;
+
 export const VENDOR_SECRET_KIND = {
   RESEND_API_KEY: "resend_api_key",
   GOOGLE_CLIENT_SECRET: "google_client_secret",
@@ -1095,6 +1104,20 @@ export const AUTH_ERROR = {
 
 export const USER_ERROR = {
   LAST_ADMIN: "user_last_admin",
+} as const satisfies Record<string, string>;
+
+export const TRANSLATION_ERROR = {
+  PLURAL_FORMS: "translation_plural_forms",
+} as const satisfies Record<string, string>;
+
+export const LOOKUP_ERROR = {
+  CODE_TAKEN: "lookup_code_taken",
+  CODE_DELETED: "lookup_code_deleted",
+} as const satisfies Record<string, string>;
+
+export const PATIENT_ERROR = {
+  PHONE_REGISTERED: "patient_phone_registered",
+  MIDDLE_NAME_REQUIRED: "patient_middle_name_required",
 } as const satisfies Record<string, string>;
 
 export const BOOKING_ERROR = {
@@ -1327,6 +1350,7 @@ export const PAYROLL_ERROR = {
 
 export const CLINIC_ERROR = {
   CURRENCY_LOCKED: "clinic_currency_locked",
+  COUNTRY_LOCKED: "clinic_country_locked",
   SUSPENDED: "clinic_suspended",
 } as const;
 

@@ -1,10 +1,4 @@
-import {
-  type AiPlanStepStatus,
-  type AiProposalStatus,
-  type ClinicSecretKind,
-  AI_PROPOSAL_STATUS,
-  CLINIC_SECRET_KIND,
-} from "@clinic/shared";
+import { type AiPlanStepStatus, type AiProposalStatus, AI_PROPOSAL_STATUS } from "@clinic/shared";
 import type { BadgeTone } from "@clinic/ui";
 
 export const SUGGESTIONS = [
@@ -53,19 +47,3 @@ export const AI_PROPOSAL_STATUS_TONES: Record<AiProposalStatus, BadgeTone> = {
 };
 
 export const OUTBOUND_OUTCOMES = ["sent", "failed"] as const;
-
-export const PROVIDER_KEY_GROUPS: readonly {
-  readonly id: string;
-  readonly kinds: readonly ClinicSecretKind[];
-}[] = [
-  { id: "openai", kinds: [CLINIC_SECRET_KIND.OPENAI_API_KEY] },
-  {
-    id: "whatsapp",
-    kinds: [
-      CLINIC_SECRET_KIND.WHATSAPP_ACCESS_TOKEN,
-      CLINIC_SECRET_KIND.WHATSAPP_PHONE_NUMBER_ID,
-      CLINIC_SECRET_KIND.WHATSAPP_TEMPLATE_NAME,
-      CLINIC_SECRET_KIND.WHATSAPP_DOCUMENT_TEMPLATE_NAME,
-    ],
-  },
-];

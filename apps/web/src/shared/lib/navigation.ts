@@ -28,6 +28,7 @@ export const SETTINGS_VIEW_CAPABILITIES = {
   website: ["website.editor", "website-messages.list"],
   translations: ["translations.list"],
   assistant: ["ai-actions.settings"],
+  messages: ["message-secrets.status"],
   permissions: ["permissions.list"],
   audit: ["audit.list"],
 } as const satisfies Record<string, readonly string[]>;

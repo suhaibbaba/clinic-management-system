@@ -1995,6 +1995,7 @@ export class AiActionsService {
               phone: args.phone,
               dateOfBirth: args.date_of_birth ?? null,
               gender: args.gender ?? null,
+              confirmSharedPhone: existing.length > 0,
             },
             summary: {
               newPatient: {

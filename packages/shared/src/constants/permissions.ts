@@ -1,3 +1,5 @@
+import type { TimelineEntryType } from "@shared/enums";
+
 export const RULE = {
   PATIENTS_CLINICAL: "patients.clinical",
   PATIENTS_FINANCIAL: "patients.financial",
@@ -71,3 +73,15 @@ export const missingModules = (modules: readonly string[]): ClinicModule[] => {
     ),
   ];
 };
+
+export const TIMELINE_TYPE_CAPABILITY = {
+  visit: RULE.PATIENTS_CLINICAL,
+  procedure: RULE.PATIENTS_CLINICAL,
+  attachment: RULE.PATIENTS_CLINICAL,
+  prescription: RULE.PATIENTS_CLINICAL,
+  appointment: "appointments.list",
+  payment: RULE.PATIENTS_FINANCIAL,
+  charge: RULE.PATIENTS_FINANCIAL,
+  lab_order: "lab-orders.list",
+  supply: "inventory.list",
+} as const satisfies Readonly<Record<TimelineEntryType, string>>;

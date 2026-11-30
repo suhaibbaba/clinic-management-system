@@ -12,6 +12,7 @@ describe("Attachments (e2e)", () => {
 
   let patientId: string;
   let storedObject: StoredObject | null;
+  let signatureMatches = true;
 
   beforeAll(async () => {
     context = await createTestContext();
@@ -33,10 +34,12 @@ describe("Attachments (e2e)", () => {
 
     storage = context.app.get(StorageService);
     storage.statObject = async (): Promise<StoredObject | null> => storedObject;
+    storage.hasSignatureOf = async (): Promise<boolean> => signatureMatches;
   });
 
   beforeEach(() => {
     storedObject = { sizeBytes: 1024, mime: "image/png" };
+    signatureMatches = true;
   });
 
   afterAll(async () => {
@@ -187,6 +190,26 @@ describe("Attachments (e2e)", () => {
       const response = await confirm(key);
 
       expect(response.statusCode).toBe(400);
+    });
+
+    it("refuses a file whose bytes are not the type it was stored as, and drops it", async () => {
+      const presigned = await presign();
+      const { key } = presigned.json() as { key: string };
+      const deleted: string[] = [];
+      const deleteObject = storage.deleteObject.bind(storage);
+      storage.deleteObject = async (target: string): Promise<void> => {
+        deleted.push(target);
+      };
+      signatureMatches = false;
+
+      try {
+        const response = await confirm(key);
+
+        expect(response.statusCode).toBe(400);
+        expect(deleted).toEqual([key]);
+      } finally {
+        storage.deleteObject = deleteObject;
+      }
     });
 
     it("rejects the same key twice", async () => {

@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import {
   CLINIC_ERROR,
   CLINIC_MODULE,
@@ -20,7 +20,13 @@ import {
   type VendorClinicDetail,
   type VendorClinicSummary,
 } from "@clinic/shared";
-import { clinics, subscriptionEvents, users, vendorUsers } from "@api/database/schema";
+import {
+  clinics,
+  procedureCatalog,
+  subscriptionEvents,
+  users,
+  vendorUsers,
+} from "@api/database/schema";
 import { PasswordService } from "@api/modules/auth/services/password.service";
 import { SecretsService } from "@api/modules/secrets/services/secrets.service";
 import { AccountEmailService } from "@api/modules/email/services/account-email.service";
@@ -41,6 +47,7 @@ describe("Vendor console (e2e)", () => {
   let cookie: string;
 
   const today = () => new Date().toISOString().slice(0, 10);
+  const noon = (day: string) => new Date(`${day}T12:00:00.000Z`);
 
   const call = (method: "GET" | "POST" | "PUT" | "PATCH", url: string, payload?: unknown) =>
     context.app.inject({
@@ -277,13 +284,13 @@ describe("Vendor console (e2e)", () => {
         subscription(plan.id, { endsOn: addDays(today(), -1), graceDays: 3 }),
       );
 
-      await service.advance(today());
+      await service.advance(noon(today()));
       expect(
         (await call("GET", `/vendor/clinics/${clinic.id}`)).json<VendorClinicDetail>().subscription
           ?.status,
       ).toBe(SUBSCRIPTION_STATUS.GRACE);
 
-      await service.advance(addDays(today(), 5));
+      await service.advance(noon(addDays(today(), 5)));
       expect(
         (await call("GET", `/vendor/clinics/${clinic.id}`)).json<VendorClinicDetail>().subscription
           ?.status,
@@ -302,6 +309,43 @@ describe("Vendor console (e2e)", () => {
       );
     });
 
+    it("ends a subscription by the clinic's own date, not the server's", async () => {
+      const clinic = await context.createClinic({ modules: [] });
+      const plan = await createPlan([]);
+      const endsOn = addDays(today(), 10);
+
+      await call(
+        "PUT",
+        `/vendor/clinics/${clinic.id}/subscription`,
+        subscription(plan.id, { endsOn, graceDays: 3 }),
+      );
+      await context.app.get(SubscriptionsService).advance(new Date(`${endsOn}T23:30:00.000Z`));
+
+      expect(
+        (await call("GET", `/vendor/clinics/${clinic.id}`)).json<VendorClinicDetail>().subscription
+          ?.status,
+      ).toBe(SUBSCRIPTION_STATUS.GRACE);
+    });
+
+    it("keeps the previous modules until a future start, then switches", async () => {
+      const clinic = await context.createClinic({ modules: [CLINIC_MODULE.EXPENSES] });
+      const plan = await createPlan([CLINIC_MODULE.LABS]);
+      const startsOn = addDays(today(), 5);
+
+      await call(
+        "PUT",
+        `/vendor/clinics/${clinic.id}/subscription`,
+        subscription(plan.id, { startsOn }),
+      );
+      expect(await modulesOf(clinic)).toEqual([CLINIC_MODULE.EXPENSES]);
+
+      await context.app.get(SubscriptionsService).advance(noon(addDays(startsOn, -1)));
+      expect(await modulesOf(clinic)).toEqual([CLINIC_MODULE.EXPENSES]);
+
+      await context.app.get(SubscriptionsService).advance(noon(startsOn));
+      expect(await modulesOf(clinic)).toEqual([CLINIC_MODULE.LABS]);
+    });
+
     it("leaves a subscription without an end date alone", async () => {
       const clinic = await context.createClinic({ modules: [] });
       const plan = await createPlan([CLINIC_MODULE.LABS]);
@@ -311,7 +355,7 @@ describe("Vendor console (e2e)", () => {
         `/vendor/clinics/${clinic.id}/subscription`,
         subscription(plan.id, { endsOn: null }),
       );
-      await context.app.get(SubscriptionsService).advance(addDays(today(), 3650));
+      await context.app.get(SubscriptionsService).advance(noon(addDays(today(), 3650)));
 
       expect(
         (await call("GET", `/vendor/clinics/${clinic.id}`)).json<VendorClinicDetail>().subscription
@@ -625,10 +669,22 @@ describe("Vendor console (e2e)", () => {
           firstName: "سامر",
           lastName: "نصار",
           phone: `+97059${String(Date.now()).slice(-7)}`,
-          email: null,
+          email: `admin-${suffix}@example.test`,
         },
       };
     };
+
+    it("refuses an admin without an email, where the sign-in code goes", async () => {
+      const plan = await createPlan([]);
+      const input = newClinic(plan.id);
+
+      const created = await call("POST", "/vendor/clinics", {
+        ...input,
+        admin: { ...input.admin, email: null },
+      });
+
+      expect(created.statusCode).toBe(400);
+    });
 
     it("gives the admin the password set at creation, and none when it is left out", async () => {
       const plan = await createPlan([]);
@@ -877,6 +933,32 @@ describe("Vendor console (e2e)", () => {
       expect(
         (await call("GET", `/vendor/clinics/${clinic.id}`)).json<VendorClinicDetail>().specialties,
       ).toEqual(["dental", "orthopedic"]);
+    });
+
+    it("never brings back a pack procedure the clinic deleted when the specialty returns", async () => {
+      const clinic = await context.createClinic({ modules: [] });
+      await call("POST", `/vendor/clinics/${clinic.id}/specialties`, { code: "orthopedic" });
+
+      const [removed] = await context.db
+        .update(procedureCatalog)
+        .set({ deletedAt: new Date() })
+        .where(and(eq(procedureCatalog.clinicId, clinic.id), eq(procedureCatalog.code, "TKR")))
+        .returning({ id: procedureCatalog.id });
+      expect(removed).toBeDefined();
+
+      await context.app.inject({
+        method: "DELETE",
+        url: `/vendor/clinics/${clinic.id}/specialties/orthopedic`,
+        headers: { cookie },
+      });
+      await call("POST", `/vendor/clinics/${clinic.id}/specialties`, { code: "orthopedic" });
+
+      const rows = await context.db
+        .select({ deletedAt: procedureCatalog.deletedAt })
+        .from(procedureCatalog)
+        .where(and(eq(procedureCatalog.clinicId, clinic.id), eq(procedureCatalog.code, "TKR")));
+      expect(rows).toHaveLength(1);
+      expect(rows[0]?.deletedAt).not.toBeNull();
     });
   });
 

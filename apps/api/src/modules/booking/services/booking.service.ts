@@ -273,7 +273,7 @@ export class BookingService {
         and(
           eq(patients.clinicId, clinic.id),
           isNull(patients.deletedAt),
-          sql`regexp_replace(${patients.phone}, '[^0-9]', '', 'g') = ${account.phone}`,
+          phoneMatches(patients.phone, account.phone),
         ),
       );
     const phone = family[0]?.phone;

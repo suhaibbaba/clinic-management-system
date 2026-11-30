@@ -252,7 +252,7 @@ export const createClinicSchema = z.object({
     firstName: z.string().trim().min(1).max(60),
     lastName: z.string().trim().min(1).max(60),
     phone: phoneSchema,
-    email: z.email().max(200).nullable(),
+    email: z.email().max(200),
     password: passwordSchema.optional(),
   }),
 });

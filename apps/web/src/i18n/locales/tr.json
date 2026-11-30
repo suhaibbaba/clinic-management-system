@@ -140,7 +140,8 @@
     "closeSearch": "Aramayı kapat",
     "priceList": "Fiyat listesi",
     "myEarnings": "Kazançlarım",
-    "finance": "Finans"
+    "finance": "Finans",
+    "messageKeys": "Mesaj Hesabı"
   },
   "roles": {
     "admin": "Yönetici",
@@ -343,7 +344,11 @@
     "deleteBooking": "Doktor listesinden çıkar ve onunla yeni randevu alınamaz.",
     "deleteKeeps": "Geçmiş randevuları, muayeneleri, tedavileri ve ödemeleri olduğu gibi kalır.",
     "deleted": "Doktor silindi",
-    "payStatement": "Ödeme ekstresi"
+    "payStatement": "Ödeme ekstresi",
+    "removeProfile": "Doktor Profilini Kaldır",
+    "removeProfileTitle": "{{name}} için doktor profili kaldırılsın mı?",
+    "removeProfileAccount": "Hesabı kalır ve resepsiyonist olarak giriş yapar; yönetici yönetici kalır.",
+    "profileRemoved": "Doktor profili kaldırıldı"
   },
   "schedule": {
     "off": "Kapalı",
@@ -678,7 +683,8 @@
     },
     "clinic": {
       "currencyLocked": "Klinikte bir tutar kaydedildikten sonra para birimi değiştirilemez.",
-      "suspended": "Kliniğin aboneliği askıya alındı: kayıtları görebilir ama değiştiremezsiniz. Yenilemek için sağlayıcınızla iletişime geçin."
+      "suspended": "Kliniğin aboneliği askıya alındı: kayıtları görebilir ama değiştiremezsiniz. Yenilemek için sağlayıcınızla iletişime geçin.",
+      "countryLocked": "Klinikte bir tutar kaydedildikten sonra ülke değiştirilemez."
     },
     "user": {
       "lastAdmin": "Kliniğin en az bir etkin yöneticisi kalmalı. Önce başka bir kullanıcıyı yönetici yapın."
@@ -690,6 +696,17 @@
     },
     "schedule": {
       "inPast": "Kapanış veya izin geçmişte başlayamaz."
+    },
+    "patient": {
+      "middleNameRequired": "Hastanın adını değiştirirken baba adını girin.",
+      "phoneRegistered": "Bu numara başka bir hastaya kayıtlı."
+    },
+    "translation": {
+      "pluralForms": "Bir çoğul biçimini değiştirirken bu dilin gerektirdiği tüm biçimleri değiştirin."
+    },
+    "lookup": {
+      "codeTaken": "Bu kodla bir seçenek listede zaten var.",
+      "codeDeleted": "Bu kodla bir seçenek daha önce silindi. Yeniden eklemek yerine silinen seçeneklerden geri getirin."
     }
   },
   "patients": {
@@ -764,7 +781,8 @@
         "payment": "Ödeme",
         "charge": "Ücret",
         "supply": "Malzemeler"
-      }
+      },
+      "reversed": "Ters kayıt"
     },
     "title": "Hastalar",
     "visitedThisMonth": "Bu ay gelenler",
@@ -788,7 +806,13 @@
     "doctorFilter": "Doktor",
     "allDoctors": "Tüm doktorlar",
     "overdue": "Gecikmiş",
-    "sharedPhone": "Telefonu başka bir dosyayla ortak"
+    "sharedPhone": "Telefonu başka bir dosyayla ortak",
+    "familyPhone": {
+      "title": "Bu numara {{name}} adına kayıtlı. Aynı aileden mi?",
+      "family": "Yeni hasta aynı numaraya, ortak aile telefonu olarak kaydedilir.",
+      "otherwise": "Aynı kişiyse iptal edin ve mevcut kaydını açın.",
+      "confirm": "Evet, kaydet"
+    }
   },
   "chart": {
     "title": "Diş şeması",
@@ -916,7 +940,8 @@
       "title": "Bu reçete silinsin mi?",
       "consequence": "Hasta dosyasından ve zaman çizelgesinden çıkar; denetim kaydı bir kopyasını saklar."
     },
-    "deleted": "Reçete silindi"
+    "deleted": "Reçete silindi",
+    "notesForPatient": "Notları hastaya web sitesindeki hesabında göster"
   },
   "visits": {
     "create": "Muayene kaydet",
@@ -2172,7 +2197,10 @@
     },
     "drugNote": "Notlar",
     "drugNoteHint": "Reçetede bu ilaç seçildiğinde “Hasta için talimatlar” alanına yazılır",
-    "nameIn": "{{language}} ad"
+    "nameIn": "{{language}} ad",
+    "deletedTitle": "Silinen seçenekler",
+    "restore": "Geri getir",
+    "restored": "“{{name}}” listenin sonuna geri getirildi"
   },
   "priceList": {
     "title": "Fiyat listesi",
@@ -2910,7 +2938,9 @@
     "original": "Orijinal",
     "usedIn_one": "{{count}} yerde kullanılıyor",
     "usedIn_other": "{{count}} yerde kullanılıyor",
-    "mixed": "Bazı yerlerde farklı ifade edilmiş"
+    "mixed": "Bazı yerlerde farklı ifade edilmiş",
+    "placeholdersDiffer": "Çeviri, orijinaldeki çift süslü parantez içindeki yer tutucuları korumalıdır: {{keys}}",
+    "pluralFormsMissing": "Bir çoğul biçimini değiştirirken bu dilin gerektirdiği tüm biçimleri değiştirin: {{keys}}"
   },
   "assistant": {
     "conversations": "Konuşmalar",
@@ -3245,38 +3275,6 @@
       "empty": "Henüz gönderilen mesaj yok",
       "emptyHint": "Asistanın gönderdiği mesajlar burada görünür."
     },
-    "keys": {
-      "unavailable": "Sunucuda şifreleme anahtarı yok, bu yüzden anahtarlar burada kaydedilemez. Klinik sunucunun ayarlarını kullanır.",
-      "saved": "Anahtarlar kaydedildi",
-      "clear": "Kaldır",
-      "current": "Kayıtlı, sonu {{hint}} — değiştirilme: {{date}}",
-      "notSet": "Kayıtlı değil — klinik sunucunun ayarlarını kullanır",
-      "groups": {
-        "openai": {
-          "title": "OpenAI",
-          "hint": "Kliniğin asistan için kendi anahtarı. Kullanım kliniğin hesabına faturalanır.",
-          "confirmClear": {
-            "title": "OpenAI anahtarı kaldırılsın mı?",
-            "consequence": "Asistan sunucunun ayarlarına döner."
-          }
-        },
-        "whatsapp": {
-          "title": "WhatsApp Business",
-          "hint": "Kliniğin mesajlar ve hatırlatmalar için WhatsApp hesabı. Şablonun Meta tarafından onaylanmış olması gerekir.",
-          "confirmClear": {
-            "title": "WhatsApp bilgileri kaldırılsın mı?",
-            "consequence": "Mesajlar sunucunun ayarlarına döner."
-          }
-        }
-      },
-      "kinds": {
-        "openai_api_key": "API anahtarı",
-        "whatsapp_access_token": "Erişim belirteci",
-        "whatsapp_phone_number_id": "Telefon numarası kimliği",
-        "whatsapp_template_name": "Şablon adı",
-        "whatsapp_document_template_name": "Belge şablonu adı"
-      }
-    },
     "actions": {
       "tier": "Asgari onay",
       "tools": {
@@ -3306,6 +3304,40 @@
       "cancelTypedAbove": "Yazılı onay gerektiren iptal sayısı (şundan fazla)",
       "cancelTypedAboveHint": "Bundan fazla randevuyu tek seferde iptal etmek için onay ifadesinin yazılması gerekir."
     }
+  },
+  "secretKeys": {
+    "unavailable": "Sunucuda şifreleme anahtarı yok, bu yüzden anahtarlar burada kaydedilemez. Klinik sunucunun ayarlarını kullanır.",
+    "saved": "Anahtarlar kaydedildi",
+    "clear": "Kaldır",
+    "current": "Kayıtlı, sonu {{hint}} — değiştirilme: {{date}}",
+    "notSet": "Kayıtlı değil — klinik sunucunun ayarlarını kullanır",
+    "groups": {
+      "openai": {
+        "title": "OpenAI",
+        "hint": "Kliniğin asistan için kendi anahtarı. Kullanım kliniğin hesabına faturalanır.",
+        "confirmClear": {
+          "title": "OpenAI anahtarı kaldırılsın mı?",
+          "consequence": "Asistan sunucunun ayarlarına döner."
+        }
+      },
+      "whatsapp": {
+        "title": "WhatsApp Business",
+        "hint": "Kliniğin mesajlar ve hatırlatmalar için WhatsApp hesabı. Şablonun Meta tarafından onaylanmış olması gerekir.",
+        "confirmClear": {
+          "title": "WhatsApp bilgileri kaldırılsın mı?",
+          "consequence": "Mesajlar sunucunun ayarlarına döner."
+        }
+      }
+    },
+    "kinds": {
+      "openai_api_key": "API anahtarı",
+      "whatsapp_access_token": "Erişim belirteci",
+      "whatsapp_phone_number_id": "Telefon numarası kimliği",
+      "whatsapp_template_name": "Şablon adı",
+      "whatsapp_document_template_name": "Belge şablonu adı"
+    },
+    "messagesTitle": "Mesaj Hesabı",
+    "messagesSubtitle": "Mesajlar, hatırlatmalar ve giriş kodları için kliniğin kendi WhatsApp hesabı."
   },
   "duration": {
     "minutes_one": "{{count}} dakika",

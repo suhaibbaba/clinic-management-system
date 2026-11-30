@@ -1,9 +1,11 @@
 import {
+  AUDIT_ACTION,
   APPOINTMENT_TYPE,
   CHART_TYPE,
   ATTACHMENT_TYPE,
   ITEM_CATEGORY,
   ITEM_UNIT,
+  LOOKUP_ERROR,
   LOOKUP_LIST,
   PAYMENT_METHOD,
   SYSTEM_LOOKUPS,
@@ -15,8 +17,8 @@ import {
   type UserRole,
 } from "@clinic/shared";
 import { auth, createTestContext, type TestClinic, type TestContext } from "@test/helpers/test-app";
-import { eq } from "drizzle-orm";
-import { specialties } from "@api/database/schema";
+import { and, eq } from "drizzle-orm";
+import { auditLog, specialties } from "@api/database/schema";
 import { ensureSystemLookups } from "@api/database/system-lookups";
 
 describe("Lookups (e2e)", () => {
@@ -388,6 +390,70 @@ describe("Lookups (e2e)", () => {
       expect((await list(LOOKUP_LIST.TOOTH_STATE)).map((option) => option.code)).not.toContain(
         "veneer",
       );
+    });
+
+    it("keeps a deleted option's code, pointing back at the option to restore", async () => {
+      const again = await context.app.inject({
+        method: "POST",
+        url: "/lookups",
+        headers: auth(tokens[USER_ROLE.ADMIN]),
+        payload: { listKey: LOOKUP_LIST.TOOTH_STATE, name: { ar: "وجه", en: "Veneer" } },
+      });
+
+      expect(again.statusCode).toBe(409);
+      expect(again.json()).toMatchObject({
+        message: LOOKUP_ERROR.CODE_DELETED,
+        optionId: createdId,
+      });
+    });
+
+    it("lists deleted options to the admin and restores one at the end of its list", async () => {
+      const deleted = await context.app.inject({
+        method: "GET",
+        url: `/lookups/deleted?listKey=${LOOKUP_LIST.TOOTH_STATE}`,
+        headers: auth(tokens[USER_ROLE.ADMIN]),
+      });
+
+      expect(deleted.statusCode).toBe(200);
+      expect((deleted.json() as LookupOption[]).map((option) => option.id)).toContain(createdId);
+
+      for (const role of [USER_ROLE.DOCTOR, USER_ROLE.RECEPTIONIST]) {
+        expect(
+          (
+            await context.app.inject({
+              method: "POST",
+              url: `/lookups/${createdId}/restore`,
+              headers: auth(tokens[role]),
+            })
+          ).statusCode,
+        ).toBe(403);
+      }
+
+      const restored = await context.app.inject({
+        method: "POST",
+        url: `/lookups/${createdId}/restore`,
+        headers: auth(tokens[USER_ROLE.ADMIN]),
+      });
+
+      expect(restored.statusCode).toBe(201);
+      const options = await list(LOOKUP_LIST.TOOTH_STATE);
+      expect(options.at(-1)?.code).toBe("veneer");
+
+      const audited = await context.db
+        .select()
+        .from(auditLog)
+        .where(and(eq(auditLog.clinicId, clinic.id), eq(auditLog.entityId, createdId)));
+      expect(audited.some((entry) => entry.action === AUDIT_ACTION.UPDATE)).toBe(true);
+    });
+
+    it("answers 404 for restoring an option that is not deleted", async () => {
+      const response = await context.app.inject({
+        method: "POST",
+        url: `/lookups/${createdId}/restore`,
+        headers: auth(tokens[USER_ROLE.ADMIN]),
+      });
+
+      expect(response.statusCode).toBe(404);
     });
   });
 

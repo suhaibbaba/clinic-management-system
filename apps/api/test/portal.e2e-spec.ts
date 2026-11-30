@@ -1,6 +1,8 @@
 import {
   APPOINTMENT_STATUS,
   BOOKING_CONFIRMATION_MODE,
+  CLINIC_MODULE,
+  CLINIC_MODULES,
   NOTIFICATION_TEMPLATE,
   PAYMENT_METHOD,
   SITE_SECTIONS,
@@ -17,7 +19,14 @@ import {
   type PortalRecord,
 } from "@clinic/shared";
 import { eq } from "drizzle-orm";
-import { appointments, attachments, clinics, portalCodes, siteContent } from "@api/database/schema";
+import {
+  appointments,
+  attachments,
+  clinics,
+  portalCodes,
+  procedureCatalog,
+  siteContent,
+} from "@api/database/schema";
 import type { SendNotification } from "@api/modules/notifications/lib/notifications";
 import { NotificationsService } from "@api/modules/notifications/services/notifications.service";
 import { PORTAL_COOKIE_NAME } from "@api/modules/portal/constants";
@@ -50,6 +59,7 @@ describe("Patient portal (e2e)", () => {
   let strangerId: string;
   let neighbourPatientId: string;
   let doctorId: string;
+  let catalogItemId: string;
   const sent: SendNotification[] = [];
 
   const inject = (
@@ -139,6 +149,7 @@ describe("Patient portal (e2e)", () => {
     const fixtures = await seedClinicFixtures(context, clinic, adminToken);
     doctorId = fixtures.doctorId;
     const { catalogId } = fixtures;
+    catalogItemId = catalogId;
 
     familyPhone = uniquePhone();
     motherId = await createPatient(context, adminToken, {
@@ -347,6 +358,90 @@ describe("Patient portal (e2e)", () => {
     expect(record.treatments[0]).not.toHaveProperty("notes");
   });
 
+  it("shows a prescription's notes only once the doctor marks them for the patient", async () => {
+    const write = (notes: string, notesForPatient?: boolean) =>
+      inject("POST", "/prescriptions", admin, {
+        patientId: motherId,
+        doctorId,
+        items: [{ drug: "Ibuprofen 400 mg", perDose: 1, timesPerDay: 2, days: 3 }],
+        notes,
+        ...(notesForPatient !== undefined && { notesForPatient }),
+      });
+
+    expect((await write("Watch the kidneys")).statusCode).toBe(201);
+    expect((await write("Take after food", true)).statusCode).toBe(201);
+
+    const cookie = await signIn(familyPhone);
+    const response = await inject("GET", `/public/portal/patients/${motherId}`, { cookie });
+    const record = response.json() as PortalRecord;
+
+    expect(record.prescriptions.map((entry) => entry.notes).sort()).toEqual([
+      "Take after food",
+      null,
+    ]);
+    expect(response.body).not.toContain("Watch the kidneys");
+  });
+
+  it("names a treatment in the language the visitor reads the site in", async () => {
+    await context.db
+      .update(procedureCatalog)
+      .set({ name: { ar: "حشوة تجميلية", en: "Composite filling" } })
+      .where(eq(procedureCatalog.id, catalogItemId));
+    const cookie = await signIn(familyPhone);
+    const name = async (language: string) =>
+      (
+        (
+          await inject("GET", `/public/portal/patients/${motherId}?language=${language}`, {
+            cookie,
+          })
+        ).json() as PortalRecord
+      ).treatments[0]?.name;
+
+    expect(await name("en")).toBe("Composite filling");
+    expect(await name("ar")).toBe("حشوة تجميلية");
+
+    await context.db
+      .update(procedureCatalog)
+      .set({ name: { en: "Composite filling" } })
+      .where(eq(procedureCatalog.id, catalogItemId));
+  });
+
+  it("holds back appointments while the clinic has no appointments module", async () => {
+    await context.db.insert(appointments).values({
+      clinicId: clinic.id,
+      patientId: motherId,
+      doctorId,
+      startsAt: new Date(Date.now() - 7 * 86_400_000),
+    });
+    const cookie = await signIn(familyPhone);
+    const appointmentsOf = async () =>
+      (
+        (
+          await inject("GET", `/public/portal/patients/${motherId}`, { cookie })
+        ).json() as PortalRecord
+      ).appointments;
+
+    expect((await appointmentsOf()).length).toBeGreaterThan(0);
+
+    await context.db
+      .update(clinics)
+      .set({
+        modules: CLINIC_MODULES.filter(
+          (module) => module !== CLINIC_MODULE.APPOINTMENTS && module !== CLINIC_MODULE.BOOKING,
+        ),
+      })
+      .where(eq(clinics.id, clinic.id));
+
+    try {
+      expect(await appointmentsOf()).toEqual([]);
+    } finally {
+      await context.db
+        .update(clinics)
+        .set({ modules: [...CLINIC_MODULES] })
+        .where(eq(clinics.id, clinic.id));
+    }
+  });
+
   it("finds a patient saved under +970 when the phone is given under +972", async () => {
     const national = `56${String(Math.floor(Math.random() * 10_000_000)).padStart(7, "0")}`;
     const patientId = await createPatient(
@@ -534,6 +629,20 @@ describe("Patient portal (e2e)", () => {
       const sara = account.patients.find((patient) => patient.firstName === "Sara");
       expect(sara).toBeDefined();
       expect(account.patients).toHaveLength(3);
+    });
+
+    it("books for a patient saved under +970 when signed in under +972", async () => {
+      const national = `59${String(Math.floor(Math.random() * 10_000_000)).padStart(7, "0")}`;
+      const patientId = await createPatient(
+        context,
+        await context.login(clinic.phones[USER_ROLE.ADMIN]),
+        { firstName: "ريم", lastName: "عودة", phone: `+970${national}` },
+      );
+      const cookie = await signIn(`+972${national}`);
+
+      expect((await book(cookie, { doctorId, startsAt: nextSlot(), patientId })).statusCode).toBe(
+        201,
+      );
     });
 
     it("never books for a patient off the account", async () => {

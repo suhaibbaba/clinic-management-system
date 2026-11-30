@@ -87,6 +87,20 @@ export function AppointmentsPage(): JSX.Element {
   const [params, setParams] = useSearchParams();
 
   const range: Range = CALENDAR_RANGES.find((id) => id === params.get("view")) ?? "week";
+  const unknownRange = params.has("view") && range !== params.get("view");
+
+  useEffect(() => {
+    if (unknownRange) {
+      setParams(
+        (current) => {
+          const next = new URLSearchParams(current);
+          next.delete("view");
+          return next;
+        },
+        { replace: true },
+      );
+    }
+  }, [unknownRange, setParams]);
   const date = params.get("date") ?? todayIso();
   const doctorFilter = params.get("doctor") ?? "";
 

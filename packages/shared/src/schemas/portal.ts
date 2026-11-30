@@ -5,6 +5,7 @@ import {
   LEDGER_ENTRY_KINDS,
   PERFORMED_PROCEDURE_STATUSES,
 } from "@shared/enums";
+import { languageCodeSchema } from "@shared/locale/languages";
 import { managedBookingSchema } from "@shared/schemas/booking";
 import { phoneSchema, uuidSchema } from "@shared/schemas/common";
 import { moneySchema, signedMoneySchema } from "@shared/schemas/money";
@@ -135,6 +136,9 @@ export type PortalRecord = z.infer<typeof portalRecordSchema>;
 
 export const portalPatientParamSchema = z.object({ patientId: uuidSchema });
 export type PortalPatientParam = z.infer<typeof portalPatientParamSchema>;
+
+export const portalRecordQuerySchema = z.object({ language: languageCodeSchema.optional() });
+export type PortalRecordQuery = z.infer<typeof portalRecordQuerySchema>;
 
 export const portalAttachmentParamSchema = z.object({
   patientId: uuidSchema,

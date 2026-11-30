@@ -7,6 +7,7 @@ import {
   VENDOR_MISSING_MODULES,
   countryPreset,
   joinPersonName,
+  localDate,
   SUBSCRIPTION_EVENT,
   SUBSCRIPTION_STATUS,
   USER_ROLE,
@@ -37,8 +38,9 @@ export class ClinicLifecycleService {
   async create(
     input: CreateClinicInput,
     actorId: string,
-    today: string = new Date().toISOString().slice(0, 10),
+    at: Date = new Date(),
   ): Promise<CreatedClinic> {
+    const today = localDate(at, countryPreset(input.country).timeZone);
     const adminPasswordHash = input.admin.password
       ? await this.passwords.hash(input.admin.password)
       : null;

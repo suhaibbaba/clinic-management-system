@@ -6,7 +6,8 @@ import {
   Injectable,
   type OnModuleInit,
 } from "@nestjs/common";
-import { and, count, desc, eq, ilike, isNull, or, type SQL } from "drizzle-orm";
+import { and, count, desc, eq, ilike, isNull, ne, or, type SQL } from "drizzle-orm";
+import { forgetSessionState } from "@api/common/database/session-state";
 import {
   DOCTOR_PROFILE_ROLES,
   DOCTOR_USER_REF_MESSAGE,
@@ -296,6 +297,30 @@ export class DoctorsService implements OnModuleInit {
     const doctor = await this.scope.findOneOrFail<DoctorRow>(doctors, actor.clinicId, id);
 
     await this.users.softDelete(actor, doctor.userId);
+  }
+
+  async removeProfile(actor: AuthenticatedUser, id: string): Promise<void> {
+    const doctor = await this.scope.findOneOrFail<DoctorRow>(doctors, actor.clinicId, id);
+
+    await this.db.transaction(async (tx) => {
+      const stamp = { updatedAt: new Date(), updatedBy: actor.id };
+
+      await tx
+        .update(doctors)
+        .set({ ...stamp, deletedAt: new Date() })
+        .where(this.scope.where(doctors, actor.clinicId, eq(doctors.id, id)));
+      await tx
+        .update(users)
+        .set({ ...stamp, role: USER_ROLE.RECEPTIONIST })
+        .where(
+          and(
+            this.scope.where(users, actor.clinicId, eq(users.id, doctor.userId)),
+            ne(users.role, USER_ROLE.ADMIN),
+          ),
+        );
+    });
+
+    forgetSessionState(doctor.userId);
   }
 
   private baseQuery() {

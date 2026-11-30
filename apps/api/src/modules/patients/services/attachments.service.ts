@@ -173,6 +173,11 @@ export class AttachmentsService implements OnModuleInit {
       );
     }
 
+    if (!(await this.storage.hasSignatureOf(input.key, mime))) {
+      await this.storage.deleteObject(input.key);
+      throw new BadRequestException("The file's contents do not match its type");
+    }
+
     const [row] = await this.db
       .insert(attachments)
       .values({

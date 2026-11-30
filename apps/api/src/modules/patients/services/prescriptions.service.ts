@@ -97,6 +97,7 @@ export class PrescriptionsService implements OnModuleInit {
         doctorId: input.doctorId,
         items: [...input.items],
         notes: input.notes ?? null,
+        notesForPatient: input.notesForPatient ?? false,
         createdBy: actor.id,
         updatedBy: actor.id,
       })
@@ -131,6 +132,7 @@ export class PrescriptionsService implements OnModuleInit {
         ...(input.doctorId !== undefined && { doctorId: input.doctorId }),
         ...(input.items !== undefined && { items: [...input.items] }),
         ...(input.notes !== undefined && { notes: input.notes ?? null }),
+        ...(input.notesForPatient !== undefined && { notesForPatient: input.notesForPatient }),
         updatedAt: new Date(),
         updatedBy: actor.id,
       })

@@ -2,6 +2,7 @@ import {
   LOOKUP_LIST,
   TIMELINE_ENTRY_TYPE,
   TIMELINE_ENTRY_TYPES,
+  type AppointmentStatus,
   type LabOrderStatus,
   type TimelineEntry,
 } from "@clinic/shared";
@@ -25,17 +26,22 @@ import { LAB_ORDER_STATUS_STYLES } from "@web/shared/lib/lab-order-status";
 import { usePatientTimeline } from "@web/modules/patients/queries";
 import { formatDate } from "@web/shared/lib/format";
 import { isRefetching } from "@clinic/ui/lib/use-delayed-loading";
-import { TIMELINE_TYPE_FILTERS } from "@web/modules/patients/constants";
+import { type TIMELINE_TYPE_FILTERS } from "@web/modules/patients/constants";
 import { timelineEntryIcon } from "@web/modules/patients/lib/chart/charts";
 import { useSession } from "@web/shared/providers/session";
+import { canSeeTimelineType } from "@web/shared/permissions/patients";
+import { APPOINTMENT_STATUS_STYLES } from "@web/shared/lib/appointment-status";
+import { Money } from "@web/shared/components/money";
+import { useCurrency } from "@web/shared/queries/clinic";
 type TypeFilter = (typeof TIMELINE_TYPE_FILTERS)[number];
 
 export function TimelineTab({ patientId }: { readonly patientId: string }): JSX.Element {
   const { t } = useTranslation();
-  const { user } = useSession();
+  const { user, can } = useSession();
   const chartTypes = user?.clinic.chartTypes ?? [];
   const { page, perPage, setPage, setPerPage } = usePageParams();
-  const [kind] = useTabParam<TypeFilter>("type", TIMELINE_TYPE_FILTERS, "all");
+  const visibleTypes = TIMELINE_ENTRY_TYPES.filter((type) => canSeeTimelineType(can, type));
+  const [kind] = useTabParam<TypeFilter>("type", ["all", ...visibleTypes], "all");
   const [, setParams] = useSearchParams();
 
   const chooseKind = (next: TypeFilter): void =>
@@ -81,7 +87,7 @@ export function TimelineTab({ patientId }: { readonly patientId: string }): JSX.
               <Icon name={timelineEntryIcon(entry.type, chartTypes)} className="size-4" />
             </span>
             <span data-testid="timeline-row-title" className="truncate font-medium text-ink">
-              {entry.title}
+              <EntryTitle entry={entry} />
             </span>
           </span>
         ),
@@ -131,7 +137,7 @@ export function TimelineTab({ patientId }: { readonly patientId: string }): JSX.
             value={kind === "all" ? "" : kind}
             placeholder={t("patients.timeline.allTypes")}
             onChange={(event) => chooseKind((event.target.value || "all") as TypeFilter)}
-            options={TIMELINE_ENTRY_TYPES.map((type) => ({
+            options={visibleTypes.map((type) => ({
               value: type,
               label: t(`patients.timeline.types.${type}`),
             }))}
@@ -173,8 +179,45 @@ export function TimelineTab({ patientId }: { readonly patientId: string }): JSX.
   );
 }
 
+function EntryTitle({ entry }: { readonly entry: TimelineEntry }): JSX.Element {
+  const appointmentType = useLookupLabels(LOOKUP_LIST.APPOINTMENT_TYPE);
+  const paymentMethod = useLookupLabels(LOOKUP_LIST.PAYMENT_METHOD);
+
+  if (entry.type === TIMELINE_ENTRY_TYPE.APPOINTMENT) {
+    return <>{appointmentType(entry.title)}</>;
+  }
+
+  if (entry.type === TIMELINE_ENTRY_TYPE.PAYMENT) {
+    return <>{paymentMethod(entry.title)}</>;
+  }
+
+  return <>{entry.title}</>;
+}
+
 function LabOrderChips({ entry }: { readonly entry: TimelineEntry }): JSX.Element | null {
   const { t } = useTranslation();
+
+  if (entry.type === TIMELINE_ENTRY_TYPE.APPOINTMENT) {
+    const status = entry.detail["status"] as AppointmentStatus | undefined;
+    const style = status ? APPOINTMENT_STATUS_STYLES[status] : undefined;
+
+    return style && status ? (
+      <Badge tone={style.tone} data-testid="timeline-row-appointment-status">
+        {t(`appointments.statuses.${status}`)}
+      </Badge>
+    ) : null;
+  }
+
+  if (
+    (entry.type === TIMELINE_ENTRY_TYPE.PAYMENT || entry.type === TIMELINE_ENTRY_TYPE.CHARGE) &&
+    entry.detail["reversed"] === true
+  ) {
+    return (
+      <Badge tone="neutral" data-testid="timeline-row-reversed">
+        {t("patients.timeline.reversed")}
+      </Badge>
+    );
+  }
 
   if (entry.type !== TIMELINE_ENTRY_TYPE.LAB_ORDER) {
     return null;
@@ -192,6 +235,17 @@ function LabOrderChips({ entry }: { readonly entry: TimelineEntry }): JSX.Elemen
 
 function Detail({ entry }: { readonly entry: TimelineEntry }): JSX.Element | null {
   const unitLabel = useLookupLabels(LOOKUP_LIST.ITEM_UNIT);
+  const currency = useCurrency();
+
+  if (entry.type === TIMELINE_ENTRY_TYPE.PAYMENT || entry.type === TIMELINE_ENTRY_TYPE.CHARGE) {
+    const amount = entry.detail["amount"] as string | undefined;
+
+    return amount ? (
+      <p data-testid="timeline-row-detail" className="text-label text-ink-muted">
+        <Money amount={amount} currency={currency} />
+      </p>
+    ) : null;
+  }
 
   if (entry.type === TIMELINE_ENTRY_TYPE.LAB_ORDER) {
     const teeth = (entry.detail["teeth"] as number[] | undefined) ?? [];

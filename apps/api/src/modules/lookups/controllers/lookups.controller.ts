@@ -19,6 +19,7 @@ import { LOOKUP_OPTIONS_ENTITY } from "@api/common/constants/audit-entities";
 import { LookupsService } from "@api/modules/lookups/services/lookups.service";
 import {
   ListLookupsQueryDto,
+  ListDeletedLookupsQueryDto,
   CreateLookupDto,
   ReorderLookupsDto,
   SetLookupsActiveDto,
@@ -37,6 +38,25 @@ export class LookupsController {
     @Query() query: ListLookupsQueryDto,
   ): Promise<LookupBundle> {
     return this.lookups.bundle(actor, query);
+  }
+
+  @Get("deleted")
+  @Roles(USER_ROLE.ADMIN)
+  deleted(
+    @CurrentUser() actor: AuthenticatedUser,
+    @Query() query: ListDeletedLookupsQueryDto,
+  ): Promise<LookupOption[]> {
+    return this.lookups.deleted(actor, query.listKey);
+  }
+
+  @Post(":id/restore")
+  @Roles(USER_ROLE.ADMIN)
+  @Audit(LOOKUP_OPTIONS_ENTITY, AUDIT_ACTION.UPDATE)
+  restore(
+    @CurrentUser() actor: AuthenticatedUser,
+    @Param() params: IdParamDto,
+  ): Promise<LookupOption> {
+    return this.lookups.restore(actor, params.id);
   }
 
   @Post()

@@ -715,6 +715,27 @@
       "when": 1795996573530,
       "tag": "0101_localized_message_templates",
       "breakpoints": true
+    },
+    {
+      "idx": 102,
+      "version": "7",
+      "when": 1795998446684,
+      "tag": "0102_user_language_and_prescription_notes",
+      "breakpoints": true
+    },
+    {
+      "idx": 103,
+      "version": "7",
+      "when": 1795998795548,
+      "tag": "0103_ai_read_clinic_time_zone",
+      "breakpoints": true
+    },
+    {
+      "idx": 104,
+      "version": "7",
+      "when": 1795998796613,
+      "tag": "0104_orthopedic_arabic_names",
+      "breakpoints": true
     }
   ]
 }

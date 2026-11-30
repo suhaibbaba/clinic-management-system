@@ -130,6 +130,34 @@ describe("Auth (e2e)", () => {
       expect((await login(phone)).statusCode).toBe(200);
     });
 
+    it("remembers the language a staff member chose, across devices", async () => {
+      const other = await context.createClinic();
+      const technician = await context.login(other.phones[USER_ROLE.TECHNICIAN]);
+      const me = async () =>
+        (
+          await context.app.inject({ method: "GET", url: "/me", headers: auth(technician) })
+        ).json() as { language: string | null };
+
+      expect((await me()).language).toBeNull();
+
+      const chosen = await context.app.inject({
+        method: "PATCH",
+        url: `/users/${other.userIds[USER_ROLE.TECHNICIAN]}`,
+        headers: auth(technician),
+        payload: { language: "en" },
+      });
+      expect(chosen.statusCode).toBe(200);
+      expect((await me()).language).toBe("en");
+
+      const unknown = await context.app.inject({
+        method: "PATCH",
+        url: `/users/${other.userIds[USER_ROLE.TECHNICIAN]}`,
+        headers: auth(technician),
+        payload: { language: "xx" },
+      });
+      expect(unknown.statusCode).toBe(400);
+    });
+
     it("ends a deactivated user's session at once, not when the access token expires", async () => {
       const other = await context.createClinic();
       const admin = await context.login(other.phones[USER_ROLE.ADMIN]);

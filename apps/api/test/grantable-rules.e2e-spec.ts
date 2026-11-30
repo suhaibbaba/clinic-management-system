@@ -49,6 +49,7 @@ describe("Data rules a clinic can grant (e2e)", () => {
       lastName: "حداد",
       phone: `+9725${String(Date.now()).slice(-8)}`,
       address: "رام الله",
+      notes: "حساسية من البنسلين",
     });
   });
 
@@ -65,12 +66,12 @@ describe("Data rules a clinic can grant (e2e)", () => {
 
   it("shows a receptionist medical details once the clinic allows it", async () => {
     expect((await get(USER_ROLE.RECEPTIONIST, `/patients/${patientId}`)).json()).not.toHaveProperty(
-      "address",
+      "notes",
     );
 
     await withGrant(USER_ROLE.RECEPTIONIST, RULE.PATIENTS_CLINICAL, true, async () => {
       expect((await get(USER_ROLE.RECEPTIONIST, `/patients/${patientId}`)).json()).toMatchObject({
-        address: "رام الله",
+        notes: "حساسية من البنسلين",
       });
     });
   });

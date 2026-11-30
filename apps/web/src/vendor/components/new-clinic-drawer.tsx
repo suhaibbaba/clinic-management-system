@@ -314,7 +314,6 @@ export function NewClinicDrawer({
             <FormField
               label="vendor.newClinic.email"
               htmlFor="new-clinic-email"
-              optional
               error={errors.admin?.email}
               errorKey="vendor.newClinic.problems.email"
             >

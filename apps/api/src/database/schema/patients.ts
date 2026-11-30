@@ -273,6 +273,7 @@ export const prescriptions = pgTable(
       .references(() => doctors.id),
     items: jsonb("items").$type<PrescriptionItem[]>().notNull().default([]),
     notes: text("notes"),
+    notesForPatient: boolean("notes_for_patient").notNull().default(false),
     ...auditColumns,
     ...softDeleteColumn,
   },

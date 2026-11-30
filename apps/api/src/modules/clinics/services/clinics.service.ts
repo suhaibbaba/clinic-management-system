@@ -364,12 +364,13 @@ export class ClinicsService implements OnModuleInit {
       throw new BadRequestException("settings.timezone is invalid");
     }
 
-    if (
-      input.currency !== undefined &&
-      input.currency !== existing.currency &&
-      (await this.hasRecordedMoney(actor.clinicId))
-    ) {
-      throw new ConflictException(CLINIC_ERROR.CURRENCY_LOCKED);
+    const currencyChanges = input.currency !== undefined && input.currency !== existing.currency;
+    const countryChanges = input.country !== undefined && input.country !== existing.country;
+
+    if ((currencyChanges || countryChanges) && (await this.hasRecordedMoney(actor.clinicId))) {
+      throw new ConflictException(
+        currencyChanges ? CLINIC_ERROR.CURRENCY_LOCKED : CLINIC_ERROR.COUNTRY_LOCKED,
+      );
     }
 
     const [row] = await this.db
@@ -437,6 +438,11 @@ export class ClinicsService implements OnModuleInit {
       throw new BadRequestException(
         isImage ? "Uploaded file size is outside the allowed range" : "Unsupported file type",
       );
+    }
+
+    if (!(await this.storage.hasSignatureOf(key, stored.mime as string))) {
+      await this.storage.deleteObject(key);
+      throw new BadRequestException("The file's contents do not match its type");
     }
   }
 

@@ -59,6 +59,20 @@ export function useDeleteDoctor() {
   });
 }
 
+export function useRemoveDoctorProfile() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (id: string) => doctorsApi.removeProfile(id),
+    onSuccess: async () => {
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: [DOCTORS_KEY] }),
+        queryClient.invalidateQueries({ queryKey: [USERS_KEY] }),
+      ]);
+    },
+  });
+}
+
 export function useUpdateDoctorSchedule() {
   const queryClient = useQueryClient();
 

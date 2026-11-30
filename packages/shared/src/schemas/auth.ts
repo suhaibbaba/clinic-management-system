@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { languageCodeSchema } from "@shared/locale/languages";
 import { clinicLocaleSchema } from "@shared/locale/profile";
 import { CHART_TYPES, USER_ROLES } from "@shared/enums";
 import { personNameSchema } from "@shared/schemas/person-name";
@@ -126,6 +127,7 @@ export const authenticatedUserSchema = z.object({
   role: z.enum(USER_ROLES),
   isActive: z.boolean(),
   photoUrl: z.url().nullable(),
+  language: languageCodeSchema.nullable(),
   capabilities: z.array(z.string()),
 });
 export type AuthenticatedUserProfile = z.infer<typeof authenticatedUserSchema>;

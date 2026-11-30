@@ -127,6 +127,7 @@ export const users = pgTable(
     isActive: boolean("is_active").notNull().default(true),
     joinedOn: date("joined_on"),
     photoKey: text("photo_key"),
+    language: text("language"),
     lastLoginAt: timestamp("last_login_at", { withTimezone: true }),
     ...auditColumns,
     ...softDeleteColumn,

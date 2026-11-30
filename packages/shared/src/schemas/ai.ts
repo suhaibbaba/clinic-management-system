@@ -412,7 +412,7 @@ export type ClinicSecretStatus = z.infer<typeof clinicSecretStatusSchema>;
 
 export const clinicSecretsSchema = z.object({
   encryptionAvailable: z.boolean(),
-  secrets: z.record(z.enum(CLINIC_SECRET_KINDS), clinicSecretStatusSchema),
+  secrets: z.partialRecord(z.enum(CLINIC_SECRET_KINDS), clinicSecretStatusSchema),
 });
 export type ClinicSecrets = z.infer<typeof clinicSecretsSchema>;
 

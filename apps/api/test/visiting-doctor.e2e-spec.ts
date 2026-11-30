@@ -206,6 +206,56 @@ describe("Visiting doctor (e2e)", () => {
       expect((done.json() as PerformedProcedure).doctorId).toBe(visitorDoctorId);
     });
 
+    it("may not delete a treatment, even one they did", async () => {
+      const removed = await context.app.inject({
+        method: "DELETE",
+        url: `/performed-procedures/${treatmentId}`,
+        headers: as(USER_ROLE.VISITING_DOCTOR),
+      });
+
+      expect(removed.statusCode).toBe(403);
+    });
+
+    it("edits and removes only assigned patients once the clinic grants it", async () => {
+      const grant = (capability: string, allowed: boolean) =>
+        context.app.inject({
+          method: "PATCH",
+          url: "/permissions",
+          headers: as(USER_ROLE.ADMIN),
+          payload: { role: USER_ROLE.VISITING_DOCTOR, capability, allowed },
+        });
+
+      for (const capability of ["patients.update", "patients.remove"]) {
+        expect((await grant(capability, true)).statusCode).toBe(204);
+      }
+
+      try {
+        const edit = (id: string) =>
+          context.app.inject({
+            method: "PATCH",
+            url: `/patients/${id}`,
+            headers: as(USER_ROLE.VISITING_DOCTOR),
+            payload: { address: "Elsewhere" },
+          });
+
+        expect((await edit(other)).statusCode).toBe(404);
+        expect(
+          (
+            await context.app.inject({
+              method: "DELETE",
+              url: `/patients/${other}`,
+              headers: as(USER_ROLE.VISITING_DOCTOR),
+            })
+          ).statusCode,
+        ).toBe(404);
+        expect((await edit(assigned)).statusCode).toBe(200);
+      } finally {
+        for (const capability of ["patients.update", "patients.remove"]) {
+          await grant(capability, false);
+        }
+      }
+    });
+
     it("may not register or edit a patient", async () => {
       const create = await context.app.inject({
         method: "POST",

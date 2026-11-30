@@ -101,7 +101,8 @@ How a module is wired:
 ## Specialties
 
 A specialty is paid too: the vendor grants it (`BOOTSTRAP_SPECIALTIES`, or `clinic-specialty.js
-enable`), which adds its list rows and starter pack; an admin may only rename one. Today: `dental`
+enable`), which adds its list rows and starter pack (granting it again never brings back a pack item
+the admin deleted); an admin may only rename one. Today: `dental`
 (FDI tooth chart, 11–48 and 51–85) and `orthopedic` (body-region chart). `chart_marks` links a
 treatment to a location generically per specialty; `CHART_TYPE` names the chart. A new specialty is
 a code, a chart type if it needs one, and its starter pack — never a branch in core.
@@ -112,9 +113,11 @@ a code, a chart type if it needs one, and its starter pack — never a branch in
   add-on modules, `starts_on`/`ends_on`, grace days, status `trial`/`active`/`grace`/`suspended`/
   `cancelled` as a code enum) and the append-only `subscription_events` (a trigger forbids rewriting
   it). Saving a subscription or a plan writes `clinics.modules` = plan ∪ add-ons, in one transaction
-  with its event, and refuses a set that breaks `MODULE_REQUIRES`.
+  with its event, and refuses a set that breaks `MODULE_REQUIRES`. A future `starts_on` keeps the
+  clinic's current modules until that day, when the scheduler applies the new set.
 - **Expiry** — `SubscriptionExpiryScheduler` moves an ended subscription to `grace`, then to
-  `suspended` once its grace days pass. `suspended` and `cancelled` are read-only: `RolesGuard` refuses
+  `suspended` once its grace days pass, each judged by the clinic's own date (its locale's time zone),
+  as is the console's "ending soon". `suspended` and `cancelled` are read-only: `RolesGuard` refuses
   every non-GET request from the clinic's staff with `clinic_suspended`. Nothing is deleted.
 - **Basic** (`DEFAULT_PLAN_CODE`, migration 0090) is the built-in core-only plan and the default in
   the console. The clinic's **Modules** tab sets modules by hand: on a plan, what is ticked beyond the
@@ -123,7 +126,7 @@ a code, a chart type if it needs one, and its starter pack — never a branch in
 - **A clinic without a subscription** keeps its modules exactly as set; the vendor takes it over by
   saving one.
 - **Creating and removing a clinic** is the console's too. Creating writes the clinic, its specialty
-  grants, its admin (signs in by phone code, no password) and a trial or active subscription in one
+  grants, its admin (an email is required: the sign-in code goes there, no password) and a trial or active subscription in one
   transaction. Removing sets `clinics.deleted_at` and nothing else: sessions and sign-in require a live
   clinic, its refresh tokens are revoked, its slug and domain are freed, and restoring brings it back.
 - **A clinic's own addresses and keys** — the vendor sets them per clinic: its website domain
@@ -133,7 +136,9 @@ a code, a chart type if it needs one, and its starter pack — never a branch in
   sign-in uses the clinic's client and admits only its staff, the sign-in page, app manifest and
   icons carry its branding, passkeys belong to that host and the
   clinic's emails and booking links use its domains. A clinic without its own keys falls back to
-  the server's `.env`. A staff email or phone is unique within its clinic, not across clinics: every
+  the server's `.env`; Google sign-in then uses the server's client with its callback on the clinic's
+  dashboard domain and still admits only that clinic's staff, so each such domain's callback must be
+  an authorized redirect URI of the server's Google client. A staff email or phone is unique within its clinic, not across clinics: every
   sign-in looks only in the clinic whose dashboard domain it arrived on, its lockout is per clinic,
   and staff sign-in is refused on an address marked `vendor` or `site`. The shared address
   (`PUBLIC_BASE_URL`) is the vendor console only: the host
@@ -183,7 +188,8 @@ packages/ui       components, tokens, the theme contract
 5. **Every user-facing choice list is data**, in `lookup_options`, scoped per clinic and grouped by
    `list_key`. Adding an option is not a code change. `is_system` is a label, not a lock: every row
    can be renamed, recoloured, reordered, switched off or deleted. Switching off keeps the name
-   resolving; deleting takes it and the stored code falls back to itself. Codes are never edited.
+   resolving; deleting takes it and the stored code falls back to itself, until the admin restores
+   it. Codes are never edited, and a deleted option's code is never reused.
    **The exception is a status that drives a state machine** — appointment status, lab order status,
    stock movement direction — which stays an enum.
 6. **`AvailabilityService` is the only place that decides whether a minute is bookable.** It
@@ -206,17 +212,19 @@ packages/ui       components, tokens, the theme contract
    money inputs refuse a decimal separator; displays format with zero decimals, rounded half up,
    grouped the way the clinic's country writes numbers. Storage stays `numeric(10,2)` and read
    schemas stay `moneySchema`. The currency is its symbol from `CURRENCY_DEFINITIONS`, never a code or a name,
-   and it cannot change once the clinic has recorded money.
+   and neither it nor the clinic's country can change once the clinic has recorded money; the time
+   zone stays editable.
 10. **Translations are editable per clinic.** `translation_overrides` stores only what an admin
     changed; the locale files remain the default, so improved wording still reaches untouched keys
-    and a reset is a row delete.
+    and a reset is a row delete. An override keeps the original's `{{placeholders}}`, and changing
+    one plural form means writing every form its language needs.
 11. **A clinic's locale is one profile.** `clinicLocale(clinic)` (country, currency, time zone,
     languages, primary language, clock, week start, number locale) starts from the country's
     `COUNTRY_PRESETS` row and the clinic's `settings.locale` overrides it. Every date, time, number
     and language decision reads it; nothing compares a language code. A new language is a row in
     `LANGUAGE_DEFINITIONS` plus its locale files; a new country is a preset row.
 12. **Files.** Upload through presigned R2 URLs; store the key and metadata, serve short-lived signed
-    URLs. A receptionist never receives an attachment URL. **Staff have a photo, patients do not.**
+    URLs. Confirming an upload checks its first bytes against its type and drops a file that lies. A receptionist never receives an attachment URL. **Staff have a photo, patients do not.**
 
 ## Backend
 

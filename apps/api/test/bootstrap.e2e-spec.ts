@@ -213,8 +213,9 @@ describe("Clinic bootstrap (e2e)", () => {
         ]),
       );
       expect(procedures.every((row) => row.price === "0.00" && !row.isActive)).toBe(true);
-      expect(procedures.every((row) => !!row.name.en && !!row.name.tr)).toBe(true);
+      expect(procedures.every((row) => !!row.name.ar && !!row.name.en && !!row.name.tr)).toBe(true);
       expect(procedures.find((row) => row.code === "TKR")?.name).toEqual({
+        ar: "تبديل مفصل الركبة الكامل",
         en: "Total knee replacement",
         tr: "Total diz protezi",
       });

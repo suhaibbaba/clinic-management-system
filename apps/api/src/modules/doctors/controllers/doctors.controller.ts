@@ -101,6 +101,17 @@ export class DoctorsController {
     return this.doctorsService.updateSchedule(actor, params.id, body);
   }
 
+  @Delete(":id/profile")
+  @Roles(USER_ROLE.ADMIN)
+  @HttpCode(HttpStatus.NO_CONTENT)
+  @Audit(DOCTORS_ENTITY, AUDIT_ACTION.DELETE)
+  async removeProfile(
+    @CurrentUser() actor: AuthenticatedUser,
+    @Param() params: IdParamDto,
+  ): Promise<void> {
+    await this.doctorsService.removeProfile(actor, params.id);
+  }
+
   @Delete(":id")
   @Roles(USER_ROLE.ADMIN)
   @HttpCode(HttpStatus.NO_CONTENT)

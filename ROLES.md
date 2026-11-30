@@ -70,18 +70,19 @@ A new clinic gets `appointments`, `booking`, `labs`, `inventory`, `expenses` and
 
 Legend: **C** create · **R** read · **U** update · **D** soft-delete · — none
 
-Shipped defaults, each changeable per clinic on the Permissions page. Doctor and technician share the clinic's working rights; a technician does not write prescriptions or visits, or change a doctor's hours. Admin alone keeps users, payroll and settlements, clinic settings and closures, lists and the treatment catalog, permissions, translations, the audit log, the assistant's settings and keys, every soft-delete and every money reversal.
+Shipped defaults, each changeable per clinic on the Permissions page. Doctor and technician share the clinic's working rights; a technician does not write prescriptions or visits, or change a doctor's hours. Admin alone keeps users, payroll and settlements, clinic settings and closures, lists and the treatment catalog, permissions, translations, the audit log, the assistant's settings and keys, the message channel's keys (`/notifications/secrets`, core: the WhatsApp keys live here, not on the assistant's `/ai/secrets`), every soft-delete and every money reversal.
 
 ### Core
 | Resource | admin | doctor | technician | receptionist |
 |---|---|---|---|---|
-| Clinic settings, templates | CRUD | R² | R² | R² |
+| Clinic settings, templates (country and currency locked once money is recorded, 409 `clinic_country_locked` / `clinic_currency_locked`; the time zone stays editable) | CRUD | R² | R² | R² |
 | Users & roles | CRUD | own RU¹ | own RU¹ | own RU¹ |
-| Doctors & schedules | CRUD | R (own U: schedule) | R | R |
+| Doctors & schedules (`DELETE /doctors/:id/profile` removes only the doctor profile: the account stays, as receptionist, or admin for an admin) | CRUD | R (own U: schedule) | R | R |
 | Doctor time off | CRUD | R (own CRUD) | R | R |
 | Clinic closures | CRUD | R | R | R |
 | Specialties & procedure catalog | CRUD | R | R | R (names/prices only) |
 | Clinic notes (noticeboard) | CRUD | CRU (own) | CRU (own) | CRU (own) |
+| Choice lists (`/lookups`; a deleted option is listed by `GET /lookups/deleted` and restored by `POST /lookups/:id/restore`, audited; its code is never reused, 409 `lookup_code_deleted`) | CRUD | R | R | R |
 | Audit log | R | — | — | — |
 
 ² Without `clinics.update`, `GET /clinic` carries only the settings every screen needs — `appointments`, `locale`, `timezone` and `documents`; the rest of `settings` (booking, notifications, inventory, the assistant's) is absent. `GET /doctors` carries each doctor's phone and email only with `users.findOne`, and its search matches a phone only then.
@@ -89,13 +90,17 @@ Shipped defaults, each changeable per clinic on the Permissions page. Doctor and
 ### Patients
 | Resource | admin | doctor | technician | receptionist |
 |---|---|---|---|---|
-| Patient basic info (name, phone, dob, address) | CRUD | CRU | CRU | CRU |
+| Patient basic info (name, phone, dob, gender, address, emergency contact) | CRUD | CRU | CRU | CRU |
 | Medical history & allergies | CRUD | CRU | CRU | — |
 | Visits (complaint, exam, diagnosis) | CRUD (D blocked while payments cover its charges) | CRU | R | — |
 | Treatments (planned, in progress, done, cancelled) & chart marks | CRUD | CRUD (D blocked while payments cover its charge) | CRUD (as doctor) | — |
 | Attachments / X-rays | CRUD | CRU | CRU | — |
 | Prescriptions | CRUD | CRUD | R | — |
 | Patient timeline (full) | R | R | R | R (financial + appointment entries only) |
+
+**Registering and editing.** Staff registering a patient on a phone another live patient already carries get 409 `patient_phone_registered` with that patient's public view; sending again with `confirmSharedPhone: true` registers them on the shared family phone. The father's name is required on registration and whenever a name part is edited (400 `patient_middle_name_required`); an edit that leaves the name alone may keep an old file without one. An edit writes only the fields it sends.
+
+**Timeline.** Each entry type follows the capability that reads it (`TIMELINE_TYPE_CAPABILITY`): visits, treatments, attachments and prescriptions `patients.clinical`; payments (standing, not reversals) and charges `patients.financial`; appointments `appointments.list` (one's own calendar only without `appointments.all-calendars`); lab orders `lab-orders.list`; supplies `inventory.list`. A type whose module is off is absent, and the filter offers only what the reader may see.
 
 ### Billing
 | Resource | admin | doctor | technician | receptionist |
@@ -153,6 +158,8 @@ Only for a clinic whose `modules` include `website`; without it every endpoint b
 | Contact messages (inbox) | RUD | — | — | RUD |
 | Public site + contact form | — | — | — | — (public endpoints, rate-limited, capped per phone) |
 
+The public site offers booking only while the clinic has the `booking` module and booking is switched on. Publishing never deletes an image an earlier publish used.
+
 The public site shows the clinic's name, logo, phone, email, address, location and working hours, and
 each doctor's name, specialty and staff photo, never anything from a patient record. A doctor hidden on
 the editor is absent from the public answer, not only from the page.
@@ -196,7 +203,7 @@ Everything a `doctor` may do on a patient's clinical record, scoped by global ru
 | Resource | visiting_doctor |
 |---|---|
 | Patient basic info | R (assigned) |
-| Medical history & allergies, visits, treatments & chart marks, attachments, prescriptions | as `doctor`, on assigned patients |
+| Medical history & allergies, visits, treatments & chart marks, attachments, prescriptions | as `doctor`, on assigned patients; no deleting a treatment |
 | Patient timeline | R (assigned; clinical entries and appointments, no payments, charges, lab or supply entries) |
 | Appointments & calendar | R (own) |
 | Doctors list | R |
@@ -229,8 +236,11 @@ sign-in and 401 to every open session at once.
 - **Scope is every live patient of that clinic carrying that phone** (a family that shares a number sees
   each member). Any other patient, attachment or clinic is a 404.
 - **Read only, but for booking.** The patient sees: name, file number, phone, date of birth, allergies and chronic
-  conditions; appointments (time, doctor, status); treatments (name, status, date, doctor, teeth, price,
-  discount); visits (date, doctor, complaint, diagnosis); prescriptions; balance and statement; and the
+  conditions; appointments (time, doctor, status), only while the clinic has the `appointments` module;
+  treatments (name in the language the visitor reads the site in, when the clinic offers it, otherwise
+  the document language; status, date, doctor, teeth, price, discount); visits (date, doctor, complaint,
+  diagnosis); prescriptions, whose notes only when the doctor ticked `notesForPatient`; balance and
+  statement; and the
   list of their attachments, each opened through a short-lived signed link (a picture also carries one
   for its preview).
 - **Booking** (`POST /public/portal/:slug/bookings`) is the one write: for a patient on the account, or
@@ -245,7 +255,7 @@ sign-in and 401 to every open session at once.
 
 Define per-entity serializers in `packages/shared`:
 
-- `PatientPublicView` — id, file number, name, phone, dob, balance. → receptionist, technician.
+- `PatientPublicView` — id, file number, name, phone, WhatsApp, dob, gender, address, emergency contact, assigned doctor, balance. → receptionist, technician.
 - `PatientClinicalView` — everything but the balance for a visiting doctor. → admin, doctor, visiting_doctor.
 - `LabOrderTechView` — no patient medical context beyond tooth/work info.
 - Receptionist responses must **never** include: diagnoses, visit notes, medical history details, prescriptions, attachment keys/URLs.
@@ -282,4 +292,5 @@ For each role, one test per ✗ cell that matters most:
 - deleting a procedure, or a visit, whose charges the patient's payments cover (oldest charge first) → 409; the charge of one that is removable is reversed, never deleted, and a deleted visit's prescriptions go with it, audited
 - cancelling or cheapening a treatment below what its payments cover → 409
 - receptionist deleting a visit or a procedure → 403
-- visiting doctor opening an unassigned patient, or any record of one, by path, query or id → 404; an assigned one → allowed
+- visiting doctor opening an unassigned patient, or any record of one, by path, query or id → 404; an assigned one → allowed; even when granted `patients.update` or `patients.remove`, editing or removing an unassigned one → 404
+- visiting doctor deleting a treatment → 403

@@ -140,7 +140,8 @@
     "closeSearch": "Close Search",
     "priceList": "Price List",
     "myEarnings": "My Earnings",
-    "finance": "Finance"
+    "finance": "Finance",
+    "messageKeys": "Messaging Account"
   },
   "roles": {
     "admin": "Admin",
@@ -343,7 +344,11 @@
     "deleteBooking": "They leave the doctor list and no new appointments can be booked with them.",
     "deleteKeeps": "Their past appointments, visits, treatments and payments stay as they are.",
     "deleted": "Doctor Deleted",
-    "payStatement": "Pay statement"
+    "payStatement": "Pay statement",
+    "removeProfile": "Remove Doctor Profile",
+    "removeProfileTitle": "Remove {{name}}'s Doctor Profile?",
+    "removeProfileAccount": "Their account stays and signs in as a receptionist; an admin stays an admin.",
+    "profileRemoved": "Doctor profile removed"
   },
   "schedule": {
     "off": "Off",
@@ -678,7 +683,8 @@
     },
     "clinic": {
       "currencyLocked": "The currency cannot change once the clinic has recorded an amount.",
-      "suspended": "The clinic's subscription is suspended: you can view records but not change them. Contact your provider to renew it."
+      "suspended": "The clinic's subscription is suspended: you can view records but not change them. Contact your provider to renew it.",
+      "countryLocked": "The country cannot change once the clinic has recorded an amount."
     },
     "user": {
       "lastAdmin": "The clinic must keep at least one active administrator. Make another user an administrator first."
@@ -690,6 +696,17 @@
     },
     "schedule": {
       "inPast": "A closure or time off cannot start in the past."
+    },
+    "patient": {
+      "middleNameRequired": "Enter the father's name when you change the patient's name.",
+      "phoneRegistered": "This number is registered to another patient."
+    },
+    "translation": {
+      "pluralForms": "When you change a plural form, change every form this language needs."
+    },
+    "lookup": {
+      "codeTaken": "An option with this code is already in the list.",
+      "codeDeleted": "An option with this code was deleted. Restore it from the deleted options instead of adding it again."
     }
   },
   "patients": {
@@ -764,7 +781,8 @@
         "payment": "Payment",
         "charge": "Charge",
         "supply": "Supplies"
-      }
+      },
+      "reversed": "Reversed"
     },
     "title": "Patients",
     "visitedThisMonth": "Visited This Month",
@@ -788,7 +806,13 @@
     "doctorFilter": "Doctor",
     "allDoctors": "All doctors",
     "overdue": "Overdue",
-    "sharedPhone": "Shares a phone with another file"
+    "sharedPhone": "Shares a phone with another file",
+    "familyPhone": {
+      "title": "This number is registered to {{name}}. Same family?",
+      "family": "The new patient is registered on the same number, as a shared family phone.",
+      "otherwise": "If it is the same person, cancel and open their existing record instead.",
+      "confirm": "Yes, register"
+    }
   },
   "chart": {
     "title": "Tooth Chart",
@@ -916,7 +940,8 @@
       "title": "Delete this prescription?",
       "consequence": "It leaves the patient's file and timeline; the audit log keeps a record of it."
     },
-    "deleted": "Prescription Deleted"
+    "deleted": "Prescription Deleted",
+    "notesForPatient": "Show the notes to the patient in their website account"
   },
   "visits": {
     "create": "Record a Visit",
@@ -2172,7 +2197,10 @@
     },
     "drugNote": "Notes",
     "drugNoteHint": "Written into “Instructions for the Patient” when this drug is picked in a prescription",
-    "nameIn": "Name {{language}}"
+    "nameIn": "Name {{language}}",
+    "deletedTitle": "Deleted options",
+    "restore": "Restore",
+    "restored": "“{{name}}” is back, at the end of the list"
   },
   "priceList": {
     "title": "Price List",
@@ -2910,7 +2938,9 @@
     "original": "Original",
     "usedIn_one": "Used in {{count}} Place",
     "usedIn_other": "Used in {{count}} Places",
-    "mixed": "Worded Differently in Some Places"
+    "mixed": "Worded Differently in Some Places",
+    "placeholdersDiffer": "A translation must keep the same placeholders in double braces as the original: {{keys}}",
+    "pluralFormsMissing": "When you change a plural form, change every form this language needs: {{keys}}"
   },
   "assistant": {
     "conversations": "Conversations",
@@ -3245,38 +3275,6 @@
       "empty": "No messages sent yet",
       "emptyHint": "Messages the assistant sends appear here."
     },
-    "keys": {
-      "unavailable": "The server has no encryption key, so keys cannot be saved here. The clinic uses the server's settings.",
-      "saved": "Keys Saved",
-      "clear": "Remove",
-      "current": "Saved, ending {{hint}} — changed {{date}}",
-      "notSet": "Not saved — the clinic uses the server's settings",
-      "groups": {
-        "openai": {
-          "title": "OpenAI",
-          "hint": "The clinic's own key for the assistant. Usage is billed to the clinic's account.",
-          "confirmClear": {
-            "title": "Remove the OpenAI key?",
-            "consequence": "The assistant goes back to the server's settings."
-          }
-        },
-        "whatsapp": {
-          "title": "WhatsApp Business",
-          "hint": "The clinic's WhatsApp account for messages and reminders. The template must be approved by Meta.",
-          "confirmClear": {
-            "title": "Remove the WhatsApp details?",
-            "consequence": "Messages go back to the server's settings."
-          }
-        }
-      },
-      "kinds": {
-        "openai_api_key": "API Key",
-        "whatsapp_access_token": "Access Token",
-        "whatsapp_phone_number_id": "Phone Number ID",
-        "whatsapp_template_name": "Template Name",
-        "whatsapp_document_template_name": "Document Template Name"
-      }
-    },
     "actions": {
       "tier": "Minimum Confirmation",
       "tools": {
@@ -3306,6 +3304,40 @@
       "cancelTypedAbove": "Typed Confirmation to Cancel More Than",
       "cancelTypedAboveHint": "Cancelling more appointments than this at once needs the confirmation phrase typed."
     }
+  },
+  "secretKeys": {
+    "unavailable": "The server has no encryption key, so keys cannot be saved here. The clinic uses the server's settings.",
+    "saved": "Keys Saved",
+    "clear": "Remove",
+    "current": "Saved, ending {{hint}} — changed {{date}}",
+    "notSet": "Not saved — the clinic uses the server's settings",
+    "groups": {
+      "openai": {
+        "title": "OpenAI",
+        "hint": "The clinic's own key for the assistant. Usage is billed to the clinic's account.",
+        "confirmClear": {
+          "title": "Remove the OpenAI key?",
+          "consequence": "The assistant goes back to the server's settings."
+        }
+      },
+      "whatsapp": {
+        "title": "WhatsApp Business",
+        "hint": "The clinic's WhatsApp account for messages and reminders. The template must be approved by Meta.",
+        "confirmClear": {
+          "title": "Remove the WhatsApp details?",
+          "consequence": "Messages go back to the server's settings."
+        }
+      }
+    },
+    "kinds": {
+      "openai_api_key": "API Key",
+      "whatsapp_access_token": "Access Token",
+      "whatsapp_phone_number_id": "Phone Number ID",
+      "whatsapp_template_name": "Template Name",
+      "whatsapp_document_template_name": "Document Template Name"
+    },
+    "messagesTitle": "Messaging Account",
+    "messagesSubtitle": "The clinic's own WhatsApp account for messages, reminders and sign-in codes."
   },
   "duration": {
     "minutes_one": "{{count}} minute",

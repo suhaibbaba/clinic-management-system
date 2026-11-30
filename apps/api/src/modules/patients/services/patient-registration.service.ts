@@ -2,6 +2,7 @@ import { BadRequestException, ConflictException, Inject, Injectable } from "@nes
 import {
   AUDIT_ACTION,
   joinPatientName,
+  PATIENT_ERROR,
   PATIENT_REF_MESSAGE,
   type CreatePatientInput,
 } from "@clinic/shared";
@@ -78,16 +79,46 @@ export class PatientRegistrationService {
     return row;
   }
 
-  private async assertPhoneIsFree(
+  async warnOnSharedPhone(
     executor: DatabaseExecutor,
     actor: AuthenticatedUser,
     phone: string,
-  ): Promise<void> {
+    confirmed: boolean | undefined,
+  ): Promise<boolean> {
+    const existing = await this.samePhone(executor, actor, phone);
+
+    if (existing && !confirmed) {
+      throw new ConflictException({
+        statusCode: 409,
+        error: "Conflict",
+        message: PATIENT_ERROR.PHONE_REGISTERED,
+        existingPatient: toPublicView(existing),
+      });
+    }
+
+    return existing !== undefined;
+  }
+
+  private async samePhone(
+    executor: DatabaseExecutor,
+    actor: AuthenticatedUser,
+    phone: string,
+  ): Promise<PatientRow | undefined> {
     const [existing] = await executor
       .select()
       .from(patients)
       .where(this.scope.where(patients, actor.clinicId, phoneMatches(patients.phone, phone)))
       .limit(1);
+
+    return existing;
+  }
+
+  private async assertPhoneIsFree(
+    executor: DatabaseExecutor,
+    actor: AuthenticatedUser,
+    phone: string,
+  ): Promise<void> {
+    const existing = await this.samePhone(executor, actor, phone);
 
     if (existing) {
       throw new ConflictException({
@@ -103,6 +134,7 @@ export class PatientRegistrationService {
     executor: DatabaseExecutor,
     actor: AuthenticatedUser,
     input: CreatePatientInput,
+    sharedPhone = false,
   ): Promise<PatientRow> {
     await this.access.requireDoctor(actor, input.assignedDoctorId);
 
@@ -129,6 +161,7 @@ export class PatientRegistrationService {
               emergencyContactPhone: input.emergencyContactPhone ?? null,
               notes: input.notes ?? null,
               assignedDoctorId: input.assignedDoctorId ?? null,
+              sharedPhone,
               createdBy: actor.id,
               updatedBy: actor.id,
             })

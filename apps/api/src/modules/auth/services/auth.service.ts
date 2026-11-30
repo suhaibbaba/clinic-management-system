@@ -7,6 +7,7 @@ import {
   AUTH_ERROR,
   DEFAULT_PHONE_COUNTRY,
   clinicLocale,
+  isLanguageCode,
   nationalPhoneDigits,
   type AuthenticatedUserProfile,
   type IssuedSession,
@@ -371,6 +372,7 @@ export class AuthService {
       role: user.role,
       isActive: user.isActive,
       photoUrl: user.photoKey ? (await this.storage.createDownloadUrl(user.photoKey)).url : null,
+      language: isLanguageCode(user.language) ? user.language : null,
       capabilities: await this.allowedCapabilities(user.clinicId, user.role),
     };
   }

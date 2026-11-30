@@ -1,27 +1,39 @@
 import {
   updateClinicSecretsSchema,
   type ClinicSecretKind,
+  type ClinicSecrets,
   type UpdateClinicSecretsInput,
 } from "@clinic/shared";
+import type { UseMutationResult, UseQueryResult } from "@tanstack/react-query";
 import { useState, type JSX } from "react";
 import { useTranslation } from "react-i18next";
 import { Button, Card, FormField, Icon, PasswordInput, useConfirm, useToast } from "@clinic/ui";
 import { Skeleton } from "@clinic/ui/components/skeleton";
-import { outboundErrorKey } from "@web/modules/assistant/lib/messages";
-import { useClinicSecrets, useSaveClinicSecrets } from "@web/modules/assistant/queries";
 import { formatDateTime } from "@web/shared/lib/format";
-import { PROVIDER_KEY_GROUPS } from "@web/modules/assistant/constants";
 import { schemaErrors } from "@web/shared/lib/form-errors";
 import { useFormErrors } from "@web/shared/hooks/use-form-errors";
 import { UnsavedChanges } from "@web/shared/components/unsaved-changes";
+import type { SecretKeyGroup } from "@web/shared/constants/secret-keys";
 
-export function ProviderKeysPanel(): JSX.Element {
+interface SecretKeysPanelProps {
+  readonly "data-testid": string;
+  readonly groups: readonly SecretKeyGroup[];
+  readonly secrets: UseQueryResult<ClinicSecrets>;
+  readonly save: UseMutationResult<ClinicSecrets, Error, UpdateClinicSecretsInput>;
+  readonly errorKey: (error: unknown) => string;
+}
+
+export function SecretKeysPanel({
+  "data-testid": testId,
+  groups,
+  secrets,
+  save,
+  errorKey,
+}: SecretKeysPanelProps): JSX.Element {
   const { t } = useTranslation();
   const toast = useToast();
-  const secrets = useClinicSecrets();
-  const save = useSaveClinicSecrets();
   const [typed, setTyped] = useState<Partial<Record<ClinicSecretKind, string>>>({});
-  const { confirm, dialog } = useConfirm("assistant-keys-confirm-clear");
+  const { confirm, dialog } = useConfirm(`${testId}-confirm-clear`);
   const allEntered = Object.fromEntries(
     Object.entries(typed).flatMap(([kind, value]) => {
       const trimmed = value?.trim();
@@ -43,18 +55,18 @@ export function ProviderKeysPanel(): JSX.Element {
       onSuccess: () => {
         setTyped({});
         form.reset();
-        toast.success("assistantSettings.keys.saved");
+        toast.success("secretKeys.saved");
       },
-      onError: (error) => toast.error(outboundErrorKey(error)),
+      onError: (error) => toast.error(errorKey(error)),
     });
   };
 
   return (
-    <div ref={form.formRef} data-testid="assistant-keys" className="flex flex-col gap-4">
+    <div ref={form.formRef} data-testid={testId} className="flex flex-col gap-4">
       {dialog}
       {encryptionAvailable && (
         <UnsavedChanges
-          data-testid="assistant-keys-unsaved"
+          data-testid={`${testId}-unsaved`}
           dirty={Object.keys(allEntered).length > 0}
           count={Object.keys(allEntered).length}
           saving={save.isPending}
@@ -74,29 +86,27 @@ export function ProviderKeysPanel(): JSX.Element {
       {!encryptionAvailable && (
         <p
           role="note"
-          data-testid="assistant-keys-unavailable"
+          data-testid={`${testId}-unavailable`}
           className="flex items-center gap-2 rounded-field bg-warning-50 px-3 py-2 text-label text-warning-800"
         >
           <Icon name="lock" />
-          {t("assistantSettings.keys.unavailable")}
+          {t("secretKeys.unavailable")}
         </p>
       )}
 
-      {PROVIDER_KEY_GROUPS.map((group) => {
+      {groups.map((group) => {
         const anySet = group.kinds.some((kind) => secrets.data.secrets[kind]?.set);
 
         return (
           <Card
             key={group.id}
-            data-testid={`assistant-keys-${group.id}`}
+            data-testid={`${testId}-${group.id}`}
             className="flex flex-col gap-4"
           >
             <div>
-              <h2 className="text-heading text-ink">
-                {t(`assistantSettings.keys.groups.${group.id}.title`)}
-              </h2>
+              <h2 className="text-heading text-ink">{t(`secretKeys.groups.${group.id}.title`)}</h2>
               <p className="mt-1 text-label text-ink-muted">
-                {t(`assistantSettings.keys.groups.${group.id}.hint`)}
+                {t(`secretKeys.groups.${group.id}.hint`)}
               </p>
             </div>
 
@@ -106,16 +116,16 @@ export function ProviderKeysPanel(): JSX.Element {
               return (
                 <div key={kind} onBlur={form.leave(kind)}>
                   <FormField
-                    label={`assistantSettings.keys.kinds.${kind}`}
+                    label={`secretKeys.kinds.${kind}`}
                     htmlFor={`secret-${kind}`}
                     error={form.errors[kind]}
                     hint={
                       status?.set && status.updatedAt
-                        ? t("assistantSettings.keys.current", {
+                        ? t("secretKeys.current", {
                             hint: status.hint ?? "",
                             date: formatDateTime(status.updatedAt),
                           })
-                        : t("assistantSettings.keys.notSet")
+                        : t("secretKeys.notSet")
                     }
                   >
                     <PasswordInput
@@ -140,15 +150,13 @@ export function ProviderKeysPanel(): JSX.Element {
               {anySet && (
                 <Button
                   variant="secondary"
-                  data-testid={`assistant-keys-${group.id}-clear`}
+                  data-testid={`${testId}-${group.id}-clear`}
                   disabled={save.isPending}
                   onClick={() =>
                     confirm({
-                      title: `assistantSettings.keys.groups.${group.id}.confirmClear.title`,
-                      consequences: [
-                        t(`assistantSettings.keys.groups.${group.id}.confirmClear.consequence`),
-                      ],
-                      confirmLabel: "assistantSettings.keys.clear",
+                      title: `secretKeys.groups.${group.id}.confirmClear.title`,
+                      consequences: [t(`secretKeys.groups.${group.id}.confirmClear.consequence`)],
+                      confirmLabel: "secretKeys.clear",
                       onConfirm: async () => {
                         try {
                           await save.mutateAsync(
@@ -157,16 +165,16 @@ export function ProviderKeysPanel(): JSX.Element {
                             ) as UpdateClinicSecretsInput,
                           );
                           setTyped({});
-                          toast.success("assistantSettings.keys.saved");
+                          toast.success("secretKeys.saved");
                         } catch (error) {
-                          toast.error(outboundErrorKey(error));
+                          toast.error(errorKey(error));
                           throw error;
                         }
                       },
                     })
                   }
                 >
-                  {t("assistantSettings.keys.clear")}
+                  {t("secretKeys.clear")}
                 </Button>
               )}
             </div>

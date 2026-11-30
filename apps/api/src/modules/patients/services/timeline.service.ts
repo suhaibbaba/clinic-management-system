@@ -1,6 +1,8 @@
 import { Inject, Injectable } from "@nestjs/common";
 import {
+  RULE,
   TIMELINE_ENTRY_TYPE,
+  TIMELINE_TYPE_CAPABILITY,
   type ListTimelineQuery,
   type Paginated,
   type TimelineEntry,
@@ -17,11 +19,7 @@ import { type AuthenticatedUser } from "@api/common/types/authenticated-user";
 import { DATABASE, type Database } from "@api/database/database.module";
 import { PatientAccessService } from "@api/modules/patients/services/patient-access.service";
 import { PermissionsService } from "@api/modules/permissions/services/permissions.service";
-import {
-  TIMELINE_TYPE_CAPABILITY,
-  TimelineRow,
-  toTimelineEntry,
-} from "@api/modules/patients/lib/timeline";
+import { TimelineRow, toTimelineEntry } from "@api/modules/patients/lib/timeline";
 
 @Injectable()
 export class TimelineService {
@@ -53,8 +51,13 @@ export class TimelineService {
     }
 
     const language = await clinicDocumentLanguage(this.db, actor.clinicId);
+    const ownCalendarOnly =
+      allowed.includes(TIMELINE_ENTRY_TYPE.APPOINTMENT) &&
+      !(await this.permissions.can(actor, RULE.ALL_CALENDARS));
     const sources = allowed
-      .map((type) => this.source(type, actor.clinicId, patientId, language))
+      .map((type) =>
+        this.source(type, actor, patientId, language, ownCalendarOnly ? actor.id : null),
+      )
       .filter((source): source is SQL => source !== null);
 
     if (sources.length === 0) {
@@ -82,10 +85,13 @@ export class TimelineService {
 
   private source(
     type: TimelineEntryType,
-    clinicId: string,
+    actor: AuthenticatedUser,
     patientId: string,
     language: ClinicLanguage,
+    calendarOwnerId: string | null,
   ): SQL | null {
+    const { clinicId } = actor;
+
     switch (type) {
       case TIMELINE_ENTRY_TYPE.VISIT:
         return sql`
@@ -194,8 +200,64 @@ export class TimelineService {
             and sm.type = 'consume'`;
 
       case TIMELINE_ENTRY_TYPE.APPOINTMENT:
+        return sql`
+          select ap.id,
+                 ${TIMELINE_ENTRY_TYPE.APPOINTMENT}::text as type,
+                 ap.starts_at as occurred_at,
+                 ap.type as title,
+                 jsonb_build_object(
+                   'appointmentId', ap.id,
+                   'doctorId', ap.doctor_id,
+                   'appointmentType', ap.type,
+                   'status', ap.status,
+                   'durationMinutes', ap.duration_minutes
+                 ) as detail
+          from appointments ap
+          where ap.clinic_id = ${clinicId} and ap.patient_id = ${patientId}
+            and ap.deleted_at is null
+            ${
+              calendarOwnerId === null
+                ? sql``
+                : sql`and ap.doctor_id in (
+                    select d.id from doctors d
+                    where d.clinic_id = ${clinicId} and d.user_id = ${calendarOwnerId})`
+            }`;
+
       case TIMELINE_ENTRY_TYPE.PAYMENT:
+        return sql`
+          select p.id,
+                 ${TIMELINE_ENTRY_TYPE.PAYMENT}::text as type,
+                 p.created_at as occurred_at,
+                 p.method as title,
+                 jsonb_build_object(
+                   'paymentId', p.id,
+                   'method', p.method,
+                   'amount', p.amount::text,
+                   'receiptNumber', p.receipt_number,
+                   'reversed', p.reversed_at is not null
+                 ) as detail
+          from payments p
+          where p.clinic_id = ${clinicId} and p.patient_id = ${patientId}
+            and p.reverses_id is null and p.deleted_at is null`;
+
       case TIMELINE_ENTRY_TYPE.CHARGE:
+        return sql`
+          select c.id,
+                 ${TIMELINE_ENTRY_TYPE.CHARGE}::text as type,
+                 c.created_at as occurred_at,
+                 coalesce(nullif(${localizedSql(sql.raw("pc.name"), language)}, ''), c.note, '') as title,
+                 jsonb_build_object(
+                   'chargeId', c.id,
+                   'performedProcedureId', c.performed_procedure_id,
+                   'amount', (c.amount - c.discount)::text,
+                   'reversed', c.reversed_at is not null
+                 ) as detail
+          from charges c
+          left join performed_procedures pp on pp.id = c.performed_procedure_id
+          left join procedure_catalog pc on pc.id = pp.procedure_id
+          where c.clinic_id = ${clinicId} and c.patient_id = ${patientId}
+            and c.reverses_id is null and c.deleted_at is null`;
+
       default:
         return null;
     }
