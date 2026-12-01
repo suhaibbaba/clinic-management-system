@@ -3,6 +3,8 @@ import type { Can } from "@web/shared/providers/session";
 
 export const canManageLabs = (can: Can): boolean => can("labs.create");
 
+export const canOpenLab = (can: Can): boolean => can("labs.findOne");
+
 export const canCreateLabOrder = (can: Can): boolean => can("lab-orders.create");
 
 export const canPriceLabWork = (can: Can): boolean => can(RULE.LAB_PRICE);

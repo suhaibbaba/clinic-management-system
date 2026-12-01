@@ -50,6 +50,7 @@ export const PAGE_CAPABILITIES = {
   patientFile: ["patients.findOne"],
   appointments: ["appointments.list"],
   labs: ["labs.list"],
+  lab: ["labs.findOne"],
   inventory: ["inventory.list"],
   purchase: ["purchases.post", "purchase-requests.create"],
   stockCount: ["stock-counts.findOne"],
