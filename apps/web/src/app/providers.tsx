@@ -42,7 +42,9 @@ export function AppProviders({ children }: { children: ReactNode }): JSX.Element
 }
 
 function ClinicPhoneCountry({ children }: { readonly children: ReactNode }): JSX.Element {
-  const clinic = useSession().user?.clinic;
+  const signedIn = useSession().user;
+  const clinic = signedIn?.clinic;
+  const chosenLanguage = signedIn?.language ?? null;
   const country = clinic?.country;
   const locale = clinic?.locale;
 
@@ -52,9 +54,9 @@ function ClinicPhoneCountry({ children }: { readonly children: ReactNode }): JSX
 
   useEffect(() => {
     if (locale) {
-      void adoptClinicLanguage(locale);
+      void adoptClinicLanguage(locale, chosenLanguage);
     }
-  }, [locale]);
+  }, [locale, chosenLanguage]);
 
   const format = useMemo(
     () => ({

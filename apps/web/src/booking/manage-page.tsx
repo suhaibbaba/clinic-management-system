@@ -41,7 +41,9 @@ export function ManagePage({
 }): JSX.Element {
   const managed = useAsync(() => bookingApi.managed(token), [token]);
   const clinic = useAsync(() => bookingApi.clinic(slug ?? ""), [slug], slug !== undefined);
-  const language = useBookingLanguage(clinic.data?.locale);
+  const language = useBookingLanguage(clinic.data?.locale, {
+    overrides: clinic.data?.translations,
+  });
   const [mode, setMode] = useState<Mode>("view");
   const [reason, setReason] = useState("");
   const [busy, setBusy] = useState(false);

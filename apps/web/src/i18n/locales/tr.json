@@ -140,7 +140,8 @@
     "closeSearch": "Aramayı kapat",
     "priceList": "Fiyat listesi",
     "myEarnings": "Kazançlarım",
-    "finance": "Finans"
+    "finance": "Finans",
+    "messageKeys": "Mesaj Hesabı"
   },
   "roles": {
     "admin": "Yönetici",
@@ -205,6 +206,8 @@
     "name": "Ad",
     "newPassword": "Yeni şifre",
     "password": "Şifre",
+    "currentPassword": "Mevcut şifre",
+    "currentPasswordHint": "Giriş yaptığınız telefonu veya e-postayı değiştirmek için mevcut şifreniz gerekir.",
     "passwordNoEmail": "Bağlantı gönderilecek e-posta adresi yok; bir şifre belirleyin ve kendiniz iletin.",
     "pending": "Etkinleştirme bekliyor",
     "phone": "Telefon",
@@ -236,7 +239,9 @@
     "confirmRemovePhoto": "Fotoğraf kaldırılsın mı?",
     "joinedOn": "Kliniğe katılma",
     "firstNameIn": "{{language}} ad",
-    "lastNameIn": "{{language}} soyad"
+    "lastNameIn": "{{language}} soyad",
+    "deactivateTitle": "{{name}} devre dışı bırakılsın mı?",
+    "deactivateConsequence": "Tüm cihazlarda oturumu kapatılır ve hesap yeniden etkinleştirilene kadar giriş yapamaz. Kayıtları olduğu gibi kalır."
   },
   "doctors": {
     "title": "Doktorlar",
@@ -341,7 +346,11 @@
     "deleteBooking": "Doktor listesinden çıkar ve onunla yeni randevu alınamaz.",
     "deleteKeeps": "Geçmiş randevuları, muayeneleri, tedavileri ve ödemeleri olduğu gibi kalır.",
     "deleted": "Doktor silindi",
-    "payStatement": "Ödeme ekstresi"
+    "payStatement": "Ödeme ekstresi",
+    "removeProfile": "Doktor Profilini Kaldır",
+    "removeProfileTitle": "{{name}} için doktor profili kaldırılsın mı?",
+    "removeProfileAccount": "Hesabı kalır ve resepsiyonist olarak giriş yapar; yönetici yönetici kalır.",
+    "profileRemoved": "Doktor profili kaldırıldı"
   },
   "schedule": {
     "off": "Kapalı",
@@ -524,7 +533,8 @@
     "entities": {
       "users": "Kullanıcı",
       "doctors": "Doktor",
-      "clinics": "Klinik"
+      "clinics": "Klinik",
+      "role_capabilities": "Yetki"
     },
     "period": "Dönem"
   },
@@ -584,7 +594,8 @@
     "payment": {
       "exceedsBalance": "Tutar hastanın borcundan fazla",
       "reversed": "Ters kaydı yapılmış bir ödeme veya onun ters kaydı silinemez: bakiye ikisine de bağlıdır",
-      "notAHolder": "Bu doktor hastaların ödemelerini almıyor; kliniği seçin"
+      "notAHolder": "Bu doktor hastaların ödemelerini almıyor; kliniği seçin",
+      "refundExceeds": "İade, bu ödemeden kalan tutardan fazla"
     },
     "stock": {
       "insufficient": "Stoktakinden fazla; önce stok ekleyin veya sayımı düzeltin",
@@ -604,7 +615,8 @@
     },
     "labOrder": {
       "expectedInPast": "Beklenen tarih geçmişte olamaz",
-      "teethNotCharted": "Klinik diş şeması tutmuyor, bu yüzden laboratuvar siparişinde diş belirtilmez"
+      "teethNotCharted": "Klinik diş şeması tutmuyor, bu yüzden laboratuvar siparişinde diş belirtilmez",
+      "billed": "Gönderilmiş bir sipariş laboratuvar bakiyesine sayılır ve silinemez; bunun yerine iptal edin"
     },
     "tooMany": "Kısa sürede çok fazla istek yapıldı; biraz bekleyip tekrar deneyin",
     "auth": {
@@ -612,7 +624,8 @@
       "codeInvalid": "Bu kod yanlış veya süresi dolmuş. Gerekirse yeni bir kod isteyin.",
       "googleFailed": "Google ile giriş tamamlanmadı. Tekrar deneyin.",
       "googleNoAccount": "Burada bu Google adresini kullanan bir hesap yok. Başka bir yolla giriş yapın veya yöneticinizden bu e-postayı hesabınıza eklemesini isteyin.",
-      "passkeyInvalid": "Bu geçiş anahtarı burada tanınmıyor. Başka bir yolla giriş yapın."
+      "passkeyInvalid": "Bu geçiş anahtarı burada tanınmıyor. Başka bir yolla giriş yapın.",
+      "linkExpired": "Bu bağlantının süresi doldu veya zaten kullanıldı. Klinik yöneticinizden yeni bir bağlantı isteyin."
     },
     "appointment": {
       "dayNotReached": "Bu randevunun günü henüz gelmedi",
@@ -623,7 +636,9 @@
       "badTransition": "Randevu bu duruma geçemez",
       "cancelNeedsReason": "İptal için bir neden belirtin",
       "hasVisit": "Bu randevunun zaten bir muayenesi var",
-      "notArrived": "Muayene açmadan önce hastayı geldi olarak işaretleyin"
+      "notArrived": "Muayene açmadan önce hastayı geldi olarak işaretleyin",
+      "unavailable": "Bu saat doktorun müsait saatlerinin dışında.",
+      "patientBusy": "Bu hastanın aynı saatte başka bir doktorla randevusu var."
     },
     "invalidFields": "Kontrol edin: {{fields}}",
     "payroll": {
@@ -636,7 +651,8 @@
       "notOnPercentage": "Bu doktor yüzdeyle değil maaşla çalışıyor",
       "pastMonth": "Değişiklik geçmiş bir ayda başlayamaz",
       "notCollecting": "Bu doktorun ödemelerini klinik alıyor, bu yüzden ondan tahsil edilecek bir şey yok",
-      "notClosed": "Bu ay kapatılmamış"
+      "notClosed": "Bu ay kapatılmamış",
+      "exceedsDue": "Tutar bu ay hâlâ ödenmesi gerekenden fazla"
     },
     "document": {
       "unavailable": "Bu klinik için WhatsApp'ta belge gönderimi kurulmamış. Asistan ayarlarına belge şablonunu ekleyin.",
@@ -670,7 +686,32 @@
     },
     "clinic": {
       "currencyLocked": "Klinikte bir tutar kaydedildikten sonra para birimi değiştirilemez.",
-      "suspended": "Kliniğin aboneliği askıya alındı: kayıtları görebilir ama değiştiremezsiniz. Yenilemek için sağlayıcınızla iletişime geçin."
+      "suspended": "Kliniğin aboneliği askıya alındı: kayıtları görebilir ama değiştiremezsiniz. Yenilemek için sağlayıcınızla iletişime geçin.",
+      "countryLocked": "Klinikte bir tutar kaydedildikten sonra ülke değiştirilemez."
+    },
+    "user": {
+      "lastAdmin": "Kliniğin en az bir etkin yöneticisi kalmalı. Önce başka bir kullanıcıyı yönetici yapın.",
+      "currentPassword": "Telefonunuzu veya e-postanızı değiştirmek için doğru mevcut şifreniz gerekir. Şifreniz yoksa önce bir şifre bağlantısı isteyin veya bir yöneticiden değiştirmesini isteyin.",
+      "ownPasswordReset": "Kendi şifrenizi buradan belirleyemezsiniz. E-postayla şifre bağlantısı isteyin."
+    },
+    "treatment": {
+      "paidAbovePrice": "Hastanın bu tedavi için ödemeleri yeni fiyattan fazla. Önce farkı ekstreden iade edin.",
+      "notBillable": "Bu tedavi katalogda kapalı ya da uzmanlığı artık açık değil, bu yüzden ücretlendirilemez",
+      "discountAbovePrice": "İndirim fiyattan büyük olamaz"
+    },
+    "schedule": {
+      "inPast": "Kapanış veya izin geçmişte başlayamaz."
+    },
+    "patient": {
+      "middleNameRequired": "Hastanın adını değiştirirken baba adını girin.",
+      "phoneRegistered": "Bu numara başka bir hastaya kayıtlı."
+    },
+    "translation": {
+      "pluralForms": "Bir çoğul biçimini değiştirirken bu dilin gerektirdiği tüm biçimleri değiştirin."
+    },
+    "lookup": {
+      "codeTaken": "Bu kodla bir seçenek listede zaten var.",
+      "codeDeleted": "Bu kodla bir seçenek daha önce silindi. Yeniden eklemek yerine silinen seçeneklerden geri getirin."
     }
   },
   "patients": {
@@ -745,7 +786,8 @@
         "payment": "Ödeme",
         "charge": "Ücret",
         "supply": "Malzemeler"
-      }
+      },
+      "reversed": "Ters kayıt"
     },
     "title": "Hastalar",
     "visitedThisMonth": "Bu ay gelenler",
@@ -760,13 +802,22 @@
     "lastName": "Soyad",
     "confirmDelete": {
       "title": "“{{name}}” dosyası silinsin mi?",
-      "consequence": "Tüm liste ve aramalardan çıkar; tıbbi ve mali kayıtları saklanır."
+      "consequence": "Tüm liste ve aramalardan çıkar; tıbbi ve mali kayıtları saklanır.",
+      "appointments": "Gelecek randevuları iptal edilir ve bekleme listesinden çıkarılır."
     },
     "deleted": "Hasta dosyası silindi",
     "assignedDoctor": "Sorumlu doktor",
     "assignedDoctorHint": "Bu hastayı takip eden doktor. Sonradan değiştirilebilir.",
     "doctorFilter": "Doktor",
-    "allDoctors": "Tüm doktorlar"
+    "allDoctors": "Tüm doktorlar",
+    "overdue": "Gecikmiş",
+    "sharedPhone": "Telefonu başka bir dosyayla ortak",
+    "familyPhone": {
+      "title": "Bu numara {{name}} adına kayıtlı. Aynı aileden mi?",
+      "family": "Yeni hasta aynı numaraya, ortak aile telefonu olarak kaydedilir.",
+      "otherwise": "Aynı kişiyse iptal edin ve mevcut kaydını açın.",
+      "confirm": "Evet, kaydet"
+    }
   },
   "chart": {
     "title": "Diş şeması",
@@ -894,7 +945,8 @@
       "title": "Bu reçete silinsin mi?",
       "consequence": "Hasta dosyasından ve zaman çizelgesinden çıkar; denetim kaydı bir kopyasını saklar."
     },
-    "deleted": "Reçete silindi"
+    "deleted": "Reçete silindi",
+    "notesForPatient": "Notları hastaya web sitesindeki hesabında göster"
   },
   "visits": {
     "create": "Muayene kaydet",
@@ -1005,7 +1057,13 @@
     "confirmDelete": {
       "title": "“{{name}}” silinsin mi?",
       "consequence": "Hasta dosyasından çıkar; saklanır ve bir yönetici geri yükleyebilir."
-    }
+    },
+    "detailsTitle": "Dosya ayrıntıları",
+    "type": "Tür",
+    "typePlaceholder": "Bir tür seçin",
+    "visit": "Ziyaret",
+    "visitPlaceholder": "Ziyaret yok",
+    "note": "Not"
   },
   "billing": {
     "outstanding": "Ödenmemiş bakiye",
@@ -1063,7 +1121,10 @@
     "clearPeriod": "Dönemi temizle",
     "heldBy": "Teslim alan",
     "heldByHint": "Hasta doğrudan doktora ödediyse doktoru seçin; doktor kliniğin payını ay sonunda teslim eder",
-    "heldByClinic": "Klinik"
+    "heldByClinic": "Klinik",
+    "refundAmount": "İade Tutarı",
+    "refundAmountHint": "Ödemenin tamamını ters kaydetmek için boş bırakın ya da yalnızca bir kısmını iade etmek için tutar girin",
+    "refundWhole": "Ödemenin tamamı"
   },
   "appointments": {
     "title": "Randevular",
@@ -1118,7 +1179,15 @@
       "reason": "İptal nedeni",
       "reasonPlaceholder": "Hasta vazgeçti, başka bir randevuyla çakışma",
       "confirm": "İptali onayla",
-      "done": "Randevu iptal edildi"
+      "done": "Randevu iptal edildi",
+      "reasons": {
+        "patientArchived": "Hastanın dosyası arşivlendi",
+        "bookingExpired": "Çevrimiçi talep yanıtlanmadı",
+        "holdExpired": "Çevrimiçi randevu zamanında onaylanmadı",
+        "cancelledByLink": "Hasta randevu bağlantısından iptal etti",
+        "closure": "Klinik o gün kapalı",
+        "timeOff": "Doktor o saatte izinde"
+      }
     },
     "visit": {
       "created": "Muayene açıldı",
@@ -1212,7 +1281,12 @@
       "fromDay": "Katılım, randevu gününden itibaren kaydedilir",
       "afterStart": "Gelmedi seçeneği randevu saati geçince kullanılabilir"
     },
-    "rebook": "Yeniden randevu ver"
+    "rebook": "Yeniden randevu ver",
+    "override": {
+      "title": "Müsait saatlerin dışında randevu verilsin mi?",
+      "reason": "Yine de neden verilmesi gerektiği",
+      "confirm": "Yine de randevu ver"
+    }
   },
   "booking": {
     "pending": {
@@ -1232,7 +1306,7 @@
       "confirmed": "Randevu onaylandı ve hastaya bildirildi",
       "rejected": "Randevu reddedildi ve hastaya bildirildi",
       "rejectTitle": "Randevuyu reddet",
-      "rejectBody": "Randevu iptal edilir ve nedeni hastaya gönderilir.",
+      "rejectBody": "Randevu iptal edilir ve hastaya mesajla bildirilir. Neden klinik kayıtlarında kalır, hastaya gönderilmez.",
       "reasonLabel": "Neden",
       "empty": "Onay bekleyen yok",
       "emptyHint": "Randevu sayfasından gelen her şey ele alındı.",
@@ -2134,7 +2208,10 @@
     },
     "drugNote": "Notlar",
     "drugNoteHint": "Reçetede bu ilaç seçildiğinde “Hasta için talimatlar” alanına yazılır",
-    "nameIn": "{{language}} ad"
+    "nameIn": "{{language}} ad",
+    "deletedTitle": "Silinen seçenekler",
+    "restore": "Geri getir",
+    "restored": "“{{name}}” listenin sonuna geri getirildi"
   },
   "priceList": {
     "title": "Fiyat listesi",
@@ -2234,7 +2311,9 @@
       "overdueCaption": "{{count}} hasta",
       "visits": "Bugünkü ziyaretler",
       "collected": "Bugün tahsil edilen",
-      "newPatients": "Bugünkü yeni hastalar"
+      "newPatients": "Bugünkü yeni hastalar",
+      "heldByDoctors": "Doktorlarda {{amount}}",
+      "requestedToday": "Onay bekleyen: {{count}}"
     },
     "lastAppointment": "Son randevu",
     "schedule": {
@@ -2362,7 +2441,8 @@
         "update": "Randevuyu düzenle",
         "allCalendars": "Tüm doktorların takvimini yönet",
         "list": "Randevuları gör",
-        "findOne": "Randevu aç"
+        "findOne": "Randevu aç",
+        "overrideAvailability": "Müsait saatlerin dışında randevu ver"
       },
       "attachments": {
         "findOne": "Ek aç",
@@ -2399,7 +2479,8 @@
         "update": "Doktoru düzenle",
         "updateSchedule": "Doktorun haftalık saatlerini düzenle",
         "createVisiting": "Konuk doktor ekle",
-        "allSchedules": "Tüm doktorların haftalık saatlerini değiştir"
+        "allSchedules": "Tüm doktorların haftalık saatlerini değiştir",
+        "removeProfile": "Hesabı koruyarak doktor profilini kaldır"
       },
       "inventory": {
         "adjust": "Ürün miktarını düzelt",
@@ -2482,7 +2563,9 @@
         "remove": "Listeden seçeneği sil",
         "reorder": "Listeyi yeniden sırala",
         "setActive": "Seçenekleri toplu aç veya kapat",
-        "update": "Listedeki seçeneği düzenle"
+        "update": "Listedeki seçeneği düzenle",
+        "deleted": "Listelerden silinen seçenekleri gör",
+        "restore": "Silinen seçeneği geri getir"
       },
       "medical-histories": {
         "allergyFlags": "Alerji işaretlerini gör",
@@ -2566,7 +2649,9 @@
         "list": "Tedarikçileri gör",
         "remove": "Tedarikçiyi sil",
         "statement": "Tedarikçi ekstresini gör",
-        "update": "Tedarikçiyi düzenle"
+        "update": "Tedarikçiyi düzenle",
+        "invoices": "Tedarikçinin faturalarını gör",
+        "uninvoiced": "Tedarikçinin faturasız alımlarını gör"
       },
       "timeline": {
         "list": "Hastanın zaman çizelgesini gör"
@@ -2656,7 +2741,11 @@
         "reverse": "Personele yapılan ödemeyi ters kaydet"
       },
       "dashboard": {
-        "overdue": "Panoda gecikmiş bakiyeleri gör"
+        "overdue": "Panoda gecikmiş bakiyeleri gör",
+        "visitsToday": "Panoda bugünün ziyaretlerini gör",
+        "collections": "Panoda bugünün tahsilatlarını gör",
+        "layoutsByRole": "Her rolün pano düzenini gör",
+        "saveLayouts": "Her rolün pano düzenini düzenle"
       },
       "doctor-extra-hours": {
         "create": "Doktor için ek saat ekle",
@@ -2706,7 +2795,9 @@
       },
       "supplier-payments": {
         "create": "Tedarikçi ödemesi kaydet",
-        "reverse": "Tedarikçi ödemesini ters kaydet"
+        "reverse": "Tedarikçi ödemesini ters kaydet",
+        "reallocate": "Tedarikçi ödemesini faturalara yeniden dağıt",
+        "refund": "Tedarikçiden iade kaydet"
       },
       "purchasing": {
         "backdate": "Satın alma belgelerini 7 günden eski tarihle düzenle"
@@ -2733,7 +2824,8 @@
         "send": "Talebi tedarikçiye gönder",
         "markOrdered": "Talebi sipariş verildi olarak işaretle",
         "close": "Talebin kalanını kapat",
-        "cancel": "Satın alma talebini iptal et"
+        "cancel": "Satın alma talebini iptal et",
+        "openLines": "Henüz teslim alınmayan talep kalemlerini gör"
       },
       "stock-counts": {
         "list": "Sayımları gör",
@@ -2742,6 +2834,46 @@
         "recordCounts": "Sayılan miktarları gir",
         "post": "Sayımı işle",
         "cancel": "Sayımı iptal et"
+      },
+      "ai": {
+        "chat": "Asistanla sohbet et",
+        "list": "Asistan sohbetlerini gör",
+        "messages": "Asistan sohbetini aç",
+        "rename": "Sohbeti yeniden adlandır",
+        "remove": "Sohbeti sil"
+      },
+      "ai-actions": {
+        "read": "Asistanın önerdiği değişikliği gör",
+        "confirm": "Asistanın önerdiği değişikliği onayla",
+        "cancel": "Asistanın önerdiği değişikliği iptal et",
+        "settings": "Asistan değişiklik ayarlarını gör",
+        "update-settings": "Asistan değişiklik ayarlarını düzenle"
+      },
+      "ai-automation": {
+        "settings": "Günlük takip ayarlarını gör",
+        "update-settings": "Günlük takip ayarlarını düzenle"
+      },
+      "ai-outbound": {
+        "list": "Önerilen takip mesajlarını gör",
+        "read": "Önerilen takip mesajını aç",
+        "send": "Önerilen takip mesajını gönder",
+        "cancel": "Önerilen takip mesajını iptal et",
+        "audit": "Gönderilen takip mesajlarının kaydını gör"
+      },
+      "ai-secrets": {
+        "status": "Asistan anahtarının durumunu gör",
+        "update": "Asistan anahtarını düzenle"
+      },
+      "message-secrets": {
+        "status": "Mesaj anahtarlarının durumunu gör",
+        "update": "Mesaj anahtarlarını düzenle"
+      },
+      "specialties": {
+        "update": "Uzmanlık alanını yeniden adlandır"
+      },
+      "whats-app-checks": {
+        "find": "Numaranın WhatsApp'ta olup olmadığını gör",
+        "check": "Numaranın WhatsApp'ta olup olmadığını kontrol et"
       }
     },
     "hints": {
@@ -2821,7 +2953,12 @@
       "purchasing": "Satın alma",
       "purchases": "Alımlar",
       "purchase-requests": "Satın alma talepleri",
-      "stock-counts": "Sayımlar"
+      "stock-counts": "Sayımlar",
+      "dashboard": "Pano",
+      "my-settlement": "Kazançlarım",
+      "notifications": "Mesajlar",
+      "specialties": "Uzmanlık Alanları",
+      "whatsapp-checks": "Mesajlar"
     },
     "subtitle": "Her rolün neler yapabileceği",
     "title": "Yetkiler",
@@ -2831,7 +2968,9 @@
     "expandAll": "Tümünü genişlet",
     "collapseAll": "Tümünü daralt",
     "noMatch": "Aramanızla eşleşen yetki yok",
-    "saved": "Yetkiler kaydedildi"
+    "saved": "Yetkiler kaydedildi",
+    "adminOnly": "{{permission}}: yalnızca yöneticiye aittir, verilemez",
+    "roleLocked": "{{permission}}: {{role}} rolüne verilemez"
   },
   "notifications": {
     "markAllRead": "Tümünü Okundu İşaretle",
@@ -2868,7 +3007,9 @@
     "original": "Orijinal",
     "usedIn_one": "{{count}} yerde kullanılıyor",
     "usedIn_other": "{{count}} yerde kullanılıyor",
-    "mixed": "Bazı yerlerde farklı ifade edilmiş"
+    "mixed": "Bazı yerlerde farklı ifade edilmiş",
+    "placeholdersDiffer": "Çeviri, orijinaldeki çift süslü parantez içindeki yer tutucuları korumalıdır: {{keys}}",
+    "pluralFormsMissing": "Bir çoğul biçimini değiştirirken bu dilin gerektirdiği tüm biçimleri değiştirin: {{keys}}"
   },
   "assistant": {
     "conversations": "Konuşmalar",
@@ -3203,38 +3344,6 @@
       "empty": "Henüz gönderilen mesaj yok",
       "emptyHint": "Asistanın gönderdiği mesajlar burada görünür."
     },
-    "keys": {
-      "unavailable": "Sunucuda şifreleme anahtarı yok, bu yüzden anahtarlar burada kaydedilemez. Klinik sunucunun ayarlarını kullanır.",
-      "saved": "Anahtarlar kaydedildi",
-      "clear": "Kaldır",
-      "current": "Kayıtlı, sonu {{hint}} — değiştirilme: {{date}}",
-      "notSet": "Kayıtlı değil — klinik sunucunun ayarlarını kullanır",
-      "groups": {
-        "openai": {
-          "title": "OpenAI",
-          "hint": "Kliniğin asistan için kendi anahtarı. Kullanım kliniğin hesabına faturalanır.",
-          "confirmClear": {
-            "title": "OpenAI anahtarı kaldırılsın mı?",
-            "consequence": "Asistan sunucunun ayarlarına döner."
-          }
-        },
-        "whatsapp": {
-          "title": "WhatsApp Business",
-          "hint": "Kliniğin mesajlar ve hatırlatmalar için WhatsApp hesabı. Şablonun Meta tarafından onaylanmış olması gerekir.",
-          "confirmClear": {
-            "title": "WhatsApp bilgileri kaldırılsın mı?",
-            "consequence": "Mesajlar sunucunun ayarlarına döner."
-          }
-        }
-      },
-      "kinds": {
-        "openai_api_key": "API anahtarı",
-        "whatsapp_access_token": "Erişim belirteci",
-        "whatsapp_phone_number_id": "Telefon numarası kimliği",
-        "whatsapp_template_name": "Şablon adı",
-        "whatsapp_document_template_name": "Belge şablonu adı"
-      }
-    },
     "actions": {
       "tier": "Asgari onay",
       "tools": {
@@ -3264,6 +3373,40 @@
       "cancelTypedAbove": "Yazılı onay gerektiren iptal sayısı (şundan fazla)",
       "cancelTypedAboveHint": "Bundan fazla randevuyu tek seferde iptal etmek için onay ifadesinin yazılması gerekir."
     }
+  },
+  "secretKeys": {
+    "unavailable": "Sunucuda şifreleme anahtarı yok, bu yüzden anahtarlar burada kaydedilemez. Klinik sunucunun ayarlarını kullanır.",
+    "saved": "Anahtarlar kaydedildi",
+    "clear": "Kaldır",
+    "current": "Kayıtlı, sonu {{hint}} — değiştirilme: {{date}}",
+    "notSet": "Kayıtlı değil — klinik sunucunun ayarlarını kullanır",
+    "groups": {
+      "openai": {
+        "title": "OpenAI",
+        "hint": "Kliniğin asistan için kendi anahtarı. Kullanım kliniğin hesabına faturalanır.",
+        "confirmClear": {
+          "title": "OpenAI anahtarı kaldırılsın mı?",
+          "consequence": "Asistan sunucunun ayarlarına döner."
+        }
+      },
+      "whatsapp": {
+        "title": "WhatsApp Business",
+        "hint": "Kliniğin mesajlar ve hatırlatmalar için WhatsApp hesabı. Şablonun Meta tarafından onaylanmış olması gerekir.",
+        "confirmClear": {
+          "title": "WhatsApp bilgileri kaldırılsın mı?",
+          "consequence": "Mesajlar sunucunun ayarlarına döner."
+        }
+      }
+    },
+    "kinds": {
+      "openai_api_key": "API anahtarı",
+      "whatsapp_access_token": "Erişim belirteci",
+      "whatsapp_phone_number_id": "Telefon numarası kimliği",
+      "whatsapp_template_name": "Şablon adı",
+      "whatsapp_document_template_name": "Belge şablonu adı"
+    },
+    "messagesTitle": "Mesaj Hesabı",
+    "messagesSubtitle": "Mesajlar, hatırlatmalar ve giriş kodları için kliniğin kendi WhatsApp hesabı."
   },
   "duration": {
     "minutes_one": "{{count}} dakika",

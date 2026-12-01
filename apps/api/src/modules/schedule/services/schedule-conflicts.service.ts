@@ -1,12 +1,17 @@
-import { ConflictException, Inject, Injectable } from "@nestjs/common";
+import { BadRequestException, ConflictException, Inject, Injectable } from "@nestjs/common";
 import {
+  APPOINTMENT_ATTENDED_STATUSES,
   APPOINTMENT_STATUS,
   APPOINTMENT_RELEASED_STATUSES,
+  AUDIT_ACTION,
+  canTransitionAppointment,
   clinicLocale,
+  instantFromLocal,
   localDate,
   shortDate,
   NOTIFICATION_TEMPLATE,
   SCHEDULE_CONFLICT_ERROR,
+  SCHEDULE_ERROR,
   type ConflictingAppointment,
   type ScheduleConflictOptions,
 } from "@clinic/shared";
@@ -17,6 +22,9 @@ import { DATABASE, type Database } from "@api/database/database.module";
 import { appointments, clinics, patients } from "@api/database/schema";
 import { NotificationsService } from "@api/modules/notifications/services/notifications.service";
 import { timeIn } from "@api/common/lib/time";
+import { toAppointment } from "@api/common/lib/appointment-rows";
+import { APPOINTMENTS_ENTITY } from "@api/common/constants/audit-entities";
+import { AuditService } from "@api/modules/audit/services/audit.service";
 
 @Injectable()
 export class ScheduleConflictsService {
@@ -24,7 +32,21 @@ export class ScheduleConflictsService {
     @Inject(DATABASE) private readonly db: Database,
     private readonly scope: ClinicScopeService,
     private readonly notifications: NotificationsService,
+    private readonly audit: AuditService,
   ) {}
+
+  async requireNotPast(clinicId: string, from: Date): Promise<void> {
+    const [clinic] = await this.db
+      .select({ country: clinics.country, settings: clinics.settings })
+      .from(clinics)
+      .where(eq(clinics.id, clinicId))
+      .limit(1);
+    const zone = clinicLocale(clinic).timeZone;
+
+    if (from < instantFromLocal(localDate(new Date(), zone), 0, zone)) {
+      throw new BadRequestException(SCHEDULE_ERROR.IN_PAST);
+    }
+  }
 
   async findConflicts(
     clinicId: string,
@@ -48,7 +70,10 @@ export class ScheduleConflictsService {
           clinicId,
           and(
             doctorId ? eq(appointments.doctorId, doctorId) : undefined,
-            notInArray(appointments.status, [...APPOINTMENT_RELEASED_STATUSES]),
+            notInArray(appointments.status, [
+              ...APPOINTMENT_RELEASED_STATUSES,
+              ...APPOINTMENT_ATTENDED_STATUSES,
+            ]),
             lt(appointments.startsAt, window.to),
             sql`${appointments.startsAt} + make_interval(mins => ${appointments.durationMinutes}) > ${window.from.toISOString()}::timestamptz`,
           ),
@@ -104,16 +129,61 @@ export class ScheduleConflictsService {
     const locale = clinicLocale(clinic);
     const zone = locale.timeZone;
 
+    let cancelled = 0;
+
     for (const conflict of conflicts) {
-      await this.db
-        .update(appointments)
-        .set({
-          status: APPOINTMENT_STATUS.CANCELLED,
-          cancelledReason: reason,
-          updatedAt: new Date(),
-          updatedBy: actor.id,
-        })
-        .where(this.scope.where(appointments, actor.clinicId, eq(appointments.id, conflict.id)));
+      const [before] = await this.db
+        .select()
+        .from(appointments)
+        .where(this.scope.where(appointments, actor.clinicId, eq(appointments.id, conflict.id)))
+        .limit(1);
+
+      if (!before || !canTransitionAppointment(before.status, APPOINTMENT_STATUS.CANCELLED)) {
+        continue;
+      }
+
+      const changed = await this.db.transaction(async (tx) => {
+        const [after] = await tx
+          .update(appointments)
+          .set({
+            status: APPOINTMENT_STATUS.CANCELLED,
+            cancelledReason: reason,
+            updatedAt: new Date(),
+            updatedBy: actor.id,
+          })
+          .where(
+            this.scope.where(
+              appointments,
+              actor.clinicId,
+              eq(appointments.id, conflict.id),
+              eq(appointments.status, before.status),
+            ),
+          )
+          .returning();
+
+        if (after) {
+          await this.audit.record(
+            {
+              clinicId: actor.clinicId,
+              userId: actor.id,
+              action: AUDIT_ACTION.UPDATE,
+              entity: APPOINTMENTS_ENTITY,
+              entityId: after.id,
+              oldValue: toAppointment(before),
+              newValue: toAppointment(after),
+            },
+            tx,
+          );
+        }
+
+        return after !== undefined;
+      });
+
+      if (!changed) {
+        continue;
+      }
+
+      cancelled += 1;
 
       const startsAt = new Date(conflict.startsAt);
 
@@ -130,6 +200,6 @@ export class ScheduleConflictsService {
       });
     }
 
-    return conflicts.length;
+    return cancelled;
   }
 }

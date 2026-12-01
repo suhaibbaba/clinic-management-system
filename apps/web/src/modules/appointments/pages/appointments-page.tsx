@@ -42,10 +42,11 @@ import { ownDoctorFirst } from "@web/modules/appointments/lib/doctor-filter";
 import { QUEUE_STEP_MINUTES } from "@web/modules/appointments/lib/calendar-time";
 import {
   instantAt,
-  nextWorkWeek,
-  previousWorkWeek,
+  nextWeek,
+  previousWeek,
   todayIso,
-  workWeekDates,
+  weekDates,
+  weekStart,
 } from "@web/shared/lib/dates";
 import { setClinicTimeZone } from "@web/shared/lib/clinic-locale";
 import { DayQueue } from "@web/modules/appointments/components/day-queue";
@@ -86,6 +87,20 @@ export function AppointmentsPage(): JSX.Element {
   const [params, setParams] = useSearchParams();
 
   const range: Range = CALENDAR_RANGES.find((id) => id === params.get("view")) ?? "week";
+  const unknownRange = params.has("view") && range !== params.get("view");
+
+  useEffect(() => {
+    if (unknownRange) {
+      setParams(
+        (current) => {
+          const next = new URLSearchParams(current);
+          next.delete("view");
+          return next;
+        },
+        { replace: true },
+      );
+    }
+  }, [unknownRange, setParams]);
   const date = params.get("date") ?? todayIso();
   const doctorFilter = params.get("doctor") ?? "";
 
@@ -136,12 +151,12 @@ export function AppointmentsPage(): JSX.Element {
   const effectiveRange: Range = isMobile ? "day" : range;
 
   const open = openWeekdays(clinic.data?.workingHours);
-  const weekDays = openDaysOf(workWeekDates(date, todayIso()), open);
+  const weekDays = openDaysOf(weekDates(date), open);
 
   const calendarQuery = (day: string): CalendarQuery => ({
-    date: day,
+    date: effectiveRange === "week" ? weekStart(day) : day,
     range: effectiveRange,
-    ...(effectiveRange === "week" && { to: workWeekDates(day, todayIso()).at(-1) ?? day }),
+    ...(effectiveRange === "week" && { to: weekDates(day).at(-1) ?? day }),
     ...(effectiveDoctorId !== "" && { doctorId: effectiveDoctorId }),
   });
 
@@ -186,7 +201,7 @@ export function AppointmentsPage(): JSX.Element {
     settling,
   );
   const shownDate = shown.date;
-  const shownDays = openDaysOf(workWeekDates(shownDate, todayIso()), open);
+  const shownDays = openDaysOf(weekDates(shownDate), open);
   const shownColumns = doctorsOf(shown.doctorId);
   const shownAppointments = shown.feed?.appointments ?? [];
   const shownClosures = shown.feed?.closures ?? [];
@@ -226,7 +241,7 @@ export function AppointmentsPage(): JSX.Element {
       return stepOpenDay(day, direction, open);
     }
 
-    return direction === 1 ? nextWorkWeek(day, todayIso()) : previousWorkWeek(day);
+    return direction === 1 ? nextWeek(day) : previousWeek(day);
   };
 
   const step = (direction: -1 | 1): void => setDate(stepFrom(date, direction));

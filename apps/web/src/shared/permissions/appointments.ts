@@ -16,3 +16,9 @@ export const canOpenVisit = (can: Can): boolean => can("appointments.convertToVi
 export const canManageWaitingList = (can: Can): boolean => can("waiting-list.create");
 
 export const seesWholeClinic = (can: Can): boolean => can(RULE.ALL_CALENDARS);
+
+export const canOverrideAvailability = (can: Can): boolean => can(RULE.OVERRIDE_AVAILABILITY);
+
+export const canAddClosure = (can: Can): boolean => can("clinic-closures.create");
+
+export const canRemoveClosure = (can: Can): boolean => can("clinic-closures.remove");

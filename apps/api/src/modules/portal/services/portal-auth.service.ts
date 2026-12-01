@@ -48,6 +48,10 @@ export class PortalAuthService {
       resendAfterSeconds: PORTAL_CODE_RESEND_SECONDS,
     };
 
+    if (!(await this.notifications.settingsFor(clinic.id)).enabled) {
+      return { ...receipt, sent: false };
+    }
+
     if ((await this.patientsFor(clinic.id, phone)).length === 0) {
       this.logger.log("Portal code asked for a phone with no patient; nothing sent.");
       return receipt;

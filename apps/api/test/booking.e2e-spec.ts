@@ -1,6 +1,8 @@
 import { randomUUID } from "node:crypto";
 import {
+  APPOINTMENT_CANCELLATION,
   APPOINTMENT_STATUS,
+  AUDIT_ACTION,
   BOOKING_CONFIRMATION_MODE,
   NOTIFICATION_TEMPLATE,
   USER_ROLE,
@@ -16,10 +18,12 @@ import { and, eq, sql } from "drizzle-orm";
 import { hashCode } from "@api/common/lib/codes";
 import {
   appointments,
+  auditLog,
   bookingOtps,
   clinics,
   notificationsLog,
   patients,
+  translationOverrides,
 } from "@api/database/schema";
 import {
   createPatient,
@@ -124,7 +128,7 @@ describe("Public booking (e2e)", () => {
       .where(eq(clinics.id, clinic.id));
 
     const first = nextMonday();
-    mondays = [first, addDays(first, 7), addDays(first, 14), addDays(first, 21)];
+    mondays = [0, 7, 14, 21, 28, 35].map((days) => addDays(first, days));
   });
 
   afterAll(async () => {
@@ -514,7 +518,7 @@ describe("Public booking (e2e)", () => {
       expect(one["otpExpiresInSeconds"]).toBe(two["otpExpiresInSeconds"]);
     });
 
-    it("links a known number instead of creating a second record", async () => {
+    it("links a known number booked under the same name instead of creating a second record", async () => {
       const known = uniquePhone();
       const digits = known.replaceAll(/[^\d]/g, "");
 
@@ -523,7 +527,7 @@ describe("Public booking (e2e)", () => {
         phone: known,
       });
 
-      const token = await held({ phone: known, ...nameParts("اسم مختلف تماماً") });
+      const token = await held({ phone: known, ...nameParts("مريض قديم") });
 
       const [appointment] = await context.db
         .select({ patientId: appointments.patientId })
@@ -553,7 +557,7 @@ describe("Public booking (e2e)", () => {
         phone: `+970${national}`,
       });
 
-      const token = await held({ phone: `+972${national}`, ...nameParts("اسم مختلف") });
+      const token = await held({ phone: `+972${national}`, ...nameParts("مريض قديم") });
 
       const [appointment] = await context.db
         .select({ patientId: appointments.patientId })
@@ -561,6 +565,25 @@ describe("Public booking (e2e)", () => {
         .where(eq(appointments.id, appointmentIdOf(token)));
 
       expect(appointment?.patientId).toBe(patientId);
+    });
+
+    it("creates a patient flagged as sharing the phone when the name is someone else's", async () => {
+      const known = uniquePhone();
+      const patientId = await createPatient(context, receptionToken, {
+        ...nameParts("صاحب الرقم"),
+        phone: known,
+      });
+
+      const token = await held({ phone: known, ...nameParts("ابنة صاحب الرقم") });
+
+      const [row] = await context.db
+        .select({ id: patients.id, sharedPhone: patients.sharedPhone })
+        .from(appointments)
+        .innerJoin(patients, eq(patients.id, appointments.patientId))
+        .where(eq(appointments.id, appointmentIdOf(token)));
+
+      expect(row?.id).not.toBe(patientId);
+      expect(row?.sharedPhone).toBe(true);
     });
 
     it("flags a record it created itself, and attributes it to nobody", async () => {
@@ -859,6 +882,158 @@ describe("Public booking (e2e)", () => {
       });
 
       expect(response.statusCode).toBe(401);
+    });
+  });
+
+  describe("records and fallbacks", () => {
+    const auditsOf = (appointmentId: string) =>
+      context.db
+        .select({ action: auditLog.action, userId: auditLog.userId, newValue: auditLog.newValue })
+        .from(auditLog)
+        .where(and(eq(auditLog.entityId, appointmentId), eq(auditLog.clinicId, clinic.id)));
+
+    it("counts confirmed bookings toward the cap on live bookings", async () => {
+      const phone = uniquePhone();
+
+      for (let index = 0; index < 3; index += 1) {
+        await confirmed({ phone, ...nameParts("صاحب الحجوزات") });
+      }
+
+      const fourth = await book({ phone, ...nameParts("صاحب الحجوزات") });
+
+      expect(fourth.statusCode).toBe(403);
+    });
+
+    it("audits a cancellation through the link, by nobody, with its reason", async () => {
+      const token = await confirmed();
+
+      await context.app.inject({
+        method: "POST",
+        url: `/public/booking/manage/${token}/cancel`,
+        payload: {},
+      });
+
+      const entries = await auditsOf(appointmentIdOf(token));
+
+      expect(entries).toEqual(
+        expect.arrayContaining([
+          expect.objectContaining({
+            action: AUDIT_ACTION.UPDATE,
+            userId: null,
+            newValue: expect.objectContaining({
+              status: APPOINTMENT_STATUS.CANCELLED,
+              cancelledReason: APPOINTMENT_CANCELLATION.CANCELLED_BY_LINK,
+            }),
+          }),
+        ]),
+      );
+    });
+
+    it("audits a reschedule through the link and tells the patient the new time", async () => {
+      const token = await confirmed();
+      const appointmentId = appointmentIdOf(token);
+      const moved = freeSlot();
+
+      const response = await context.app.inject({
+        method: "POST",
+        url: `/public/booking/manage/${token}/reschedule`,
+        payload: { startsAt: moved },
+      });
+
+      expect(response.statusCode).toBe(200);
+
+      const entries = await auditsOf(appointmentId);
+
+      expect(entries.map((entry) => entry.newValue)).toEqual(
+        expect.arrayContaining([expect.objectContaining({ startsAt: moved })]),
+      );
+
+      const confirmations = await context.db
+        .select({ id: notificationsLog.id })
+        .from(notificationsLog)
+        .where(
+          and(
+            eq(notificationsLog.appointmentId, appointmentId),
+            eq(notificationsLog.template, NOTIFICATION_TEMPLATE.BOOKING_CONFIRMED),
+          ),
+        );
+
+      expect(confirmations.length).toBeGreaterThanOrEqual(2);
+    });
+
+    it("audits the staff answering a pending booking", async () => {
+      const token = await held();
+      const appointmentId = appointmentIdOf(token);
+
+      const response = await context.app.inject({
+        method: "PATCH",
+        url: `/appointments/pending-confirmation/${appointmentId}/confirm`,
+        headers: auth(receptionToken),
+      });
+
+      expect(response.statusCode).toBe(200);
+      expect(await auditsOf(appointmentId)).toEqual(
+        expect.arrayContaining([
+          expect.objectContaining({
+            action: AUDIT_ACTION.UPDATE,
+            userId: clinic.userIds[USER_ROLE.RECEPTIONIST],
+          }),
+        ]),
+      );
+    });
+
+    it("leaves the booking for the staff when no code can be sent", async () => {
+      await context.db
+        .update(clinics)
+        .set({
+          settings: {
+            ...settings(),
+            notifications: { enabled: false, remind24h: true, remind2h: true, templates: {} },
+          },
+        })
+        .where(eq(clinics.id, clinic.id));
+
+      try {
+        const response = await book();
+
+        expect(response.statusCode).toBe(201);
+        expect(response.json()).toMatchObject({ status: "pending_confirmation" });
+
+        const [otp] = await context.db
+          .select({ skippedAt: bookingOtps.skippedAt })
+          .from(bookingOtps)
+          .where(
+            eq(
+              bookingOtps.appointmentId,
+              appointmentIdOf(response.json<{ token: string }>().token),
+            ),
+          );
+
+        expect(otp?.skippedAt).not.toBeNull();
+      } finally {
+        await context.db
+          .update(clinics)
+          .set({ settings: settings() })
+          .where(eq(clinics.id, clinic.id));
+      }
+    });
+
+    it("hands the page the clinic's own wording for it", async () => {
+      await context.db.insert(translationOverrides).values([
+        { clinicId: clinic.id, language: "ar", key: "publicBooking.title", value: "احجز عندنا" },
+        { clinicId: clinic.id, language: "ar", key: "patients.title", value: "داخلي" },
+      ]);
+
+      const response = await context.app.inject({
+        method: "GET",
+        url: `/public/booking/${clinic.slug}`,
+      });
+
+      expect(
+        response.json<{ translations: Record<string, Record<string, string>> }>().translations,
+      ).toEqual({
+        ar: { title: "احجز عندنا" },
+      });
     });
   });
 

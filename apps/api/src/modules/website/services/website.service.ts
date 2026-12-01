@@ -5,6 +5,8 @@ import {
   NotFoundException,
   type OnModuleInit,
 } from "@nestjs/common";
+import { ConfigService } from "@nestjs/config";
+import { type Env } from "@api/config/env.schema";
 import {
   ALLOWED_CLINIC_LOGO_MIME_TYPES,
   CLINIC_MODULE,
@@ -56,10 +58,12 @@ type ClinicRow = Pick<
   | "longitude"
   | "workingHours"
   | "settings"
+  | "modules"
 >;
 
 const CLINIC_COLUMNS = {
   id: clinics.id,
+  modules: clinics.modules,
   name: clinics.name,
   slug: clinics.slug,
   logoKey: clinics.logoKey,
@@ -85,6 +89,7 @@ export class WebsiteService implements OnModuleInit {
     private readonly storage: StorageService,
     private readonly auditSnapshots: AuditSnapshotRegistry,
     private readonly clinicsService: ClinicsService,
+    private readonly config: ConfigService<Env, true>,
   ) {}
 
   onModuleInit(): void {
@@ -147,10 +152,6 @@ export class WebsiteService implements OnModuleInit {
     }
 
     const draft = readSiteDocument(row.draft);
-    const kept = new Set(siteDocumentImageKeys(draft));
-    const retired = row.published
-      ? siteDocumentImageKeys(readSiteDocument(row.published)).filter((key) => !kept.has(key))
-      : [];
 
     await this.db
       .update(siteContent)
@@ -162,10 +163,6 @@ export class WebsiteService implements OnModuleInit {
         updatedBy: actor.id,
       })
       .where(eq(siteContent.id, row.id));
-
-    for (const key of retired) {
-      await this.storage.deleteObject(key);
-    }
 
     return this.editor(actor);
   }
@@ -294,7 +291,9 @@ export class WebsiteService implements OnModuleInit {
         latitude: toNumber(clinic.latitude),
         longitude: toNumber(clinic.longitude),
         workingHours: clinic.workingHours,
-        bookingEnabled: bookingSettings(clinic.settings).enabled,
+        bookingEnabled:
+          clinic.modules.includes(CLINIC_MODULE.BOOKING) &&
+          bookingSettings(clinic.settings).enabled,
         chartTypes: await clinicChartTypes(this.db, clinic.id),
         locale,
       },
@@ -389,6 +388,10 @@ export class WebsiteService implements OnModuleInit {
       }
     }
 
+    if (!this.config.get("SINGLE_CLINIC_HOST_FALLBACK", { infer: true })) {
+      throw new NotFoundException("Clinic not found");
+    }
+
     const rows = await this.db
       .select(CLINIC_COLUMNS)
       .from(clinics)
@@ -422,6 +425,11 @@ export class WebsiteService implements OnModuleInit {
       throw new BadRequestException(
         isImage ? "Uploaded file size is outside the allowed range" : "Unsupported file type",
       );
+    }
+
+    if (!(await this.storage.hasSignatureOf(key, stored.mime as string))) {
+      await this.storage.deleteObject(key);
+      throw new BadRequestException("The file's contents do not match its type");
     }
   }
 }

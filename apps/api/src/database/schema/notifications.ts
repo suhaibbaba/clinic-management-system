@@ -36,6 +36,7 @@ export const notificationsLog = pgTable(
     status: notificationStatusEnum("status").notNull().default("queued"),
     error: text("error"),
     appointmentId: uuid("appointment_id").references(() => appointments.id),
+    scheduledFor: timestamp("scheduled_for", { withTimezone: true }),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (table) => [

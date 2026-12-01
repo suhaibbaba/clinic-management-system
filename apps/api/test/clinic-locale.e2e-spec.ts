@@ -167,4 +167,23 @@ describe("Clinic language and region (e2e)", () => {
     expect(row?.currency).toBe("TRY");
     expect((await patch({ currency: "TRY" })).statusCode).toBe(200);
   });
+
+  it("locks the country with the currency, and leaves the time zone free", async () => {
+    const moved = await patch({ country: "PS" });
+
+    expect(moved.statusCode).toBe(409);
+    expect(moved.json()).toMatchObject({ message: CLINIC_ERROR.COUNTRY_LOCKED });
+    expect((await patch({ country: "TR" })).statusCode).toBe(200);
+
+    const zoned = await patch({
+      settings: {
+        timezone: "Europe/London",
+        locale: { languages: ["tr", "en"], clock: "24h", weekStart: 1 },
+        documents: { language: "tr" },
+      },
+    });
+
+    expect(zoned.statusCode).toBe(200);
+    expect((await me()).clinic.locale.timeZone).toBe("Europe/London");
+  });
 });

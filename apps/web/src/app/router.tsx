@@ -339,7 +339,7 @@ export function AppRoutes(): JSX.Element {
         />
         <Route
           path="/billing/overdue"
-          element={<Navigate to="/patients?filter=balance" replace />}
+          element={<Navigate to="/patients?filter=overdue" replace />}
         />
         <Route path="/lab-orders" element={<Navigate to="/labs?tab=orders" replace />} />
         <Route path="/suppliers" element={<Navigate to="/inventory?tab=suppliers" replace />} />

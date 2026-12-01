@@ -7,10 +7,13 @@ type Dictionary = { readonly [key: string]: string | Dictionary };
 
 const DICTIONARIES: Record<LanguageCode, Dictionary> = { ar, en, tr };
 
+export type BookingOverrides = Partial<Record<LanguageCode, Readonly<Record<string, string>>>>;
+
 export interface BookingLocale {
   readonly language: LanguageCode;
   readonly primaryLanguage: LanguageCode;
   readonly clock: ClockFormat;
+  readonly overrides?: BookingOverrides | undefined;
 }
 
 let active: BookingLocale = {
@@ -28,12 +31,7 @@ export function bookingLocale(): BookingLocale {
 }
 
 export function t(key: string, vars?: Record<string, string | number>): string {
-  const value = key
-    .split(".")
-    .reduce<string | Dictionary | undefined>(
-      (node, part) => (typeof node === "object" ? node[part] : undefined),
-      DICTIONARIES[active.language],
-    );
+  const value = active.overrides?.[active.language]?.[key] ?? lookup(key);
 
   if (typeof value !== "string") {
     return key;
@@ -46,4 +44,13 @@ export function t(key: string, vars?: Record<string, string | number>): string {
   return value.replaceAll(/\{\{(\w+)\}\}/g, (match, name: string) =>
     name in vars ? String(vars[name]) : match,
   );
+}
+
+function lookup(key: string): string | Dictionary | undefined {
+  return key
+    .split(".")
+    .reduce<string | Dictionary | undefined>(
+      (node, part) => (typeof node === "object" ? node[part] : undefined),
+      DICTIONARIES[active.language],
+    );
 }

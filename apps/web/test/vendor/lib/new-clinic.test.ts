@@ -15,6 +15,7 @@ const filled = (patch: Partial<NewClinicValues> = {}): NewClinicValues => ({
     firstName: "سامر",
     lastName: "نصار",
     phone: "+970599123456",
+    email: "admin@alnoor.ps",
   },
   ...patch,
 });
@@ -28,11 +29,11 @@ const problems = (values: NewClinicValues): string[] => {
 };
 
 describe("the new clinic form's payload", () => {
-  it("trims, drops empty names and leaves out an empty password, email and domain", () => {
+  it("trims, drops empty names and leaves out an empty password and domain", () => {
     expect(newClinicPayload(filled())).toMatchObject({
       name: { ar: "عيادة النور" },
       domain: null,
-      admin: { email: null },
+      admin: { email: "admin@alnoor.ps" },
     });
     expect((newClinicPayload(filled()) as { admin: object }).admin).not.toHaveProperty("password");
     expect(problems(filled())).toEqual([]);
@@ -43,6 +44,10 @@ describe("the new clinic form's payload", () => {
 
     expect(problems(filled({ admin: admin("AdminPassword123") }))).toEqual([]);
     expect(problems(filled({ admin: admin("short") }))).toEqual(["admin.password"]);
+  });
+
+  it("requires the admin's email, where the sign-in code goes", () => {
+    expect(problems(filled({ admin: { ...filled().admin, email: " " } }))).toEqual(["admin.email"]);
   });
 
   it("strips a domain to its bare host, and lets the schema refuse one that is not a domain", () => {

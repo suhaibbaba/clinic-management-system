@@ -45,7 +45,12 @@ import {
 import { StorageService } from "@api/modules/storage/services/storage.service";
 import { ClinicHostService } from "@api/modules/auth/services/clinic-host.service";
 import { type RequestSite } from "@api/common/types/request-site";
-import { LOGO_CATEGORY } from "@api/modules/clinics/constants";
+import {
+  CLINIC_SETTINGS_CAPABILITY,
+  LOGO_CATEGORY,
+  STAFF_CLINIC_SETTINGS,
+} from "@api/modules/clinics/constants";
+import { PermissionsService } from "@api/modules/permissions/services/permissions.service";
 import { CLINICS_ENTITY } from "@api/common/constants/audit-entities";
 import {
   toClinic,
@@ -64,6 +69,7 @@ export class ClinicsService implements OnModuleInit {
     private readonly storage: StorageService,
     private readonly auditSnapshots: AuditSnapshotRegistry,
     private readonly hosts: ClinicHostService,
+    private readonly permissions: PermissionsService,
   ) {}
 
   onModuleInit(): void {
@@ -79,7 +85,18 @@ export class ClinicsService implements OnModuleInit {
   }
 
   async get(actor: AuthenticatedUser): Promise<Clinic> {
-    return this.withLogoUrl(await this.findOwnOrFail(actor.clinicId));
+    const clinic = await this.withLogoUrl(await this.findOwnOrFail(actor.clinicId));
+
+    if (await this.permissions.can(actor, CLINIC_SETTINGS_CAPABILITY)) {
+      return clinic;
+    }
+
+    return {
+      ...clinic,
+      settings: Object.fromEntries(
+        Object.entries(clinic.settings).filter(([key]) => STAFF_CLINIC_SETTINGS.includes(key)),
+      ),
+    };
   }
 
   async branding(site: RequestSite): Promise<ClinicBranding> {
@@ -249,6 +266,10 @@ export class ClinicsService implements OnModuleInit {
       return clinic ?? null;
     }
 
+    if (!this.hosts.singleClinicFallback) {
+      return null;
+    }
+
     const rows = await this.db
       .select(columns)
       .from(clinics)
@@ -297,8 +318,11 @@ export class ClinicsService implements OnModuleInit {
       CLINIC_ICONS.map(async (icon) => ({
         name: icon.name,
         mime: icon.mime,
-        uploadUrl: (await this.storage.createUploadUrl(iconKey(source, icon.name), icon.mime))
-          .uploadUrl,
+        uploadUrl: (
+          await this.storage.createUploadUrl(iconKey(source, icon.name), icon.mime, {
+            replace: true,
+          })
+        ).uploadUrl,
       })),
     );
 
@@ -343,12 +367,13 @@ export class ClinicsService implements OnModuleInit {
       throw new BadRequestException("settings.timezone is invalid");
     }
 
-    if (
-      input.currency !== undefined &&
-      input.currency !== existing.currency &&
-      (await this.hasRecordedMoney(actor.clinicId))
-    ) {
-      throw new ConflictException(CLINIC_ERROR.CURRENCY_LOCKED);
+    const currencyChanges = input.currency !== undefined && input.currency !== existing.currency;
+    const countryChanges = input.country !== undefined && input.country !== existing.country;
+
+    if ((currencyChanges || countryChanges) && (await this.hasRecordedMoney(actor.clinicId))) {
+      throw new ConflictException(
+        currencyChanges ? CLINIC_ERROR.CURRENCY_LOCKED : CLINIC_ERROR.COUNTRY_LOCKED,
+      );
     }
 
     const [row] = await this.db
@@ -416,6 +441,11 @@ export class ClinicsService implements OnModuleInit {
       throw new BadRequestException(
         isImage ? "Uploaded file size is outside the allowed range" : "Unsupported file type",
       );
+    }
+
+    if (!(await this.storage.hasSignatureOf(key, stored.mime as string))) {
+      await this.storage.deleteObject(key);
+      throw new BadRequestException("The file's contents do not match its type");
     }
   }
 

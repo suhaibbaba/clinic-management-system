@@ -41,7 +41,6 @@ export function newClinicPayload(values: NewClinicValues): unknown {
   const nameAr = values.name.ar.trim();
   const nameEn = values.name.en.trim();
   const domain = parseDomain(values.domain);
-  const email = values.admin.email.trim();
 
   return {
     name: { ...(nameAr && { ar: nameAr }), ...(nameEn && { en: nameEn }) },
@@ -55,7 +54,7 @@ export function newClinicPayload(values: NewClinicValues): unknown {
       firstName: values.admin.firstName.trim(),
       lastName: values.admin.lastName.trim(),
       phone: values.admin.phone.trim(),
-      email: email === "" ? null : email,
+      email: values.admin.email.trim(),
       ...(values.admin.password !== "" && { password: values.admin.password }),
     },
   };

@@ -10,6 +10,7 @@ export interface AccessTokenPayload {
   readonly sub: string;
   readonly clinicId: string;
   readonly role: UserRole;
+  readonly iat?: number;
 }
 
 export interface RequestWithUser {

@@ -1,4 +1,4 @@
-import { RULE } from "@clinic/shared";
+import { RULE, TIMELINE_TYPE_CAPABILITY, type TimelineEntryType } from "@clinic/shared";
 import type { Can } from "@web/shared/providers/session";
 
 const isClinical = (can: Can): boolean => can(RULE.PATIENTS_CLINICAL);
@@ -43,3 +43,6 @@ export const canDeleteProcedure = (can: Can): boolean => can("procedures.remove"
 export const canSeeDoctorPay = (can: Can): boolean => can("patient-settlement-status.list");
 
 export const canRecordVisit = (can: Can): boolean => can("visits.create");
+
+export const canSeeTimelineType = (can: Can, type: TimelineEntryType): boolean =>
+  can(TIMELINE_TYPE_CAPABILITY[type]);

@@ -487,6 +487,24 @@ export class PayTermsService implements OnModuleInit {
     }
   }
 
+  async requireMonthOpen(clinicId: string, month: PayrollMonth): Promise<void> {
+    const [row] = await this.db
+      .select({ month: payrollMonths.month })
+      .from(payrollMonths)
+      .where(
+        and(
+          eq(payrollMonths.clinicId, clinicId),
+          eq(payrollMonths.month, monthStart(month)),
+          isNull(payrollMonths.reversedAt),
+        ),
+      )
+      .limit(1);
+
+    if (row) {
+      throw new ConflictException(PAYROLL_ERROR.MONTH_CLOSED);
+    }
+  }
+
   private async requireNotPast(clinicId: string, month: PayrollMonth): Promise<void> {
     if (month < (await this.currentMonth(clinicId))) {
       throw new BadRequestException(PAYROLL_ERROR.PAST_MONTH);

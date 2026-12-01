@@ -1,11 +1,13 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import {
   createPatientSchema,
+  editPatientSchema,
   GENDERS,
   missingProfileFields,
   type ProfileCompletionField,
-  type CreatePatientInput,
+  type EditPatientInput,
   type PatientClinicalView,
+  type RegisterPatientInput,
 } from "@clinic/shared";
 import { useEffect, type JSX } from "react";
 import { Controller, useForm } from "react-hook-form";
@@ -21,6 +23,7 @@ import {
   Modal,
   PhoneInput,
   Select,
+  useConfirm,
   usePersonName,
   useToast,
 } from "@clinic/ui";
@@ -32,6 +35,7 @@ import { ellipsis } from "@web/i18n/ellipsis";
 import { formatList } from "@web/shared/lib/format";
 import { todayIso } from "@web/shared/lib/dates";
 import { fieldNeeds } from "@web/shared/lib/schema-fields";
+import { changedFields, isRenamed, sharedPhoneOwner } from "@web/modules/patients/lib/patient-edit";
 
 const need = fieldNeeds(createPatientSchema);
 
@@ -56,6 +60,7 @@ export function PatientFormModal({
   const createPatient = useCreatePatient();
   const updatePatient = useUpdatePatient(patient?.id ?? "");
   const displayName = usePersonName();
+  const { confirm, dialog } = useConfirm(`${testId}-shared-phone`);
   const doctors = useDoctors({ limit: 100 });
   const doctorChoices = (doctors.data?.items ?? [])
     .filter((doctor) => doctor.user.isActive || doctor.id === patient?.assignedDoctorId)
@@ -68,14 +73,15 @@ export function PatientFormModal({
     register,
     handleSubmit,
     reset,
-    formState: { errors, isSubmitting, isValid },
+    formState: { errors, isSubmitting, isValid, dirtyFields },
     control,
     watch,
     getValues,
     setValue,
-  } = useForm<CreatePatientInput>({
+    setError,
+  } = useForm<EditPatientInput>({
     mode: "onTouched",
-    resolver: zodResolver(createPatientSchema),
+    resolver: zodResolver(editing ? editPatientSchema : createPatientSchema),
   });
   const onlyDoctor = doctorChoices.length === 1 ? doctorChoices[0]?.value : undefined;
 
@@ -114,20 +120,55 @@ export function PatientFormModal({
     }
   }, [open, onlyDoctor, getValues, setValue]);
 
+  const register_ = async (values: RegisterPatientInput): Promise<void> => {
+    try {
+      const created = await createPatient.mutateAsync(values);
+      toast.success("patients.created");
+      onOpenChange(false);
+      onCreated?.(created.id);
+    } catch (error) {
+      const owner = sharedPhoneOwner(error);
+
+      if (owner === null) {
+        toast.error(...errorToast(error));
+        return;
+      }
+
+      confirm({
+        title: "patients.familyPhone.title",
+        titleValues: { name: owner.fullName },
+        consequences: [t("patients.familyPhone.family"), t("patients.familyPhone.otherwise")],
+        confirmLabel: "patients.familyPhone.confirm",
+        tone: "primary",
+        onConfirm: () => register_({ ...values, confirmSharedPhone: true }),
+      });
+    }
+  };
+
   const onSubmit = handleSubmit(
     async (values) => {
-      try {
-        if (editing) {
-          await updatePatient.mutateAsync(values);
-          toast.success("patients.updated");
-          onOpenChange(false);
-          return;
-        }
+      if (!editing) {
+        await register_({ ...values, middleName: values.middleName ?? "" });
+        return;
+      }
 
-        const created = await createPatient.mutateAsync(values);
-        toast.success("patients.created");
+      if (isRenamed(values, patient) && (values.middleName ?? "").trim() === "") {
+        setError("middleName", { type: "required" });
+        revealFirstError();
+        return;
+      }
+
+      const changes = changedFields(values, dirtyFields, patient);
+
+      if (Object.keys(changes).length === 0) {
         onOpenChange(false);
-        onCreated?.(created.id);
+        return;
+      }
+
+      try {
+        await updatePatient.mutateAsync(changes);
+        toast.success("patients.updated");
+        onOpenChange(false);
       } catch (error) {
         toast.error(...errorToast(error));
       }
@@ -389,6 +430,7 @@ export function PatientFormModal({
           </FormField>
         </div>
       </form>
+      {dialog}
     </Modal>
   );
 }

@@ -1,6 +1,6 @@
 import { z } from "zod";
 import type { LanguageCode } from "@shared/locale/languages";
-import { localized, type LocalizedText } from "@shared/locale/localized-text";
+import { localized, localizedTextSchema, type LocalizedText } from "@shared/locale/localized-text";
 import {
   NOTIFICATION_CHANNELS,
   NOTIFICATION_STATUSES,
@@ -34,7 +34,12 @@ export const notificationSettingsSchema = z.object({
   enabled: z.boolean().default(true),
   remind24h: z.boolean().default(true),
   remind2h: z.boolean().default(true),
-  templates: z.record(z.string(), z.string()).default({}),
+  templates: z
+    .record(
+      z.string(),
+      z.union([localizedTextSchema, z.string().transform((): LocalizedText => ({}))]),
+    )
+    .default({}),
 });
 export type NotificationSettings = z.infer<typeof notificationSettingsSchema>;
 
@@ -150,6 +155,18 @@ export function notificationSettings(settings: unknown): NotificationSettings {
         remind2h: true,
         templates: {},
       };
+}
+
+export function notificationTemplateBody(
+  settings: NotificationSettings,
+  template: NotificationTemplate,
+  language: LanguageCode,
+): string {
+  const custom = settings.templates[template]?.[language];
+
+  return typeof custom === "string" && custom.trim() !== ""
+    ? custom
+    : defaultNotificationTemplate(template, language);
 }
 
 export function renderTemplate(body: string, vars: Record<string, string>): string {

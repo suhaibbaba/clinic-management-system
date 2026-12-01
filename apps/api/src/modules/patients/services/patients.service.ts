@@ -1,7 +1,8 @@
-import { Inject, Injectable, type OnModuleInit } from "@nestjs/common";
+import { BadRequestException, Inject, Injectable, type OnModuleInit } from "@nestjs/common";
 import {
   joinPatientName,
-  type CreatePatientInput,
+  PATIENT_ERROR,
+  type RegisterPatientInput,
   type Money,
   type ListPatientsQuery,
   type Paginated,
@@ -9,6 +10,7 @@ import {
   type UpdatePatientInput,
 } from "@clinic/shared";
 import { and, asc, desc, eq, exists, gte, isNull, or, sql, type SQL } from "drizzle-orm";
+import { PatientArchiveHooks } from "@api/modules/patients/services/patient-archive-hooks.service";
 import { AuditSnapshotRegistry } from "@api/modules/audit/services/audit-snapshot.registry";
 import { LedgerService } from "@api/modules/billing/services/ledger.service";
 import { arabicNameSearch } from "@api/common/database/arabic-search";
@@ -18,7 +20,6 @@ import { type AuthenticatedUser } from "@api/common/types/authenticated-user";
 import { DATABASE, type Database } from "@api/database/database.module";
 import { patients, visits } from "@api/database/schema";
 import { PatientAccessService } from "@api/modules/patients/services/patient-access.service";
-import { type PatientRow } from "@api/modules/patients/lib/patient-access";
 import { PatientRegistrationService } from "@api/modules/patients/services/patient-registration.service";
 import { toClinicalView, toRoleView } from "@api/modules/patients/lib/patient-view";
 import { PATIENTS_ENTITY } from "@api/common/constants/audit-entities";
@@ -32,6 +33,7 @@ export class PatientsService implements OnModuleInit {
     private readonly registration: PatientRegistrationService,
     private readonly access: PatientAccessService,
     private readonly auditSnapshots: AuditSnapshotRegistry,
+    private readonly archiveHooks: PatientArchiveHooks,
   ) {}
 
   onModuleInit(): void {
@@ -55,6 +57,10 @@ export class PatientsService implements OnModuleInit {
 
     if (query.hasBalance && (await this.access.seesFinancialData(actor))) {
       filters.push(LedgerService.owesFilter(actor.clinicId, patients.id));
+    }
+
+    if (query.overdue && (await this.access.seesFinancialData(actor))) {
+      filters.push(LedgerService.overdueFilter(actor.clinicId, patients.id, undefined));
     }
 
     if (query.doctorId) {
@@ -149,8 +155,12 @@ export class PatientsService implements OnModuleInit {
     return toRoleView(row, await this.access.seesClinicalData(actor), balance);
   }
 
-  async create(actor: AuthenticatedUser, input: CreatePatientInput): Promise<PatientView> {
-    const row = await this.registration.insertPatient(this.db, actor, input);
+  async create(actor: AuthenticatedUser, input: RegisterPatientInput): Promise<PatientView> {
+    const { confirmSharedPhone, ...patient } = input;
+    const shared = patient.phone
+      ? await this.registration.warnOnSharedPhone(this.db, actor, patient.phone, confirmSharedPhone)
+      : false;
+    const row = await this.registration.insertPatient(this.db, actor, patient, shared);
 
     return toRoleView(row, await this.access.seesClinicalData(actor));
   }
@@ -160,22 +170,26 @@ export class PatientsService implements OnModuleInit {
     id: string,
     input: UpdatePatientInput,
   ): Promise<PatientView> {
-    const current = await this.scope.findOneOrFail<PatientRow>(patients, actor.clinicId, id);
+    const current = await this.access.requirePatient(actor, id);
     await this.access.requireDoctor(actor, input.assignedDoctorId);
     const name = {
       firstName: input.firstName ?? current.firstName,
       middleName: input.middleName === undefined ? current.middleName : input.middleName || null,
       lastName: input.lastName ?? current.lastName,
     };
+    const renamed =
+      name.firstName !== current.firstName ||
+      name.middleName !== current.middleName ||
+      name.lastName !== current.lastName;
+
+    if (renamed && name.middleName === null) {
+      throw new BadRequestException(PATIENT_ERROR.MIDDLE_NAME_REQUIRED);
+    }
 
     const [row] = await this.db
       .update(patients)
       .set({
-        ...(input.firstName !== undefined ||
-        input.middleName !== undefined ||
-        input.lastName !== undefined
-          ? { ...name, fullName: joinPatientName(name) }
-          : {}),
+        ...(renamed ? { ...name, fullName: joinPatientName(name) } : {}),
         ...(input.phone !== undefined && { phone: input.phone }),
         ...(input.whatsapp !== undefined && { whatsapp: input.whatsapp ?? null }),
         ...(input.dateOfBirth !== undefined && { dateOfBirth: input.dateOfBirth ?? null }),
@@ -205,11 +219,14 @@ export class PatientsService implements OnModuleInit {
   }
 
   async softDelete(actor: AuthenticatedUser, id: string): Promise<void> {
-    await this.scope.findOneOrFail<PatientRow>(patients, actor.clinicId, id);
+    await this.access.requirePatient(actor, id);
 
-    await this.db
-      .update(patients)
-      .set({ deletedAt: new Date(), updatedAt: new Date(), updatedBy: actor.id })
-      .where(this.scope.where(patients, actor.clinicId, eq(patients.id, id)));
+    await this.db.transaction(async (tx) => {
+      await tx
+        .update(patients)
+        .set({ deletedAt: new Date(), updatedAt: new Date(), updatedBy: actor.id })
+        .where(this.scope.where(patients, actor.clinicId, eq(patients.id, id)));
+      await this.archiveHooks.run(actor, id, tx);
+    });
   }
 }

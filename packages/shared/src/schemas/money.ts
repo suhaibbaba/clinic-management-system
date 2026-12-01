@@ -49,9 +49,10 @@ export function formatWholeMoney(
   separators: NumberSeparators = DEFAULT_NUMBER_SEPARATORS,
 ): string {
   const negative = amount.startsWith("-");
-  const [whole = "0"] = (negative ? amount.slice(1) : amount).split(".");
+  const [whole = "0", fraction = ""] = (negative ? amount.slice(1) : amount).split(".");
+  const rounded = String(BigInt(whole || "0") + (Number(fraction.charAt(0) || "0") >= 5 ? 1n : 0n));
 
-  return `${negative ? "-" : ""}${groupDigits(whole, separators.group)}`;
+  return `${negative && rounded !== "0" ? "-" : ""}${groupDigits(rounded, separators.group)}`;
 }
 
 export function formatCentsMoney(

@@ -7,6 +7,7 @@ import {
   HttpStatus,
   Param,
   Post,
+  Query,
   Req,
   Res,
   UseGuards,
@@ -28,6 +29,7 @@ import {
   PortalAttachmentParamDto,
   PortalBookingDto,
   PortalPatientParamDto,
+  PortalRecordQueryDto,
   PortalSlugParamDto,
   RequestPortalCodeDto,
   StartPortalSessionDto,
@@ -95,8 +97,9 @@ export class PortalController {
   record(
     @PortalSession() session: PortalSessionContext,
     @Param() params: PortalPatientParamDto,
+    @Query() query: PortalRecordQueryDto,
   ): Promise<PortalRecord> {
-    return this.records.record(session, params.patientId);
+    return this.records.record(session, params.patientId, query.language);
   }
 
   @Get("patients/:patientId/attachments/:attachmentId/link")

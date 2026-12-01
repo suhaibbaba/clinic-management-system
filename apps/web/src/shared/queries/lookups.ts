@@ -119,3 +119,23 @@ export function useDeleteLookupOption() {
     onSuccess: invalidate,
   });
 }
+
+export function useDeletedLookupOptions(
+  listKey: LookupListKey,
+  enabled: boolean,
+): UseQueryResult<LookupOption[]> {
+  return useQuery({
+    queryKey: [LOOKUPS_KEY, "deleted", listKey],
+    queryFn: () => lookupsApi.deleted(listKey),
+    enabled,
+  });
+}
+
+export function useRestoreLookupOption() {
+  const invalidate = useInvalidateLookups();
+
+  return useMutation({
+    mutationFn: (id: string) => lookupsApi.restore(id),
+    onSuccess: invalidate,
+  });
+}

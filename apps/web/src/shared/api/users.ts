@@ -1,4 +1,4 @@
-import type { ListUsersQuery, User, Paginated } from "@clinic/shared";
+import type { LanguageCode, ListUsersQuery, User, Paginated } from "@clinic/shared";
 import { apiRequest } from "@web/shared/lib/api-client";
 
 export const sendPasswordReset = (id: string): Promise<void> =>
@@ -14,3 +14,6 @@ export const listUsers = (query: Partial<ListUsersQuery>): Promise<Paginated<Use
       ...(query.isActive !== undefined && { isActive: query.isActive }),
     },
   });
+
+export const saveOwnLanguage = (id: string, language: LanguageCode): Promise<User> =>
+  apiRequest(`/users/${id}`, { method: "PATCH", body: { language } });

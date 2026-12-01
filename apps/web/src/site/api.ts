@@ -82,8 +82,8 @@ export const portalApi = {
 
   account: (): Promise<PortalAccount> => request(`${PORTAL_BASE}/account`),
 
-  record: (patientId: string): Promise<PortalRecord> =>
-    request(`${PORTAL_BASE}/patients/${encode(patientId)}`),
+  record: (patientId: string, language: string): Promise<PortalRecord> =>
+    request(`${PORTAL_BASE}/patients/${encode(patientId)}?language=${encode(language)}`),
 
   fileLink: (patientId: string, attachmentId: string): Promise<PortalFileLink> =>
     request(

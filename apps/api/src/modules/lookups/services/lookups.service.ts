@@ -10,6 +10,7 @@ import {
   AUDIT_ACTION,
   BODY_SIDE,
   FALLBACK_LANGUAGE,
+  LOOKUP_ERROR,
   LOOKUP_LIST,
   LOOKUP_LIST_KEYS,
   PAIRED_SIDES,
@@ -27,7 +28,7 @@ import {
   type SetLookupOptionsActiveInput,
   type UpdateLookupOptionInput,
 } from "@clinic/shared";
-import { and, asc, eq, inArray, isNull, sql, type SQL } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, isNotNull, isNull, sql, type SQL } from "drizzle-orm";
 import { AuditSnapshotRegistry } from "@api/modules/audit/services/audit-snapshot.registry";
 import { AuditService } from "@api/modules/audit/services/audit.service";
 import { ClinicScopeService } from "@api/common/database/clinic-scope.service";
@@ -262,6 +263,62 @@ export class LookupsService implements OnModuleInit {
       .where(this.scope.where(lookupOptions, actor.clinicId, eq(lookupOptions.id, id)));
   }
 
+  async deleted(actor: AuthenticatedUser, listKey: LookupListKey): Promise<LookupOption[]> {
+    const rows = await this.db
+      .select()
+      .from(lookupOptions)
+      .where(
+        and(
+          eq(lookupOptions.clinicId, actor.clinicId),
+          eq(lookupOptions.listKey, listKey),
+          isNotNull(lookupOptions.deletedAt),
+        ),
+      )
+      .orderBy(desc(lookupOptions.deletedAt));
+
+    return rows.map(toLookupOption);
+  }
+
+  async restore(actor: AuthenticatedUser, id: string): Promise<LookupOption> {
+    const [deleted] = await this.db
+      .select()
+      .from(lookupOptions)
+      .where(
+        and(
+          eq(lookupOptions.clinicId, actor.clinicId),
+          eq(lookupOptions.id, id),
+          isNotNull(lookupOptions.deletedAt),
+        ),
+      )
+      .limit(1);
+
+    if (!deleted) {
+      throw new NotFoundException("Resource not found");
+    }
+
+    const [{ next } = { next: 0 }] = await this.db
+      .select({ next: sql<number>`coalesce(max(${lookupOptions.sortOrder}), -1) + 1` })
+      .from(lookupOptions)
+      .where(
+        and(
+          eq(lookupOptions.clinicId, actor.clinicId),
+          eq(lookupOptions.listKey, deleted.listKey),
+          isNull(lookupOptions.deletedAt),
+        ),
+      );
+    const [row] = await this.db
+      .update(lookupOptions)
+      .set({ deletedAt: null, sortOrder: Number(next), updatedAt: new Date(), updatedBy: actor.id })
+      .where(and(eq(lookupOptions.clinicId, actor.clinicId), eq(lookupOptions.id, id)))
+      .returning();
+
+    if (!row) {
+      throw new Error("Failed to restore the list option");
+    }
+
+    return toLookupOption(row);
+  }
+
   async assertCode(clinicId: string, listKey: LookupListKey, code: string): Promise<void> {
     const [row] = await this.db
       .select({ isSystem: lookupOptions.isSystem })
@@ -388,7 +445,7 @@ export class LookupsService implements OnModuleInit {
     code: string,
   ): Promise<void> {
     const [clash] = await this.db
-      .select({ id: lookupOptions.id })
+      .select({ id: lookupOptions.id, deletedAt: lookupOptions.deletedAt })
       .from(lookupOptions)
       .where(
         and(
@@ -400,7 +457,12 @@ export class LookupsService implements OnModuleInit {
       .limit(1);
 
     if (clash) {
-      throw new ConflictException("An option with this code already exists in this list");
+      throw new ConflictException({
+        statusCode: 409,
+        error: "Conflict",
+        message: clash.deletedAt ? LOOKUP_ERROR.CODE_DELETED : LOOKUP_ERROR.CODE_TAKEN,
+        optionId: clash.id,
+      });
     }
   }
 }

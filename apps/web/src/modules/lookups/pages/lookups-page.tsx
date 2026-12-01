@@ -29,13 +29,16 @@ import { ToothSwatch } from "@web/shared/components/tooth-swatch";
 import { useToothStates } from "@web/shared/hooks/use-tooth-states";
 import {
   useDeleteLookupOption,
+  useDeletedLookupOptions,
   useLookupList,
+  useRestoreLookupOption,
   useReorderLookupOptions,
   useSetLookupOptionsActive,
   useUpdateLookupOption,
 } from "@web/shared/queries/lookups";
 import { errorToast } from "@web/shared/lib/api-error";
 import { useSession } from "@web/shared/providers/session";
+import { canRestoreLookupOption } from "@web/shared/permissions/lookups";
 import { cn } from "@clinic/ui/lib/cn";
 
 export function LookupsPage(): JSX.Element {
@@ -403,6 +406,8 @@ function LookupList({ listKey }: { readonly listKey: LookupListKey }): JSX.Eleme
         </>
       )}
 
+      <DeletedOptions listKey={listKey} />
+
       <LookupOptionModal
         data-testid="lookup-option-modal"
         open={adding || editing !== null}
@@ -415,5 +420,60 @@ function LookupList({ listKey }: { readonly listKey: LookupListKey }): JSX.Eleme
         }}
       />
     </section>
+  );
+}
+
+function DeletedOptions({ listKey }: { readonly listKey: LookupListKey }): JSX.Element | null {
+  const { t, i18n } = useTranslation();
+  const { can } = useSession();
+  const toast = useToast();
+  const mayRestore = canRestoreLookupOption(can);
+  const deleted = useDeletedLookupOptions(listKey, mayRestore);
+  const restore = useRestoreLookupOption();
+  const options = deleted.data ?? [];
+
+  if (!mayRestore || options.length === 0) {
+    return null;
+  }
+
+  const bringBack = async (option: LookupOption): Promise<void> => {
+    try {
+      await restore.mutateAsync(option.id);
+      toast.success("lookups.restored", { name: lookupLabel(option, i18n.language) });
+    } catch (error) {
+      toast.error(...errorToast(error));
+    }
+  };
+
+  return (
+    <div data-testid="lookup-deleted" className="mt-4 border-t border-line pt-4">
+      <h3 className="text-label font-medium text-ink-muted">{t("lookups.deletedTitle")}</h3>
+      <ul className="mt-2 flex flex-col gap-1">
+        {options.map((option) => (
+          <li
+            key={option.id}
+            data-testid={`lookup-deleted-${option.code}`}
+            className="flex items-center justify-between gap-3"
+          >
+            <span className="min-w-0">
+              <span className="block truncate text-value text-ink-subtle">
+                {lookupLabel(option, i18n.language)}
+              </span>
+              <Ltr className="text-label text-ink-subtle">{option.code}</Ltr>
+            </span>
+            <Button
+              size="sm"
+              variant="secondary"
+              icon={<Icon name="reset" />}
+              data-testid="lookup-deleted-restore"
+              isLoading={restore.isPending && restore.variables === option.id}
+              onClick={() => void bringBack(option)}
+            >
+              {t("lookups.restore")}
+            </Button>
+          </li>
+        ))}
+      </ul>
+    </div>
   );
 }

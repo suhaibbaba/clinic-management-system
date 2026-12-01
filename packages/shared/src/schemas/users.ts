@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { languageCodeSchema } from "@shared/locale/languages";
 import { USER_ROLES } from "@shared/enums";
 import { passwordSchema } from "@shared/schemas/auth";
 import {
@@ -50,7 +51,11 @@ export const createUserSchema = z
 export type CreateUserInput = z.infer<typeof createUserSchema>;
 
 export const updateUserSchema = z
-  .object(userWritableFields)
+  .object({
+    ...userWritableFields,
+    language: languageCodeSchema.nullable(),
+    currentPassword: z.string().min(1).max(256),
+  })
   .partial()
   .refine((input) => Object.keys(input).length > 0, "At least one field must be provided");
 export type UpdateUserInput = z.infer<typeof updateUserSchema>;

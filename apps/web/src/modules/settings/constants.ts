@@ -4,6 +4,7 @@ export const SETTINGS_VIEWS = [
   "website",
   "translations",
   "assistant",
+  "messages",
   "permissions",
   "audit",
 ] as const;

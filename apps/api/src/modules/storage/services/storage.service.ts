@@ -19,6 +19,7 @@ import {
   isNotFound,
 } from "@api/modules/storage/lib/storage";
 import { FetchedObject } from "@api/common/types/storage";
+import { matchesSignature, SIGNATURE_BYTES } from "@api/modules/storage/lib/file-signature";
 
 @Injectable()
 export class StorageService implements OnApplicationShutdown {
@@ -67,13 +68,26 @@ export class StorageService implements OnApplicationShutdown {
     return !hasDotSegment(key) && key.startsWith(`clinic/${clinicId}/${category}/`);
   }
 
-  async createUploadUrl(key: string, mime: string): Promise<SignedUpload> {
+  async createUploadUrl(
+    key: string,
+    mime: string,
+    { replace = false }: { readonly replace?: boolean } = {},
+  ): Promise<SignedUpload> {
     const ttl = this.config.get("STORAGE_UPLOAD_URL_TTL_SECONDS", { infer: true });
 
+    // Signing the type and create-only keeps a checked file from being overwritten through its own link.
     const uploadUrl = await getSignedUrl(
       this.client,
-      new PutObjectCommand({ Bucket: this.bucket, Key: key, ContentType: mime }),
-      { expiresIn: ttl },
+      new PutObjectCommand({
+        Bucket: this.bucket,
+        Key: key,
+        ContentType: mime,
+        ...(!replace && { IfNoneMatch: "*" }),
+      }),
+      {
+        expiresIn: ttl,
+        signableHeaders: new Set(replace ? ["content-type"] : ["content-type", "if-none-match"]),
+      },
     );
 
     return { key, uploadUrl, expiresAt: new Date(Date.now() + ttl * 1000) };
@@ -143,6 +157,27 @@ export class StorageService implements OnApplicationShutdown {
     } catch (error: unknown) {
       if (isNotFound(error)) {
         return null;
+      }
+
+      throw error;
+    }
+  }
+
+  async hasSignatureOf(key: string, mime: string): Promise<boolean> {
+    try {
+      const result = await this.client.send(
+        new GetObjectCommand({
+          Bucket: this.bucket,
+          Key: key,
+          Range: `bytes=0-${SIGNATURE_BYTES - 1}`,
+        }),
+      );
+      const bytes = await result.Body?.transformToByteArray();
+
+      return bytes !== undefined && matchesSignature(mime, bytes);
+    } catch (error: unknown) {
+      if (isNotFound(error)) {
+        return false;
       }
 
       throw error;

@@ -333,18 +333,65 @@ describe("Google sign-in (e2e)", () => {
       expect(errorOf(response)).toBe(AUTH_ERROR.GOOGLE_NO_ACCOUNT);
     });
 
-    it("is not offered on a clinic's host without its own keys, even with the server's", async () => {
-      const bare = await context.createClinic();
-      const bareHost = `admin.bare-${randomUUID().slice(0, 8)}.example.ps`;
-      await context.db.update(clinics).set({ appDomain: bareHost }).where(eq(clinics.id, bare.id));
+    describe("on a clinic's host without its own keys", () => {
+      let bare: TestClinic;
+      let bareHost: string;
 
-      const response = await context.app.inject({
-        method: "GET",
-        url: "/auth/methods",
-        headers: { host: bareHost },
+      const atBare = (url: string, cookie?: Cookie) =>
+        context.app.inject({
+          method: "GET",
+          url,
+          headers: { host: bareHost },
+          ...(cookie && { cookies: { [cookie.name]: cookie.value } }),
+        });
+
+      beforeAll(async () => {
+        bare = await context.createClinic();
+        bareHost = `admin.bare-${randomUUID().slice(0, 8)}.example.ps`;
+        await context.db
+          .update(clinics)
+          .set({ appDomain: bareHost })
+          .where(eq(clinics.id, bare.id));
       });
 
-      expect(response.json()).toEqual({ google: false });
+      it("falls back to the server's Google app, with a callback on the clinic's host", async () => {
+        expect((await atBare("/auth/methods")).json()).toEqual({ google: true });
+
+        const response = await atBare("/auth/google");
+        const location = new URL(response.headers.location as string);
+
+        expect(location.searchParams.get("client_id")).toBe(CLIENT_ID);
+        expect(location.searchParams.get("redirect_uri")).toBe(
+          `http://${bareHost}/api/auth/google/callback`,
+        );
+      });
+
+      it("still admits only that clinic's staff", async () => {
+        const signIn = async (userId: string) => {
+          const started = await atBare("/auth/google");
+          const location = new URL(started.headers.location as string);
+          const cookie = (started.cookies as Cookie[]).find((c) => c.name === GOOGLE_STATE_COOKIE);
+          googleAnswers({ id_token: idToken({ email: await emailOf(userId) }) });
+
+          return atBare(
+            `/auth/google/callback?code=abc&state=${location.searchParams.get("state")}`,
+            cookie,
+          );
+        };
+
+        expect(errorOf(await signIn(clinic.userIds[USER_ROLE.RECEPTIONIST]))).toBe(
+          AUTH_ERROR.GOOGLE_NO_ACCOUNT,
+        );
+        expect((await signIn(bare.userIds[USER_ROLE.RECEPTIONIST])).headers.location).toBe(
+          `http://${bareHost}/`,
+        );
+      });
+
+      it("is not offered when the server has no Google app either", async () => {
+        googleEnabled = false;
+
+        expect((await atBare("/auth/methods")).json()).toEqual({ google: false });
+      });
     });
   });
 });

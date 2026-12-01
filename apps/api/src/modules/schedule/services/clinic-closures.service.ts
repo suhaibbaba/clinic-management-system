@@ -99,6 +99,7 @@ export class ClinicClosuresService implements OnModuleInit {
     assertAnnualFitsOneYear(input.startsOn, input.endsOn, input.isAnnual);
 
     const window = await this.windowFor(actor.clinicId, input.startsOn, input.endsOn);
+    await this.conflicts.requireNotPast(actor.clinicId, window.from);
     const conflicting = await this.conflicts.assertClear(actor.clinicId, window, options);
 
     const [created] = await this.db
@@ -143,13 +144,19 @@ export class ClinicClosuresService implements OnModuleInit {
 
     assertAnnualFitsOneYear(startsOn, endsOn, isAnnual);
 
+    const changedWindow = await this.windowFor(actor.clinicId, startsOn, endsOn);
+
+    if (startsOn !== existing.startsOn) {
+      await this.conflicts.requireNotPast(actor.clinicId, changedWindow.from);
+    }
+
+    if (endsOn !== existing.endsOn) {
+      await this.conflicts.requireNotPast(actor.clinicId, new Date(changedWindow.to.getTime() - 1));
+    }
+
     const grew = startsOn < existing.startsOn || endsOn > existing.endsOn;
     const conflicting = grew
-      ? await this.conflicts.assertClear(
-          actor.clinicId,
-          await this.windowFor(actor.clinicId, startsOn, endsOn),
-          options,
-        )
+      ? await this.conflicts.assertClear(actor.clinicId, changedWindow, options)
       : [];
 
     await this.db

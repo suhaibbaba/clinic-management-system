@@ -12,6 +12,8 @@ import {
   ALLOWED_USER_PHOTO_MIME_TYPES,
   AUDIT_ACTION,
   MAX_USER_PHOTO_BYTES,
+  USER_ERROR,
+  USER_ROLE,
   type ConfirmUserPhotoInput,
   type CreateUserInput,
   type ListUsersQuery,
@@ -168,6 +170,14 @@ export class UsersService implements OnModuleInit {
   async update(actor: AuthenticatedUser, id: string, input: UpdateUserInput): Promise<User> {
     const existing = await this.findInClinicOrFail(actor.clinicId, id);
 
+    const identifierChanged =
+      (input.phone !== undefined && input.phone !== existing.phone) ||
+      (input.email !== undefined && (input.email ?? null) !== existing.email);
+
+    if (id === actor.id && identifierChanged) {
+      await this.requireCurrentPassword(actor.clinicId, existing, input.currentPassword);
+    }
+
     if (input.phone !== undefined || input.email !== undefined) {
       await this.assertIdentifiersAreFree(
         actor.clinicId,
@@ -189,6 +199,10 @@ export class UsersService implements OnModuleInit {
       !(await this.permissions.can(actor, "users.update"))
     ) {
       throw new ForbiddenException("Only an administrator changes a role, status or joining date");
+    }
+
+    if ((input.role !== undefined && input.role !== USER_ROLE.ADMIN) || input.isActive === false) {
+      await this.assertAnotherAdminRemains(actor.clinicId, existing);
     }
 
     if (id === actor.id) {
@@ -213,6 +227,8 @@ export class UsersService implements OnModuleInit {
         ...(input.role !== undefined && { role: input.role }),
         ...(input.isActive !== undefined && { isActive: input.isActive }),
         ...(input.joinedOn !== undefined && { joinedOn: input.joinedOn }),
+        ...(input.language !== undefined && { language: input.language }),
+        ...(identifierChanged && { passwordTokenHash: null, passwordTokenExpiresAt: null }),
         updatedAt: new Date(),
         updatedBy: actor.id,
       })
@@ -237,7 +253,36 @@ export class UsersService implements OnModuleInit {
     return this.presentOne(row);
   }
 
+  private async requireCurrentPassword(
+    clinicId: string,
+    user: UserRow,
+    currentPassword: string | undefined,
+  ): Promise<void> {
+    const identifiers = signInIdentifiers(user);
+
+    for (const identifier of identifiers) {
+      await this.loginThrottle.assertOpen(identifier, clinicId);
+    }
+
+    const matches =
+      user.passwordHash !== null &&
+      currentPassword !== undefined &&
+      (await this.passwordService.verify(user.passwordHash, currentPassword));
+
+    if (!matches) {
+      for (const identifier of identifiers) {
+        await this.loginThrottle.recordFailure(identifier, clinicId);
+      }
+
+      throw new ForbiddenException(USER_ERROR.CURRENT_PASSWORD);
+    }
+  }
+
   async resetPassword(actor: AuthenticatedUser, id: string, newPassword: string): Promise<void> {
+    if (id === actor.id) {
+      throw new ForbiddenException(USER_ERROR.OWN_PASSWORD_RESET);
+    }
+
     const target = await this.findInClinicOrFail(actor.clinicId, id);
 
     const passwordHash = await this.passwordService.hash(newPassword);
@@ -247,7 +292,7 @@ export class UsersService implements OnModuleInit {
       .set({ passwordHash, updatedAt: new Date(), updatedBy: actor.id })
       .where(this.scope.where(users, actor.clinicId, eq(users.id, id)));
 
-    await this.tokenService.revokeAllForUser(id);
+    await this.tokenService.revokeCredentialsOfUser(id);
 
     await this.auditService.record({
       clinicId: actor.clinicId,
@@ -283,11 +328,13 @@ export class UsersService implements OnModuleInit {
   }
 
   async softDelete(actor: AuthenticatedUser, id: string): Promise<void> {
-    await this.findInClinicOrFail(actor.clinicId, id);
+    const existing = await this.findInClinicOrFail(actor.clinicId, id);
 
     if (id === actor.id) {
       throw new BadRequestException("You cannot delete your own account");
     }
+
+    await this.assertAnotherAdminRemains(actor.clinicId, existing);
 
     await this.db.transaction(async (tx) => {
       const stamp = { deletedAt: new Date(), updatedAt: new Date(), updatedBy: actor.id };
@@ -312,6 +359,8 @@ export class UsersService implements OnModuleInit {
     id: string,
     input: PresignUserPhotoInput,
   ): Promise<PresignUserPhotoResponse> {
+    await this.assertOwnOrAdministered(actor, id);
+
     await this.findInClinicOrFail(actor.clinicId, id);
 
     const key = this.storage.buildClinicObjectKey({
@@ -335,6 +384,8 @@ export class UsersService implements OnModuleInit {
     id: string,
     input: ConfirmUserPhotoInput,
   ): Promise<User> {
+    await this.assertOwnOrAdministered(actor, id);
+
     const existing = await this.findInClinicOrFail(actor.clinicId, id);
 
     if (!this.storage.isClinicKeyOwnedBy(input.key, actor.clinicId, photoCategory(id))) {
@@ -356,6 +407,11 @@ export class UsersService implements OnModuleInit {
       );
     }
 
+    if (!(await this.storage.hasSignatureOf(input.key, stored.mime as string))) {
+      await this.storage.deleteObject(input.key);
+      throw new BadRequestException("The file's contents do not match its type");
+    }
+
     const row = await this.setPhotoKey(actor, id, input.key);
 
     if (existing.photoKey && existing.photoKey !== input.key) {
@@ -366,6 +422,8 @@ export class UsersService implements OnModuleInit {
   }
 
   async removePhoto(actor: AuthenticatedUser, id: string): Promise<User> {
+    await this.assertOwnOrAdministered(actor, id);
+
     const existing = await this.findInClinicOrFail(actor.clinicId, id);
     const row = await this.setPhotoKey(actor, id, null);
 
@@ -376,12 +434,39 @@ export class UsersService implements OnModuleInit {
     return this.presentOne(row);
   }
 
+  private async assertOwnOrAdministered(actor: AuthenticatedUser, id: string): Promise<void> {
+    if (id !== actor.id && !(await this.permissions.can(actor, "users.update"))) {
+      throw new ForbiddenException("Only an administrator changes another user's account");
+    }
+  }
+
   async findInClinicOrFail(clinicId: string, id: string): Promise<UserRow> {
     return this.scope.findOneOrFail<UserRow>(users, clinicId, id);
   }
 
   async signPhoto(key: string | null): Promise<string | null> {
     return key ? (await this.storage.createDownloadUrl(key)).url : null;
+  }
+
+  private async assertAnotherAdminRemains(clinicId: string, target: UserRow): Promise<void> {
+    if (target.role !== USER_ROLE.ADMIN || !target.isActive) {
+      return;
+    }
+
+    const [others] = await this.db
+      .select({ value: count() })
+      .from(users)
+      .where(
+        this.scope.where(
+          users,
+          clinicId,
+          and(eq(users.role, USER_ROLE.ADMIN), eq(users.isActive, true), ne(users.id, target.id)),
+        ),
+      );
+
+    if ((others?.value ?? 0) === 0) {
+      throw new ConflictException(USER_ERROR.LAST_ADMIN);
+    }
   }
 
   private async hasDoctorProfile(clinicId: string, userId: string): Promise<boolean> {

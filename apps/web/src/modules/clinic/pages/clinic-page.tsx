@@ -234,6 +234,19 @@ export function ClinicPage(): JSX.Element {
     return showSkeleton ? <SkeletonForm fields={6} /> : <></>;
   }
 
+  if (!canEdit) {
+    return (
+      <div data-testid="clinic-page" className="flex flex-col gap-5">
+        <section
+          data-testid="clinic-closures"
+          className="border border-line rounded-card bg-surface shadow-card p-4"
+        >
+          <ClosuresPanel />
+        </section>
+      </div>
+    );
+  }
+
   return (
     <div ref={form.formRef} data-testid="clinic-page" className="flex flex-col gap-5">
       <PageHeader
@@ -529,7 +542,7 @@ export function ClinicPage(): JSX.Element {
           data-testid="clinic-closures"
           className="border border-line rounded-card bg-surface shadow-card p-4"
         >
-          <ClosuresPanel canEdit={canEdit} />
+          <ClosuresPanel />
         </section>
 
         <AboutSection />

@@ -9,6 +9,7 @@ import { AppConfigModule } from "@api/config/config.module";
 import { DatabaseModule } from "@api/database/database.module";
 import { NotificationsModule } from "@api/modules/notifications/notifications.module";
 import { StorageModule } from "@api/modules/storage/storage.module";
+import { TranslationsModule } from "@api/modules/translations/translations.module";
 
 @Module({
   imports: [
@@ -17,6 +18,7 @@ import { StorageModule } from "@api/modules/storage/storage.module";
     NotificationsModule,
     AppointmentsModule,
     StorageModule,
+    TranslationsModule,
   ],
   controllers: [BookingController, PendingBookingsController],
   providers: [BookingService, BookingTokenService, PendingBookingsService],

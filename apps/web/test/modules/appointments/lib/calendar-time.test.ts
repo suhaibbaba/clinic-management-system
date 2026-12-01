@@ -1,43 +1,47 @@
-import { describe, expect, it } from "vitest";
+import { clinicLocale } from "@clinic/shared";
+import { afterEach, describe, expect, it } from "vitest";
 import { buildQueue } from "@web/modules/appointments/lib/calendar-time";
 import {
   addDays,
   instantAt,
   minutesOf,
-  nextWorkWeek,
-  previousWorkWeek,
-  workWeekDates,
+  nextWeek,
+  previousWeek,
+  weekDates,
 } from "@web/shared/lib/dates";
+import { activeClinicLocale, setClinicLocale } from "@web/shared/lib/clinic-locale";
 
 describe("calendar time", () => {
   describe("weeks", () => {
-    it("runs from the start day through the coming Thursday", () => {
-      expect(workWeekDates("2026-09-28", "2026-09-28")).toEqual([
+    const original = activeClinicLocale();
+
+    afterEach(() => setClinicLocale(original));
+
+    it("starts every week on the clinic's own first day", () => {
+      setClinicLocale({ ...original, weekStart: clinicLocale({ country: "PS" }).weekStart });
+
+      expect(weekDates("2026-09-30")).toEqual([
+        "2026-09-26",
+        "2026-09-27",
         "2026-09-28",
         "2026-09-29",
         "2026-09-30",
         "2026-10-01",
+        "2026-10-02",
       ]);
-      expect(workWeekDates("2026-10-01", "2026-09-28")).toEqual(["2026-10-01"]);
-      expect(workWeekDates("2026-10-02", "2026-09-28")).toHaveLength(7);
+
+      setClinicLocale({ ...original, weekStart: clinicLocale({ country: "TR" }).weekStart });
+
+      expect(weekDates("2026-09-30")[0]).toBe("2026-09-28");
+      expect(weekDates("2026-09-27")[0]).toBe("2026-09-21");
     });
 
-    it("stops a past week the day before today", () => {
-      expect(workWeekDates("2026-09-25", "2026-09-28")).toEqual([
-        "2026-09-25",
-        "2026-09-26",
-        "2026-09-27",
-      ]);
-    });
+    it("steps a whole week back and forth from any day in it", () => {
+      setClinicLocale({ ...original, weekStart: clinicLocale({ country: "PS" }).weekStart });
 
-    it("steps back and forth without skipping or repeating a day", () => {
-      const today = "2026-09-28";
-
-      expect(previousWorkWeek(today)).toBe("2026-09-25");
-      expect(previousWorkWeek("2026-09-25")).toBe("2026-09-18");
-      expect(nextWorkWeek("2026-09-18", today)).toBe("2026-09-25");
-      expect(nextWorkWeek("2026-09-25", today)).toBe(today);
-      expect(nextWorkWeek(today, today)).toBe("2026-10-02");
+      expect(nextWeek("2026-09-30")).toBe("2026-10-03");
+      expect(previousWeek("2026-09-30")).toBe("2026-09-19");
+      expect(previousWeek(nextWeek("2026-09-26"))).toBe("2026-09-26");
     });
 
     it("walks days across a month boundary", () => {

@@ -35,7 +35,12 @@ import { LookupsService } from "@api/modules/lookups/services/lookups.service";
 import { PatientAccessService } from "@api/modules/patients/services/patient-access.service";
 import { ProcedureCatalogService } from "@api/modules/patients/services/procedure-catalog.service";
 import { PERFORMED_PROCEDURES_ENTITY } from "@api/common/constants/audit-entities";
-import { toProcedure, ProcedureRow, toChartMark } from "@api/modules/patients/lib/procedures";
+import {
+  toProcedure,
+  ProcedureRow,
+  toChartMark,
+  assertDiscountWithin,
+} from "@api/modules/patients/lib/procedures";
 
 @Injectable()
 export class ProceduresService implements OnModuleInit {
@@ -163,8 +168,10 @@ export class ProceduresService implements OnModuleInit {
       await this.requireVisitOf(actor.clinicId, input.patientId, input.visitId, executor);
     }
 
-    const catalogItem = await this.catalog.requirePriced(actor.clinicId, input.procedureId);
+    const catalogItem = await this.catalog.requireBillable(actor.clinicId, input.procedureId);
     const price = input.price ?? catalogItem.defaultPrice;
+
+    assertDiscountWithin(price, input.discount);
 
     await this.assertMarksMatchSpecialty(actor.clinicId, catalogItem.specialtyId, input.chartMarks);
 
@@ -237,7 +244,12 @@ export class ProceduresService implements OnModuleInit {
     }
 
     const procedureId = input.procedureId ?? existing.procedureId;
-    const catalogItem = await this.catalog.requirePriced(actor.clinicId, procedureId);
+    const catalogItem =
+      procedureId === existing.procedureId
+        ? await this.catalog.requirePriced(actor.clinicId, procedureId)
+        : await this.catalog.requireBillable(actor.clinicId, procedureId);
+
+    assertDiscountWithin(input.price ?? existing.price, input.discount ?? existing.discount);
 
     if (input.chartMarks) {
       await this.assertMarksMatchSpecialty(
@@ -248,6 +260,27 @@ export class ProceduresService implements OnModuleInit {
     }
 
     return this.db.transaction(async (tx) => {
+      const price = input.price ?? existing.price;
+      const discount = input.discount ?? existing.discount;
+      const status = input.status ?? existing.status;
+
+      if (
+        price !== existing.price ||
+        discount !== existing.discount ||
+        status !== existing.status
+      ) {
+        await this.charges.assertAmendable(tx, {
+          clinicId: actor.clinicId,
+          patientId: existing.patientId,
+          performedProcedureId: existing.id,
+          price,
+          discount,
+          discountReason: input.discountReason ?? existing.discountReason,
+          status,
+          actorId: actor.id,
+        });
+      }
+
       const [row] = await tx
         .update(performedProcedures)
         .set({

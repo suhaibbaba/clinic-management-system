@@ -252,7 +252,8 @@
     "balanceSummary": "ملخص الحساب",
     "showMore": "عرض {{count}} أخرى",
     "showLess": "عرض أقل",
-    "drugCount": "عدد الأدوية: {{count}}"
+    "drugCount": "عدد الأدوية: {{count}}",
+    "cannotSend": "لا يمكننا إرسال الرموز الآن. يرجى الاتصال بالعيادة."
   },
   "editor": {
     "blocks": {

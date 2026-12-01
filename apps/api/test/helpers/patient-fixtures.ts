@@ -85,7 +85,7 @@ export async function createPatient(
     method: "POST",
     url: "/patients",
     headers: auth(token),
-    payload: { middleName: payload.firstName, ...payload },
+    payload: { middleName: payload.firstName, confirmSharedPhone: true, ...payload },
   });
 
   if (response.statusCode !== 201) {

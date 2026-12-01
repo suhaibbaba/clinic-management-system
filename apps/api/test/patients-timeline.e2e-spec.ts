@@ -1,4 +1,11 @@
-import { TIMELINE_ENTRY_TYPE, USER_ROLE, type UserRole } from "@clinic/shared";
+import {
+  CLINIC_MODULE,
+  PAYMENT_METHOD,
+  TIMELINE_ENTRY_TYPE,
+  USER_ROLE,
+  type UserRole,
+} from "@clinic/shared";
+import { appointments, doctors } from "@api/database/schema";
 import {
   createPatient,
   procedurePayload,
@@ -25,6 +32,7 @@ describe("Patient timeline (e2e)", () => {
 
   let patientId: string;
   let visitDate: string;
+  let otherDoctorId: string;
 
   beforeAll(async () => {
     context = await createTestContext();
@@ -102,6 +110,39 @@ describe("Patient timeline (e2e)", () => {
         status: "planned",
       },
     });
+
+    const payment = await context.app.inject({
+      method: "POST",
+      url: "/payments",
+      headers: auth(tokens[USER_ROLE.RECEPTIONIST]),
+      payload: { patientId, amount: "20.00", method: PAYMENT_METHOD.CASH },
+    });
+    expect(payment.statusCode).toBe(201);
+
+    const [other] = await context.db
+      .insert(doctors)
+      .values({
+        clinicId: clinic.id,
+        userId: clinic.userIds[USER_ROLE.ADMIN],
+        specialtyId: clinic.specialtyId,
+      })
+      .returning({ id: doctors.id });
+    otherDoctorId = other!.id;
+
+    await context.db.insert(appointments).values([
+      {
+        clinicId: clinic.id,
+        patientId,
+        doctorId: fixtures.doctorId,
+        startsAt: new Date(Date.now() - 86_400_000),
+      },
+      {
+        clinicId: clinic.id,
+        patientId,
+        doctorId: otherDoctorId,
+        startsAt: new Date(Date.now() - 4 * 86_400_000),
+      },
+    ]);
   });
 
   afterAll(async () => {
@@ -122,9 +163,12 @@ describe("Patient timeline (e2e)", () => {
 
     const { items, total } = response.json() as { items: Entry[]; total: number };
 
-    expect(total).toBe(4);
+    expect(total).toBe(7);
     expect(items.map((item) => item.type).sort()).toEqual(
       [
+        TIMELINE_ENTRY_TYPE.APPOINTMENT,
+        TIMELINE_ENTRY_TYPE.CHARGE,
+        TIMELINE_ENTRY_TYPE.PAYMENT,
         TIMELINE_ENTRY_TYPE.PRESCRIPTION,
         TIMELINE_ENTRY_TYPE.PROCEDURE,
         TIMELINE_ENTRY_TYPE.PROCEDURE,
@@ -152,8 +196,8 @@ describe("Patient timeline (e2e)", () => {
 
     expect(firstPage.items).toHaveLength(2);
     expect(secondPage.items).toHaveLength(2);
-    expect(firstPage.total).toBe(4);
-    expect(firstPage.totalPages).toBe(2);
+    expect(firstPage.total).toBe(8);
+    expect(firstPage.totalPages).toBe(4);
 
     const ids = [...firstPage.items, ...secondPage.items].map((item) => item.id);
     expect(new Set(ids).size).toBe(4);
@@ -180,9 +224,55 @@ describe("Patient timeline (e2e)", () => {
 
     expect(response.statusCode).toBe(200);
 
-    const { items, total } = response.json() as { items: Entry[]; total: number };
-    expect(items).toEqual([]);
-    expect(total).toBe(0);
+    const { items } = response.json() as { items: Entry[] };
+    expect(items.map((item) => item.type).sort()).toEqual(
+      [
+        TIMELINE_ENTRY_TYPE.APPOINTMENT,
+        TIMELINE_ENTRY_TYPE.APPOINTMENT,
+        TIMELINE_ENTRY_TYPE.CHARGE,
+        TIMELINE_ENTRY_TYPE.PAYMENT,
+      ].sort(),
+    );
+
+    const payment = items.find((item) => item.type === TIMELINE_ENTRY_TYPE.PAYMENT);
+    expect(payment?.detail).toMatchObject({ amount: "20.00", reversed: false });
+    expect(payment?.title).toBe(PAYMENT_METHOD.CASH);
+
+    const charge = items.find((item) => item.type === TIMELINE_ENTRY_TYPE.CHARGE);
+    expect(charge?.detail["amount"]).toBe("60.00");
+  });
+
+  it("keeps a doctor without every calendar to their own appointments", async () => {
+    const response = await timeline(USER_ROLE.DOCTOR, `?type=${TIMELINE_ENTRY_TYPE.APPOINTMENT}`);
+
+    const { items } = response.json() as { items: Entry[] };
+    expect(items.map((item) => item.detail["doctorId"])).toEqual([fixtures.doctorId]);
+  });
+
+  it("drops appointment entries while the appointments module is off", async () => {
+    const coreOnly = await context.createClinic({ modules: [] });
+    const adminToken = await context.login(coreOnly.phones[USER_ROLE.ADMIN]);
+    const own = await seedClinicFixtures(context, coreOnly, adminToken);
+    const patient = await createPatient(context, adminToken, {
+      ...nameParts("مريض بلا مواعيد"),
+      phone: uniquePhone(),
+    });
+    await context.db.insert(appointments).values({
+      clinicId: coreOnly.id,
+      patientId: patient,
+      doctorId: own.doctorId,
+      startsAt: new Date(),
+    });
+
+    const response = await context.app.inject({
+      method: "GET",
+      url: `/patients/${patient}/timeline?type=${TIMELINE_ENTRY_TYPE.APPOINTMENT}`,
+      headers: auth(adminToken),
+    });
+
+    expect(response.statusCode).toBe(200);
+    expect((response.json() as { items: Entry[] }).items).toEqual([]);
+    expect(CLINIC_MODULE.APPOINTMENTS).toBe("appointments");
   });
 
   it("cannot be widened by the type query parameter", async () => {

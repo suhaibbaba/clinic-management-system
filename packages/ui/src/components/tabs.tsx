@@ -1,4 +1,4 @@
-import type { JSX, ReactNode } from "react";
+import { useEffect, type JSX, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { useSearchParams } from "react-router-dom";
 import { PILL_BASE } from "@ui/components/badge";
@@ -129,6 +129,20 @@ export function useTabParam<TId extends string>(
   const [params, setParams] = useSearchParams();
   const raw = params.get(param);
   const active = ids.find((id) => id === raw) ?? fallback;
+  const unknown = raw !== null && ids.length > 0 && !ids.some((id) => id === raw);
+
+  useEffect(() => {
+    if (unknown) {
+      setParams(
+        (current) => {
+          const next = new URLSearchParams(current);
+          next.delete(param);
+          return next;
+        },
+        { replace: true },
+      );
+    }
+  }, [unknown, param, setParams]);
 
   const setActive = (id: TId): void => {
     setParams(

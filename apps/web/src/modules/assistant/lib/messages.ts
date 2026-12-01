@@ -114,7 +114,7 @@ export function outboundErrorKey(error: unknown): string {
   }
 
   if (message === CLINIC_SECRET_ERROR.UNAVAILABLE) {
-    return "assistantSettings.keys.unavailable";
+    return "secretKeys.unavailable";
   }
 
   return httpErrorKey(error);

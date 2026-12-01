@@ -110,6 +110,10 @@ export type ConflictingAppointment = z.infer<typeof conflictingAppointmentSchema
 
 export const SCHEDULE_CONFLICT_ERROR = "schedule_conflict";
 
+export const SCHEDULE_ERROR = {
+  IN_PAST: "schedule_in_past",
+} as const;
+
 export const scheduleConflictSchema = z.object({
   statusCode: z.literal(409),
   error: z.literal(SCHEDULE_CONFLICT_ERROR),

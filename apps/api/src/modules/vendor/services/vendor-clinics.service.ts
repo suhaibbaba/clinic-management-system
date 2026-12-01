@@ -62,6 +62,7 @@ import { PermissionsService } from "@api/modules/permissions/services/permission
 import { SecretsService } from "@api/modules/secrets/services/secrets.service";
 import { StorageService } from "@api/modules/storage/services/storage.service";
 import { conflictFor } from "@api/modules/vendor/lib/vendor-conflicts";
+import { clinicToday } from "@api/modules/vendor/lib/clinic-today";
 import { VENDOR_ENDING_SOON_DAYS, VENDOR_EVENT_LIMIT } from "@api/modules/vendor/constants";
 import { SubscriptionsService } from "@api/modules/vendor/services/subscriptions.service";
 
@@ -110,8 +111,7 @@ export class VendorClinicsService {
     };
   }
 
-  async overview(today: string = new Date().toISOString().slice(0, 10)): Promise<VendorOverview> {
-    const soon = addDays(today, VENDOR_ENDING_SOON_DAYS);
+  async overview(at: Date = new Date()): Promise<VendorOverview> {
     const live = sql`${clinics.deletedAt} is null`;
     const status = (value: string) =>
       count(sql`case when ${live} and ${subscriptions.status} = ${value} then 1 end`);
@@ -123,9 +123,6 @@ export class VendorClinicsService {
         grace: status(SUBSCRIPTION_STATUS.GRACE),
         suspended: status(SUBSCRIPTION_STATUS.SUSPENDED),
         cancelled: status(SUBSCRIPTION_STATUS.CANCELLED),
-        endingSoon: count(
-          sql`case when ${live} and ${subscriptions.status} in (${SUBSCRIPTION_STATUS.TRIAL}, ${SUBSCRIPTION_STATUS.ACTIVE}, ${SUBSCRIPTION_STATUS.GRACE}) and ${subscriptions.endsOn} <= ${soon} then 1 end`,
-        ),
         readOnly: count(
           sql`case when ${live} and ${inArray(subscriptions.status, [...READ_ONLY_SUBSCRIPTION_STATUSES])} then 1 end`,
         ),
@@ -134,6 +131,29 @@ export class VendorClinicsService {
       })
       .from(clinics)
       .leftJoin(subscriptions, eq(subscriptions.clinicId, clinics.id));
+    const ending = await this.db
+      .select({
+        endsOn: subscriptions.endsOn,
+        country: clinics.country,
+        settings: clinics.settings,
+      })
+      .from(subscriptions)
+      .innerJoin(clinics, eq(clinics.id, subscriptions.clinicId))
+      .where(
+        and(
+          isNull(clinics.deletedAt),
+          isNotNull(subscriptions.endsOn),
+          inArray(subscriptions.status, [
+            SUBSCRIPTION_STATUS.TRIAL,
+            SUBSCRIPTION_STATUS.ACTIVE,
+            SUBSCRIPTION_STATUS.GRACE,
+          ]),
+        ),
+      );
+    const endingSoon = ending.filter(
+      (row) =>
+        row.endsOn !== null && row.endsOn <= addDays(clinicToday(row, at), VENDOR_ENDING_SOON_DAYS),
+    ).length;
 
     return {
       clinics: row?.clinics ?? 0,
@@ -142,7 +162,7 @@ export class VendorClinicsService {
       grace: row?.grace ?? 0,
       suspended: row?.suspended ?? 0,
       cancelled: row?.cancelled ?? 0,
-      endingSoon: row?.endingSoon ?? 0,
+      endingSoon,
       readOnly: row?.readOnly ?? 0,
       unmanaged: row?.unmanaged ?? 0,
       removed: row?.removed ?? 0,

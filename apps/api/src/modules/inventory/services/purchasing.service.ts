@@ -865,6 +865,7 @@ export class PurchasingService implements OnModuleInit {
     actor: AuthenticatedUser,
     id: string,
     reason: string,
+    withReceipts = true,
   ): Promise<void> {
     const [invoice] = await tx
       .select()
@@ -934,6 +935,53 @@ export class PurchasingService implements OnModuleInit {
       },
       tx,
     );
+
+    if (withReceipts && invoice.kind === SUPPLIER_DOCUMENT_KIND.INVOICE) {
+      await this.voidReceiptsOf(
+        tx,
+        actor,
+        lines.map((line) => line.receiptLineId),
+        reason,
+      );
+    }
+  }
+
+  private async voidReceiptsOf(
+    tx: DatabaseExecutor,
+    actor: AuthenticatedUser,
+    receiptLineIds: readonly (string | null)[],
+    reason: string,
+  ): Promise<void> {
+    const ids = receiptLineIds.filter((id): id is string => id !== null);
+
+    if (ids.length === 0) {
+      return;
+    }
+
+    const receipts = await tx
+      .selectDistinct({ id: stockReceiptLines.receiptId })
+      .from(stockReceiptLines)
+      .where(inArray(stockReceiptLines.id, ids));
+
+    for (const { id } of receipts) {
+      const receipt = await this.lockReceipt(tx, actor.clinicId, id);
+      const [billedElsewhere] = await tx
+        .select({ id: supplierInvoiceLines.id })
+        .from(supplierInvoiceLines)
+        .innerJoin(supplierInvoices, eq(supplierInvoices.id, supplierInvoiceLines.invoiceId))
+        .innerJoin(stockReceiptLines, eq(stockReceiptLines.id, supplierInvoiceLines.receiptLineId))
+        .where(
+          and(
+            eq(stockReceiptLines.receiptId, receipt.id),
+            eq(supplierInvoices.status, PURCHASE_DOCUMENT_STATUS.POSTED),
+          ),
+        )
+        .limit(1);
+
+      if (receipt.status === PURCHASE_DOCUMENT_STATUS.POSTED && !billedElsewhere) {
+        await this.voidReceiptWithin(tx, actor, receipt, reason, true);
+      }
+    }
   }
 
   async voidReceiptWithin(
@@ -1070,7 +1118,7 @@ export class PurchasingService implements OnModuleInit {
         throw new ConflictException(PURCHASE_ERROR.VOID_DOCUMENT);
       }
 
-      await this.voidInvoiceWithin(tx, actor, invoice.id, reason);
+      await this.voidInvoiceWithin(tx, actor, invoice.id, reason, false);
     }
 
     const [reversal] = await this.voidReceiptWithin(tx, actor, receipt, reason, checkStock);

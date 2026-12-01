@@ -7,6 +7,7 @@ if (process.env["DATABASE_URL"]) {
 }
 process.env["JWT_SECRET"] ??= "test-only-jwt-secret-value-at-least-32-chars";
 process.env["LOG_LEVEL"] ??= "error";
+process.env["SINGLE_CLINIC_HOST_FALLBACK"] ??= "true";
 
 process.env["STORAGE_ENDPOINT"] ??= "http://localhost:9000";
 process.env["STORAGE_BUCKET"] ??= "clinic-test-files";

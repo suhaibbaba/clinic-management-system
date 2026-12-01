@@ -101,6 +101,11 @@ export class LabOrderAttachmentsService {
       );
     }
 
+    if (!(await this.storage.hasSignatureOf(input.key, stored.mime as string))) {
+      await this.storage.deleteObject(input.key);
+      throw new BadRequestException("The file's contents do not match its type");
+    }
+
     const [row] = await this.db
       .insert(labOrderAttachments)
       .values({

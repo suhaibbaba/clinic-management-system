@@ -1,7 +1,9 @@
 import { Inject, Injectable } from "@nestjs/common";
 import {
   addMoney,
+  DEFAULT_OVERDUE_AFTER_DAYS,
   formatMinorUnits,
+  OVERDUE_AFTER_DAYS_SETTING,
   LEDGER_ENTRY_KIND,
   subtractMoney,
   toMinorUnits,
@@ -29,7 +31,7 @@ import { clinicDocumentLanguage, inLanguage } from "@api/common/database/clinic-
 export class LedgerService {
   constructor(@Inject(DATABASE) private readonly db: Database) {}
 
-  static balanceOf(clinicId: string, patientId: PgColumn | string): SQL {
+  static balanceOf(clinicId: string, patientId: PgColumn | SQL | string): SQL {
     return sql`(
       coalesce((
         select sum(amount - discount) from charges
@@ -44,6 +46,47 @@ export class LedgerService {
 
   static owesFilter(clinicId: string, patientId: PgColumn): SQL {
     return sql`${LedgerService.balanceOf(clinicId, patientId)} > 0`;
+  }
+
+  static owingSince(clinicId: string, patientId: PgColumn | SQL | string): SQL {
+    return sql`coalesce(
+      (
+        select max(created_at) from payments
+        where clinic_id = ${clinicId} and patient_id = ${patientId} and deleted_at is null
+          and amount > 0 and reverses_id is null and reversed_at is null
+      ),
+      (
+        select min(created_at) from charges
+        where clinic_id = ${clinicId} and patient_id = ${patientId} and deleted_at is null
+          and reverses_id is null
+      )
+    )`;
+  }
+
+  static overdueFilter(
+    clinicId: string,
+    patientId: PgColumn | SQL | string,
+    afterDays: number | undefined,
+  ): SQL {
+    const days =
+      afterDays === undefined
+        ? sql`(
+            select case
+              when jsonb_typeof(settings -> ${OVERDUE_AFTER_DAYS_SETTING}::text) = 'number' then (
+                select case when days > 0 and days = floor(days) then days::int
+                  else ${DEFAULT_OVERDUE_AFTER_DAYS}::int end
+                from (select (settings ->> ${OVERDUE_AFTER_DAYS_SETTING}::text)::numeric as days) setting
+              )
+              else ${DEFAULT_OVERDUE_AFTER_DAYS}::int
+            end
+            from clinics where id = ${clinicId}
+          )`
+        : sql`${afterDays}::int`;
+
+    return sql`(
+      ${LedgerService.balanceOf(clinicId, patientId)} > 0
+      and ${LedgerService.owingSince(clinicId, patientId)} < now() - make_interval(days => ${days})
+    )`;
   }
 
   async balanceFor(clinicId: string, patientId: string): Promise<PatientBalance> {

@@ -1,4 +1,4 @@
-import { HttpException, HttpStatus, Inject, Injectable } from "@nestjs/common";
+import { BadRequestException, HttpException, HttpStatus, Inject, Injectable } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
 import {
   AUDIT_ACTION,
@@ -7,6 +7,7 @@ import {
   CLINIC_SECRET_KINDS,
   VENDOR_SECRET_KIND,
   VENDOR_SECRET_KINDS,
+  type ClinicSecretKind,
   type ClinicSecrets,
   type StoredSecretKind,
   type UpdateClinicSecretsInput,
@@ -31,14 +32,14 @@ export class SecretsService {
     private readonly audit: AuditService,
   ) {}
 
-  async status(clinicId: string): Promise<ClinicSecrets> {
+  async status(clinicId: string, kinds: readonly ClinicSecretKind[]): Promise<ClinicSecrets> {
     const rows = await this.rows(clinicId);
     const byKind = new Map(rows.map((row) => [row.kind, row]));
 
     return {
       encryptionAvailable: this.masterKey() !== null,
       secrets: Object.fromEntries(
-        CLINIC_SECRET_KINDS.map((kind) => {
+        kinds.map((kind) => {
           const row = byKind.get(kind);
 
           return [
@@ -54,8 +55,16 @@ export class SecretsService {
     };
   }
 
-  async update(actor: AuthenticatedUser, input: UpdateClinicSecretsInput): Promise<ClinicSecrets> {
-    const changes = CLINIC_SECRET_KINDS.flatMap((kind) =>
+  async update(
+    actor: AuthenticatedUser,
+    input: UpdateClinicSecretsInput,
+    kinds: readonly ClinicSecretKind[],
+  ): Promise<ClinicSecrets> {
+    if (CLINIC_SECRET_KINDS.some((kind) => input[kind] !== undefined && !kinds.includes(kind))) {
+      throw new BadRequestException("These keys are not set here");
+    }
+
+    const changes = kinds.flatMap((kind) =>
       input[kind] === undefined ? [] : [{ kind, value: input[kind] }],
     );
     const masterKey = this.masterKey();
@@ -129,7 +138,7 @@ export class SecretsService {
       }
     });
 
-    return this.status(actor.clinicId);
+    return this.status(actor.clinicId, kinds);
   }
 
   openAiKey(clinicId: string): Promise<string | null> {

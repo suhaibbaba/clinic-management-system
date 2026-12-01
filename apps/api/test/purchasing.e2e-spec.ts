@@ -16,7 +16,7 @@ import {
   type UserRole,
 } from "@clinic/shared";
 import { and, eq, sql } from "drizzle-orm";
-import { payrollMonths, stockMovements } from "@api/database/schema";
+import { payrollMonths, stockMovements, stockReceipts } from "@api/database/schema";
 import { auth, createTestContext, type TestClinic, type TestContext } from "@test/helpers/test-app";
 
 describe("Purchasing documents (e2e)", () => {
@@ -374,6 +374,55 @@ describe("Purchasing documents (e2e)", () => {
         { open: "0.00" },
       );
       expect(await owed(supplierId)).toBe("-100.00");
+    });
+
+    it("takes the receipt's stock and value back out when its invoice is voided", async () => {
+      const supplierId = await newSupplier();
+      const itemId = await newItem();
+      const received = (
+        await send("POST", "/purchases", {
+          supplierId,
+          date: today,
+          lines: [{ itemId, quantity: "3", unitPrice: "40" }],
+          invoice: {},
+        })
+      ).json() as PurchaseResult;
+      expect(await layers(itemId)).toEqual({ onHand: "3.000", unknown: "0.000", value: "120.00" });
+
+      const voided = await send(
+        "PATCH",
+        `/purchases/invoices/${received.invoiceId}/void`,
+        { reason: "فاتورة ملغاة" },
+        USER_ROLE.ADMIN,
+      );
+      expect(voided.statusCode).toBe(204);
+      expect(await layers(itemId)).toEqual({ onHand: "0.000", unknown: "0.000", value: "0.00" });
+      expect(await owed(supplierId)).toBe("0.00");
+
+      const [receipt] = await context.db
+        .select({ status: stockReceipts.status })
+        .from(stockReceipts)
+        .where(eq(stockReceipts.id, received.receiptId));
+      expect(receipt?.status).toBe("void");
+
+      const usedItem = await newItem();
+      const used = (
+        await send("POST", "/purchases", {
+          supplierId,
+          date: today,
+          lines: [{ itemId: usedItem, quantity: "1", unitPrice: "40" }],
+          invoice: {},
+        })
+      ).json() as PurchaseResult;
+      await send("POST", "/inventory/movements/consume", { itemId: usedItem, quantity: "1" });
+
+      const refused = await send(
+        "PATCH",
+        `/purchases/invoices/${used.invoiceId}/void`,
+        { reason: "فاتورة ملغاة" },
+        USER_ROLE.ADMIN,
+      );
+      expect(refused.json().message).toBe(STOCK_ERROR.INSUFFICIENT);
     });
 
     it("refuses to void a receipt that is invoiced or whose stock was used", async () => {

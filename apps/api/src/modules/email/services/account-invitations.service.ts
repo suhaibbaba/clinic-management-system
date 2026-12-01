@@ -1,4 +1,4 @@
-import { clinicLocale } from "@clinic/shared";
+import { AUTH_ERROR, clinicLocale } from "@clinic/shared";
 import { BadRequestException, Injectable, Logger, NotFoundException, Inject } from "@nestjs/common";
 import { and, eq, gt, isNull, sql } from "drizzle-orm";
 import type { PersonName } from "@clinic/shared";
@@ -115,7 +115,7 @@ export class AccountInvitationsService {
       .limit(1);
 
     if (!user) {
-      throw new BadRequestException("That link has expired or has already been used");
+      throw new BadRequestException(AUTH_ERROR.LINK_EXPIRED);
     }
 
     await this.db
@@ -128,7 +128,7 @@ export class AccountInvitationsService {
       })
       .where(eq(users.id, user.id));
 
-    await this.tokens.revokeAllForUser(user.id);
+    await this.tokens.revokeCredentialsOfUser(user.id);
   }
 
   private async issueAndSend(

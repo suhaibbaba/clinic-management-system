@@ -18,11 +18,17 @@ export interface NavGroup {
 }
 
 export const SETTINGS_VIEW_CAPABILITIES = {
-  clinic: ["clinics.update"],
+  clinic: [
+    "clinics.update",
+    "clinic-closures.create",
+    "clinic-closures.update",
+    "clinic-closures.remove",
+  ],
   dashboard: ["dashboard.layoutsByRole"],
   website: ["website.editor", "website-messages.list"],
   translations: ["translations.list"],
   assistant: ["ai-actions.settings"],
+  messages: ["message-secrets.status"],
   permissions: ["permissions.list"],
   audit: ["audit.list"],
 } as const satisfies Record<string, readonly string[]>;

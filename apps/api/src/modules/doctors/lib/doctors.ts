@@ -51,7 +51,7 @@ export interface DoctorJoinedRow {
   specialtyChartType: ChartType;
 }
 
-export function toDoctor(row: DoctorJoinedRow, photoUrl: string | null): Doctor {
+export function toDoctor(row: DoctorJoinedRow, photoUrl: string | null, contacts = true): Doctor {
   return {
     id: row.id,
     clinicId: row.clinicId,
@@ -64,8 +64,7 @@ export function toDoctor(row: DoctorJoinedRow, photoUrl: string | null): Doctor 
     user: {
       id: row.userId,
       name: row.userName,
-      phone: row.userPhone,
-      email: row.userEmail,
+      ...(contacts && { phone: row.userPhone, email: row.userEmail }),
       isActive: row.userIsActive,
       photoUrl,
     },

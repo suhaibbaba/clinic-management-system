@@ -1,20 +1,31 @@
 import { randomBytes } from "node:crypto";
 import { Inject, Injectable, Logger } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
-import { languageDirection, localized, PRODUCT_NAME, type LanguageCode } from "@clinic/shared";
+import {
+  ACCOUNT_EMAIL_KEY_PREFIX,
+  ACCOUNT_EMAIL_STRINGS,
+  languageDirection,
+  localized,
+  PRODUCT_NAME,
+  type AccountEmailMessage,
+  type AccountEmailStrings,
+  type LanguageCode,
+} from "@clinic/shared";
 import { type Env } from "@api/config/env.schema";
-import { EMAIL_PROVIDER, ACCOUNT_EMAIL_COPY, LOGO_CONTENT_ID } from "@api/modules/email/constants";
+import { EMAIL_PROVIDER, LOGO_CONTENT_ID } from "@api/modules/email/constants";
 import { type EmailProvider } from "@api/modules/email/lib/email-provider";
 import { renderEmail } from "@api/modules/email/lib/email-template";
 import { resendSender } from "@api/modules/email/lib/resend-sender";
 import { SecretsService } from "@api/modules/secrets/services/secrets.service";
 import { StorageService } from "@api/modules/storage/services/storage.service";
+import { TranslationsService } from "@api/modules/translations/services/translations.service";
 import {
   IssuedToken,
   hashToken,
   AccountEmailPurpose,
   AccountEmailRecipient,
   ClinicLetterhead,
+  filled,
 } from "@api/modules/email/lib/account-email";
 
 @Injectable()
@@ -26,6 +37,7 @@ export class AccountEmailService {
     private readonly config: ConfigService<Env, true>,
     private readonly storage: StorageService,
     private readonly secrets: SecretsService,
+    private readonly translations: TranslationsService,
   ) {}
 
   issueToken(): IssuedToken {
@@ -49,9 +61,13 @@ export class AccountEmailService {
       ? `https://${clinic.appDomain}`
       : this.config.get("PUBLIC_BASE_URL", { infer: true }).replace(/\/$/, "");
     const hours = this.config.get("EMAIL_LINK_TTL_HOURS", { infer: true });
-    const copy = ACCOUNT_EMAIL_COPY[clinic.language][purpose];
     const clinicName = localized(clinic.name, clinic.language);
     const who = localized(recipient.name, clinic.language);
+    const copy = filled(await this.copyFor(clinic, purpose), {
+      name: who,
+      clinic: clinicName,
+      hours,
+    });
     const logo = await this.logo(clinic.logoKey);
 
     const { html, text } = renderEmail({
@@ -60,8 +76,8 @@ export class AccountEmailService {
       direction: languageDirection(clinic.language),
       ...(logo ? { logoContentId: LOGO_CONTENT_ID } : {}),
       heading: copy.heading,
-      body: copy.body(who, clinicName, hours),
-      action: { label: copy.action, url: `${base}/${purpose}/${token}` },
+      body: [copy.greeting, copy.intro, copy.validity],
+      action: { label: copy.action ?? "", url: `${base}/${purpose}/${token}` },
       footer: copy.footer,
     });
 
@@ -71,7 +87,7 @@ export class AccountEmailService {
       to: recipient.email,
       fromName: clinicName,
       ...(clinic.email ? { replyTo: clinic.email } : {}),
-      subject: copy.subject(clinicName),
+      subject: copy.subject,
       html,
       text,
       ...(logo ? { attachments: [logo] } : {}),
@@ -84,9 +100,13 @@ export class AccountEmailService {
     code: string,
     minutes: number,
   ): Promise<void> {
-    const copy = ACCOUNT_EMAIL_COPY[clinic.language].loginCode;
     const clinicName = localized(clinic.name, clinic.language);
     const who = localized(recipient.name, clinic.language);
+    const copy = filled(await this.copyFor(clinic, "loginCode"), {
+      name: who,
+      clinic: clinicName,
+      minutes,
+    });
     const logo = await this.logo(clinic.logoKey);
 
     const { html, text } = renderEmail({
@@ -95,7 +115,7 @@ export class AccountEmailService {
       direction: languageDirection(clinic.language),
       ...(logo ? { logoContentId: LOGO_CONTENT_ID } : {}),
       heading: copy.heading,
-      body: copy.body(who, clinicName, minutes),
+      body: [copy.greeting, copy.intro, copy.validity],
       code,
       footer: copy.footer,
     });
@@ -106,7 +126,7 @@ export class AccountEmailService {
       to: recipient.email,
       fromName: clinicName,
       ...(clinic.email ? { replyTo: clinic.email } : {}),
-      subject: copy.subject(clinicName),
+      subject: copy.subject,
       html,
       text,
       ...(logo ? { attachments: [logo] } : {}),
@@ -120,19 +140,37 @@ export class AccountEmailService {
     url: string,
     hours: number,
   ): Promise<void> {
-    const copy = ACCOUNT_EMAIL_COPY[language].reset;
     const product = localized(PRODUCT_NAME, language);
+    const copy = filled(ACCOUNT_EMAIL_STRINGS[language].reset, { name, clinic: product, hours });
     const { html, text } = renderEmail({
       clinicName: product,
       language,
       direction: languageDirection(language),
       heading: copy.heading,
-      body: copy.body(name, product, hours),
-      action: { label: copy.action, url },
+      body: [copy.greeting, copy.intro, copy.validity],
+      action: { label: copy.action ?? "", url },
       footer: copy.footer,
     });
 
-    await this.provider.send({ to, fromName: product, subject: copy.subject(product), html, text });
+    await this.provider.send({ to, fromName: product, subject: copy.subject, html, text });
+  }
+
+  private async copyFor(
+    clinic: ClinicLetterhead,
+    purpose: keyof AccountEmailStrings,
+  ): Promise<AccountEmailMessage> {
+    const shipped = ACCOUNT_EMAIL_STRINGS[clinic.language][purpose];
+    const overrides =
+      (await this.translations.withPrefix(clinic.clinicId, ACCOUNT_EMAIL_KEY_PREFIX))[
+        clinic.language
+      ] ?? {};
+
+    return Object.fromEntries(
+      Object.entries(shipped).map(([field, text]) => [
+        field,
+        overrides[`${purpose}.${field}`] ?? text,
+      ]),
+    ) as unknown as AccountEmailMessage;
   }
 
   private async senderFor(clinic: ClinicLetterhead): Promise<EmailProvider> {

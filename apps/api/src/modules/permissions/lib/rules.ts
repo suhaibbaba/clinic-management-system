@@ -48,6 +48,7 @@ export const RULE_CAPABILITIES: readonly Capability[] = [
     [USER_ROLE.TECHNICIAN, USER_ROLE.RECEPTIONIST],
     CLINIC_MODULE.LABS,
   ),
+  rule(RULE.OVERRIDE_AVAILABILITY, "appointments", [], CLINIC_MODULE.APPOINTMENTS),
   rule(RULE.ALL_SCHEDULES, "doctors", [], CLINIC_MODULE.APPOINTMENTS),
   rule(RULE.ALL_NOTES, "notes", []),
   rule(RULE.DELETED_PAYMENTS, "payments", []),

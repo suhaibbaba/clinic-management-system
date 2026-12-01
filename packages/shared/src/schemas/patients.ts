@@ -40,6 +40,7 @@ export const patientClinicalViewSchema = z.object({
   notes: z.string().nullable(),
   assignedDoctorId: z.uuid().nullable(),
   profileIncomplete: z.boolean(),
+  sharedPhone: z.boolean(),
   createdAt: z.iso.datetime(),
   updatedAt: z.iso.datetime(),
   balance: signedMoneySchema.optional(),
@@ -57,7 +58,12 @@ export const patientPublicViewSchema = patientClinicalViewSchema
     phone: true,
     whatsapp: true,
     dateOfBirth: true,
+    gender: true,
+    address: true,
+    emergencyContactName: true,
+    emergencyContactPhone: true,
     assignedDoctorId: true,
+    sharedPhone: true,
     profileIncomplete: true,
   })
   .extend({ balance: signedMoneySchema.optional() });
@@ -87,6 +93,16 @@ const patientWritableFields = {
 
 export const createPatientSchema = z.object(patientWritableFields);
 export type CreatePatientInput = z.infer<typeof createPatientSchema>;
+
+export const registerPatientSchema = createPatientSchema.extend({
+  confirmSharedPhone: z.boolean().optional(),
+});
+export type RegisterPatientInput = z.infer<typeof registerPatientSchema>;
+
+export const editPatientSchema = createPatientSchema.extend({
+  middleName: nameParts.middleName.nullish().or(z.literal("")),
+});
+export type EditPatientInput = z.infer<typeof editPatientSchema>;
 
 export const updatePatientSchema = z
   .object(patientWritableFields)
@@ -124,6 +140,7 @@ export const listPatientsQuerySchema = paginationQuerySchema.extend({
   search: z.string().trim().min(1).max(120).optional(),
   gender: z.enum(GENDERS).optional(),
   hasBalance: z.stringbool().optional(),
+  overdue: z.stringbool().optional(),
   visitedSince: calendarDateSchema.optional(),
   doctorId: uuidSchema.optional(),
   sort: z.enum(PATIENT_SORTS).optional(),

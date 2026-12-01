@@ -7,6 +7,7 @@ import { RouteToolRegistry } from "@api/modules/ai/tools/route-tools";
 import { AuditSnapshotRegistry } from "@api/modules/audit/services/audit-snapshot.registry";
 import { AuditService } from "@api/modules/audit/services/audit.service";
 import { CapabilityRegistry } from "@api/modules/permissions/services/capability-registry.service";
+import { PermissionsService } from "@api/modules/permissions/services/permissions.service";
 
 process.env["DATABASE_URL"] ??= "postgres://nobody:nothing@127.0.0.1:1/none";
 
@@ -86,6 +87,7 @@ describe("a route the assistant must never reach", () => {
           provide: CapabilityRegistry,
           useValue: { keyFor: () => "users.list", get: () => undefined },
         },
+        { provide: PermissionsService, useValue: {} },
         { provide: AuditSnapshotRegistry, useValue: {} },
         { provide: AuditService, useValue: {} },
       ],

@@ -1,5 +1,5 @@
 import { Body, Controller, Get, Put } from "@nestjs/common";
-import { CLINIC_MODULE, USER_ROLE, type ClinicSecrets } from "@clinic/shared";
+import { AI_SECRET_KINDS, CLINIC_MODULE, USER_ROLE, type ClinicSecrets } from "@clinic/shared";
 import { Capability } from "@api/common/decorators/capability.decorator";
 import { CurrentUser } from "@api/common/decorators/current-user.decorator";
 import { Roles } from "@api/common/decorators/roles.decorator";
@@ -17,7 +17,7 @@ export class SecretsController {
   @Roles(USER_ROLE.ADMIN)
   @Capability("ai-secrets.status")
   status(@CurrentUser() actor: AuthenticatedUser): Promise<ClinicSecrets> {
-    return this.secrets.status(actor.clinicId);
+    return this.secrets.status(actor.clinicId, AI_SECRET_KINDS);
   }
 
   @Put()
@@ -27,6 +27,6 @@ export class SecretsController {
     @CurrentUser() actor: AuthenticatedUser,
     @Body() body: UpdateSecretsDto,
   ): Promise<ClinicSecrets> {
-    return this.secrets.update(actor, body);
+    return this.secrets.update(actor, body, AI_SECRET_KINDS);
   }
 }

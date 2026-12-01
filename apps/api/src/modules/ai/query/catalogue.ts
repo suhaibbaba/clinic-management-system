@@ -1,3 +1,5 @@
+import { COUNTRY_PRESETS, DEFAULT_COUNTRY } from "@clinic/shared";
+
 export interface ReadColumn {
   readonly name: string;
   readonly sql?: string;
@@ -23,9 +25,17 @@ const last4 = (column: string): ReadColumn => ({
   sql: `right(t.${column}, 4)`,
 });
 
+const presetZone = [
+  "CASE upper(c.country)",
+  ...Object.entries(COUNTRY_PRESETS).map(
+    ([country, preset]) => `WHEN '${country}' THEN '${preset.timeZone}'`,
+  ),
+  `ELSE '${COUNTRY_PRESETS[DEFAULT_COUNTRY].timeZone}' END`,
+].join(" ");
+
 const local = (column: string): ReadColumn => ({
   name: `${column}_local`,
-  sql: `t.${column} AT TIME ZONE coalesce(nullif(c.settings ->> 'timezone', ''), 'Asia/Hebron')`,
+  sql: `t.${column} AT TIME ZONE coalesce(nullif(c.settings ->> 'timezone', ''), ${presetZone})`,
   note: "clinic-local timestamp",
 });
 
@@ -313,7 +323,7 @@ export function renderReadSchema(): string {
     ].join("\n    AND ");
 
     return [
-      `CREATE VIEW ${READ_SCHEMA}.${view.name} AS`,
+      `CREATE VIEW ${READ_SCHEMA}.${view.name} WITH (security_barrier = true) AS`,
       "  SELECT",
       columns,
       `  FROM public.${view.from} t`,

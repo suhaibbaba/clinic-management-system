@@ -41,6 +41,7 @@ import { errorToast } from "@web/shared/lib/api-error";
 import { cn } from "@clinic/ui/lib/cn";
 import { ellipsis } from "@web/i18n/ellipsis";
 import { todayIso, toIsoDate } from "@web/shared/lib/dates";
+import { cancelledReasonLabel } from "@web/modules/appointments/lib/cancelled-reason";
 import { useNowMinute } from "@web/shared/hooks/use-now-minute";
 
 export interface AppointmentDrawerProps {
@@ -281,7 +282,7 @@ export function AppointmentDrawer({
             )}
             {appointment.cancelledReason && (
               <Field wide label={t("appointments.cancel.reason")}>
-                {appointment.cancelledReason}
+                {cancelledReasonLabel(appointment.cancelledReason, t)}
               </Field>
             )}
           </dl>

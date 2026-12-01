@@ -8,7 +8,7 @@ import { useEffect, type JSX } from "react";
 import { useForm } from "react-hook-form";
 import { revealFirstError } from "@web/shared/lib/form-errors";
 import { useTranslation } from "react-i18next";
-import { Button, FormField, Icon, Input, Modal, useToast } from "@clinic/ui";
+import { Button, FormField, Icon, Input, Modal, MoneyInput, useToast } from "@clinic/ui";
 import { Money } from "@web/shared/components/money";
 import { useReversePayment } from "@web/modules/billing/queries";
 import { errorToast } from "@web/shared/lib/api-error";
@@ -43,7 +43,7 @@ export function ReversePaymentModal({
 
   useEffect(() => {
     if (payment) {
-      reset({ reason: "" });
+      reset({ reason: "", amount: undefined });
     }
   }, [payment, reset]);
 
@@ -108,6 +108,24 @@ export function ReversePaymentModal({
             </>
           )}
         </p>
+
+        <FormField
+          label="billing.refundAmount"
+          htmlFor="reverse-amount"
+          hint="billing.refundAmountHint"
+          error={errors.amount}
+        >
+          <MoneyInput
+            placeholder={t("billing.refundWhole")}
+            id="reverse-amount"
+            data-testid="reverse-field-amount"
+            currency={currency}
+            hasError={Boolean(errors.amount)}
+            {...register("amount", {
+              setValueAs: (value: unknown) => (value === "" ? undefined : value),
+            })}
+          />
+        </FormField>
 
         <FormField label="billing.reason" htmlFor="reverse-reason" error={errors.reason}>
           <Input

@@ -1,4 +1,6 @@
-import { LATEST_YEAR, USER_ROLE, type UserRole } from "@clinic/shared";
+import { LATEST_YEAR, PATIENT_ERROR, USER_ROLE, type UserRole } from "@clinic/shared";
+import { eq } from "drizzle-orm";
+import { patients } from "@api/database/schema";
 import {
   createPatient,
   seedClinicFixtures,
@@ -135,9 +137,58 @@ describe("Patients (e2e)", () => {
       expect((await register("  ")).statusCode).toBe(400);
       expect((await register("خالد")).statusCode).toBe(201);
     });
+
+    it("asks for the father's name on an old file only when the name is edited", async () => {
+      const id = await createPatient(context, tokens[USER_ROLE.ADMIN], {
+        ...nameParts("ملف قديم بلا أب"),
+        phone: uniquePhone(),
+      });
+      await context.db.update(patients).set({ middleName: null }).where(eq(patients.id, id));
+      const edit = (payload: object) =>
+        context.app.inject({
+          method: "PATCH",
+          url: `/patients/${id}`,
+          headers: auth(tokens[USER_ROLE.RECEPTIONIST]),
+          payload,
+        });
+
+      expect((await edit({ address: "نابلس" })).statusCode).toBe(200);
+
+      const renamed = await edit({ firstName: "ملفات" });
+      expect(renamed.statusCode).toBe(400);
+      expect(renamed.json()).toMatchObject({ message: PATIENT_ERROR.MIDDLE_NAME_REQUIRED });
+
+      expect((await edit({ firstName: "ملفات", middleName: "يوسف" })).statusCode).toBe(200);
+    });
   });
 
   describe("phone", () => {
+    it("warns that a phone is someone else's, and registers on confirm as a family phone", async () => {
+      const register = (confirmSharedPhone?: boolean) =>
+        context.app.inject({
+          method: "POST",
+          url: "/patients",
+          headers: auth(tokens[USER_ROLE.RECEPTIONIST]),
+          payload: {
+            ...nameParts("سارة محمود العلي"),
+            phone: laylaPhone,
+            ...(confirmSharedPhone !== undefined && { confirmSharedPhone }),
+          },
+        });
+
+      const warned = await register();
+      expect(warned.statusCode).toBe(409);
+      expect(warned.json()).toMatchObject({
+        message: PATIENT_ERROR.PHONE_REGISTERED,
+        existingPatient: { fullName: names.layla },
+      });
+      expect(warned.json().existingPatient).not.toHaveProperty("notes");
+
+      const confirmed = await register(true);
+      expect(confirmed.statusCode).toBe(201);
+      expect(confirmed.json()).toMatchObject({ sharedPhone: true });
+    });
+
     it("registers patients without a phone, and two of them never clash", async () => {
       const first = await createPatient(context, tokens[USER_ROLE.RECEPTIONIST], {
         ...nameParts("مريض بلا هاتف أول"),
@@ -225,7 +276,12 @@ describe("Patients (e2e)", () => {
         "middleName",
         "phone",
         "profileIncomplete",
+        "sharedPhone",
         "whatsapp",
+        "gender",
+        "address",
+        "emergencyContactName",
+        "emergencyContactPhone",
       ];
 
       for (const role of [USER_ROLE.RECEPTIONIST]) {
@@ -240,8 +296,8 @@ describe("Patients (e2e)", () => {
         const body = response.json() as Record<string, unknown>;
 
         expect(Object.keys(body).sort()).toEqual([...publicFields, "balance"].sort());
-        expect(body).not.toHaveProperty("address");
         expect(body).not.toHaveProperty("notes");
+        expect(body).not.toHaveProperty("medicalHistory");
       }
     });
 
@@ -249,7 +305,7 @@ describe("Patients (e2e)", () => {
       const result = await search("خالد", USER_ROLE.RECEPTIONIST);
 
       for (const item of result.items) {
-        expect(item).not.toHaveProperty("address");
+        expect(item).not.toHaveProperty("notes");
       }
     });
   });

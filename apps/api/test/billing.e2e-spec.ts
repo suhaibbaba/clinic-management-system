@@ -1,4 +1,5 @@
 import {
+  TREATMENT_ERROR,
   PAYMENT_ERROR,
   PAYMENT_METHOD,
   PERFORMED_PROCEDURE_STATUS,
@@ -10,9 +11,9 @@ import {
   type PerformedProcedure,
   type Statement,
 } from "@clinic/shared";
-import { and, eq, isNull } from "drizzle-orm";
+import { and, eq, isNull, sql } from "drizzle-orm";
 import { PDFDocument } from "pdf-lib";
-import { charges } from "@api/database/schema";
+import { auditLog, charges, specialties } from "@api/database/schema";
 import { PermissionsService } from "@api/modules/permissions/services/permissions.service";
 import {
   createPatient,
@@ -23,6 +24,7 @@ import {
   nameParts,
 } from "@test/helpers/patient-fixtures";
 import { auth, createTestContext, type TestClinic, type TestContext } from "@test/helpers/test-app";
+import { backdateLedger } from "@test/helpers/backdate-ledger";
 
 describe("Billing", () => {
   let context: TestContext;
@@ -541,6 +543,8 @@ describe("Billing", () => {
       await recordProcedure(owing, { price: "300.00" });
       await recordProcedure(paid, { price: "80.00" });
       await pay(paid, "80.00");
+      await backdateLedger(context, owing, 2);
+      await backdateLedger(context, paid, 2);
 
       const response = await context.app.inject({
         method: "GET",
@@ -556,6 +560,249 @@ describe("Billing", () => {
       expect(ids).toContain(owing);
       expect(ids).not.toContain(paid);
       expect(page.items.find((item) => item.patientId === owing)?.balance).toBe("300.00");
+    });
+  });
+
+  describe("treatment prices against payments", () => {
+    const amend = (id: string, payload: Record<string, unknown>) =>
+      context.app.inject({
+        method: "PATCH",
+        url: `/performed-procedures/${id}`,
+        headers: auth(doctorToken),
+        payload,
+      });
+
+    const refund = (id: string, payload: Record<string, unknown>) =>
+      context.app.inject({
+        method: "POST",
+        url: `/payments/${id}/reverse`,
+        headers: auth(adminToken),
+        payload: { reason: "Refunded at the desk", ...payload },
+      });
+
+    it("refuses a discount larger than the price, in the schema, the service and the database", async () => {
+      const patientId = await newPatient();
+
+      const given = await context.app.inject({
+        method: "POST",
+        url: "/performed-procedures",
+        headers: auth(doctorToken),
+        payload: {
+          ...procedurePayload({
+            patientId,
+            doctorId: fixtures.doctorId,
+            procedureId: fixtures.catalogId,
+            tooth: 21,
+          }),
+          price: "50.00",
+          discount: "60.00",
+          discountReason: "Too generous",
+        },
+      });
+      expect(given.statusCode).toBe(400);
+
+      const fromCatalog = await context.app.inject({
+        method: "POST",
+        url: "/performed-procedures",
+        headers: auth(doctorToken),
+        payload: {
+          ...procedurePayload({
+            patientId,
+            doctorId: fixtures.doctorId,
+            procedureId: fixtures.catalogId,
+            tooth: 21,
+          }),
+          discount: "70.00",
+          discountReason: "Above the catalog price",
+        },
+      });
+      expect(fromCatalog.statusCode).toBe(400);
+      expect(fromCatalog.json()).toMatchObject({ message: TREATMENT_ERROR.DISCOUNT_ABOVE_PRICE });
+
+      const treatment = await recordProcedure(patientId, {
+        price: "100.00",
+        discount: "30.00",
+        discountReason: "Family",
+      });
+      const cheaper = await amend(treatment.id, { price: "20.00" });
+      expect(cheaper.statusCode).toBe(400);
+
+      await expect(
+        context.db.execute(
+          sql`update performed_procedures set discount = price + 1 where id = ${treatment.id}`,
+        ),
+      ).rejects.toThrow();
+    });
+
+    it("refuses to cancel or cheapen a treatment below what its payments cover", async () => {
+      const patientId = await newPatient();
+      const started = await recordProcedure(patientId, {
+        price: "60.00",
+        status: PERFORMED_PROCEDURE_STATUS.IN_PROGRESS,
+      });
+      const payment = await pay(patientId, "60.00");
+
+      const cancelled = await amend(started.id, { status: PERFORMED_PROCEDURE_STATUS.CANCELLED });
+      expect(cancelled.statusCode).toBe(409);
+      expect(cancelled.json()).toMatchObject({ message: TREATMENT_ERROR.PAID_ABOVE_PRICE });
+
+      const cheaper = await amend(started.id, { price: "40.00" });
+      expect(cheaper.statusCode).toBe(409);
+      expect((await balanceOf(patientId)).balance).toBe("0.00");
+
+      const tooMuch = await refund(payment.id, { amount: "70" });
+      expect(tooMuch.statusCode).toBe(409);
+      expect(tooMuch.json()).toMatchObject({ message: PAYMENT_ERROR.REFUND_EXCEEDS });
+
+      const partial = await refund(payment.id, { amount: "20" });
+      expect(partial.statusCode).toBe(201);
+      expect(partial.json()).toMatchObject({ amount: "-20.00", reversesId: payment.id });
+      expect((await balanceOf(patientId)).balance).toBe("20.00");
+
+      expect((await amend(started.id, { price: "40.00" })).statusCode).toBe(200);
+      expect((await balanceOf(patientId)).balance).toBe("0.00");
+
+      expect((await refund(payment.id, { amount: "40" })).statusCode).toBe(201);
+      expect((await refund(payment.id, {})).statusCode).toBe(400);
+      expect(
+        (await amend(started.id, { status: PERFORMED_PROCEDURE_STATUS.CANCELLED })).statusCode,
+      ).toBe(200);
+      expect((await balanceOf(patientId)).balance).toBe("0.00");
+
+      const audited = await context.db
+        .select()
+        .from(auditLog)
+        .where(and(eq(auditLog.entity, "payments"), eq(auditLog.entityId, payment.id)));
+      expect(audited.length).toBeGreaterThanOrEqual(2);
+    });
+
+    it("keeps an inactive catalog item or a revoked specialty off new treatments, not old ones", async () => {
+      const patientId = await newPatient();
+      const item = await context.app.inject({
+        method: "POST",
+        url: "/procedure-catalog",
+        headers: auth(adminToken),
+        payload: {
+          specialtyId: clinic.specialtyId,
+          code: `OFF-${uniquePhone()}`,
+          name: { en: "Retired work" },
+          defaultPrice: "80.00",
+        },
+      });
+      expect(item.statusCode).toBe(201);
+      const itemId = (item.json() as { id: string }).id;
+      const planned = await recordProcedure(patientId, {
+        procedureId: itemId,
+        status: PERFORMED_PROCEDURE_STATUS.PLANNED,
+      });
+
+      const off = await context.app.inject({
+        method: "PATCH",
+        url: `/procedure-catalog/${itemId}`,
+        headers: auth(adminToken),
+        payload: { isActive: false },
+      });
+      expect(off.statusCode).toBe(200);
+
+      const create = () =>
+        context.app.inject({
+          method: "POST",
+          url: "/performed-procedures",
+          headers: auth(doctorToken),
+          payload: {
+            ...procedurePayload({
+              patientId,
+              doctorId: fixtures.doctorId,
+              procedureId: itemId,
+              tooth: 22,
+            }),
+          },
+        });
+
+      const refused = await create();
+      expect(refused.statusCode).toBe(409);
+      expect(refused.json()).toMatchObject({ message: TREATMENT_ERROR.NOT_BILLABLE });
+      expect(
+        (await amend(planned.id, { status: PERFORMED_PROCEDURE_STATUS.IN_PROGRESS })).statusCode,
+      ).toBe(200);
+
+      const mine = await recordProcedure(patientId, { status: PERFORMED_PROCEDURE_STATUS.PLANNED });
+      expect((await amend(mine.id, { procedureId: itemId })).statusCode).toBe(409);
+
+      await context.db
+        .update(specialties)
+        .set({ isActive: false })
+        .where(eq(specialties.id, clinic.specialtyId));
+      try {
+        const revoked = await context.app.inject({
+          method: "POST",
+          url: "/performed-procedures",
+          headers: auth(doctorToken),
+          payload: procedurePayload({
+            patientId,
+            doctorId: fixtures.doctorId,
+            procedureId: fixtures.catalogId,
+            tooth: 23,
+          }),
+        });
+        expect(revoked.statusCode).toBe(409);
+        expect((await amend(mine.id, { status: PERFORMED_PROCEDURE_STATUS.DONE })).statusCode).toBe(
+          200,
+        );
+      } finally {
+        await context.db
+          .update(specialties)
+          .set({ isActive: true })
+          .where(eq(specialties.id, clinic.specialtyId));
+      }
+    });
+  });
+
+  describe("one overdue rule", () => {
+    it("counts from the last standing payment, or the first charge, past the window", async () => {
+      const fresh = await newPatient();
+      const old = await newPatient();
+      const paidLately = await newPatient();
+      const reversedOnly = await newPatient();
+
+      await recordProcedure(fresh, { price: "90.00" });
+      await recordProcedure(old, { price: "90.00" });
+      await recordProcedure(paidLately, { price: "90.00" });
+      await recordProcedure(reversedOnly, { price: "90.00" });
+      const reversed = await pay(reversedOnly, "30.00");
+      await backdateLedger(context, old, 40);
+      await backdateLedger(context, paidLately, 40);
+      await backdateLedger(context, reversedOnly, 40);
+      await pay(paidLately, "10.00");
+      const reversal = await context.app.inject({
+        method: "POST",
+        url: `/payments/${reversed.id}/reverse`,
+        headers: auth(adminToken),
+        payload: { reason: "Wrong patient" },
+      });
+      expect(reversal.statusCode).toBe(201);
+
+      const read = async (url: string): Promise<string[]> => {
+        const response = await context.app.inject({
+          method: "GET",
+          url,
+          headers: auth(adminToken),
+        });
+        expect(response.statusCode).toBe(200);
+        return (response.json() as Paginated<{ id?: string; patientId?: string }>).items.map(
+          (item) => item.patientId ?? item.id ?? "",
+        );
+      };
+
+      for (const ids of [
+        await read("/patients?overdue=true&limit=100"),
+        await read("/billing/overdue?limit=100"),
+      ]) {
+        expect(ids).toContain(old);
+        expect(ids).toContain(reversedOnly);
+        expect(ids).not.toContain(fresh);
+        expect(ids).not.toContain(paidLately);
+      }
     });
   });
 

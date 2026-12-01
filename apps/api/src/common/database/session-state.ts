@@ -7,6 +7,7 @@ export interface SessionState {
   readonly clinicId: string;
   readonly role: UserRole;
   readonly isActive: boolean;
+  readonly sessionsValidFrom: Date | null;
 }
 
 const FRESH_FOR_MS = 30_000;
@@ -21,7 +22,12 @@ export async function sessionState(db: Database, userId: string): Promise<Sessio
   }
 
   const [row] = await db
-    .select({ clinicId: users.clinicId, role: users.role, isActive: users.isActive })
+    .select({
+      clinicId: users.clinicId,
+      role: users.role,
+      isActive: users.isActive,
+      sessionsValidFrom: users.sessionsValidFrom,
+    })
     .from(users)
     .innerJoin(clinics, and(eq(clinics.id, users.clinicId), isNull(clinics.deletedAt)))
     .where(and(eq(users.id, userId), isNull(users.deletedAt)))

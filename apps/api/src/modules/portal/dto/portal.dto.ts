@@ -3,6 +3,7 @@ import {
   portalAttachmentParamSchema,
   portalBookingSchema,
   portalPatientParamSchema,
+  portalRecordQuerySchema,
   requestPortalCodeSchema,
   siteSlugParamSchema,
   startPortalSessionSchema,
@@ -15,6 +16,8 @@ export class RequestPortalCodeDto extends createZodDto(requestPortalCodeSchema) 
 export class StartPortalSessionDto extends createZodDto(startPortalSessionSchema) {}
 
 export class PortalPatientParamDto extends createZodDto(portalPatientParamSchema) {}
+
+export class PortalRecordQueryDto extends createZodDto(portalRecordQuerySchema) {}
 
 export class PortalAttachmentParamDto extends createZodDto(portalAttachmentParamSchema) {}
 

@@ -9,6 +9,8 @@ import {
 import {
   LOOKUP_LIST,
   PAYMENT_ERROR,
+  formatMinorUnits,
+  toMinorUnits,
   type CreatePaymentInput,
   type ListPaymentsQuery,
   type Paginated,
@@ -16,9 +18,8 @@ import {
   type PaymentHolder,
   type ReversePaymentInput,
 } from "@clinic/shared";
-import { desc, eq, sql, type SQL } from "drizzle-orm";
+import { and, desc, eq, isNull, sql, type SQL } from "drizzle-orm";
 import { AuditSnapshotRegistry } from "@api/modules/audit/services/audit-snapshot.registry";
-import { negate } from "@api/common/lib/money";
 import { ClinicScopeService } from "@api/common/database/clinic-scope.service";
 import { toLimitOffset, toPaginated } from "@api/common/database/pagination";
 import { type AuthenticatedUser } from "@api/common/types/authenticated-user";
@@ -186,17 +187,30 @@ export class PaymentsService implements OnModuleInit {
         throw new BadRequestException("This payment has already been reversed");
       }
 
-      await tx
-        .update(payments)
-        .set({ reversedAt: new Date(), updatedAt: new Date(), updatedBy: actor.id })
-        .where(eq(payments.id, original.id));
+      const [refunded] = await tx
+        .select({ total: sql<string>`coalesce(-sum(${payments.amount}), 0)::text` })
+        .from(payments)
+        .where(and(eq(payments.reversesId, original.id), isNull(payments.deletedAt)));
+      const remaining = toMinorUnits(original.amount) - toMinorUnits(refunded?.total ?? "0");
+      const amount = input.amount ? toMinorUnits(input.amount) : remaining;
+
+      if (amount > remaining) {
+        throw new ConflictException(PAYMENT_ERROR.REFUND_EXCEEDS);
+      }
+
+      if (amount === remaining) {
+        await tx
+          .update(payments)
+          .set({ reversedAt: new Date(), updatedAt: new Date(), updatedBy: actor.id })
+          .where(eq(payments.id, original.id));
+      }
 
       const [row] = await tx
         .insert(payments)
         .values({
           clinicId: original.clinicId,
           patientId: original.patientId,
-          amount: negate(original.amount),
+          amount: formatMinorUnits(-amount),
           method: original.method,
           note: input.reason,
           receiptNumber: null,

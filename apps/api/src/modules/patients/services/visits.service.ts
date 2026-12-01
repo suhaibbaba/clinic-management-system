@@ -22,11 +22,18 @@ import { ClinicScopeService } from "@api/common/database/clinic-scope.service";
 import { toLimitOffset, toPaginated } from "@api/common/database/pagination";
 import { type AuthenticatedUser } from "@api/common/types/authenticated-user";
 import { DATABASE, type Database, type DatabaseExecutor } from "@api/database/database.module";
-import { attachments, doctors, performedProcedures, visits } from "@api/database/schema";
+import {
+  attachments,
+  doctors,
+  performedProcedures,
+  prescriptions,
+  visits,
+} from "@api/database/schema";
 import {
   ATTACHMENTS_ENTITY,
   PAYMENTS_ENTITY,
   PERFORMED_PROCEDURES_ENTITY,
+  PRESCRIPTIONS_ENTITY,
   VISITS_ENTITY,
 } from "@api/common/constants/audit-entities";
 import { PaymentsService } from "@api/modules/billing/services/payments.service";
@@ -272,9 +279,16 @@ export class VisitsService implements OnModuleInit {
         .from(attachments)
         .where(this.scope.where(attachments, actor.clinicId, eq(attachments.visitId, id)))
     ).map((row) => row.id);
+    const prescriptionIds = (
+      await this.db
+        .select({ id: prescriptions.id })
+        .from(prescriptions)
+        .where(this.scope.where(prescriptions, actor.clinicId, eq(prescriptions.visitId, id)))
+    ).map((row) => row.id);
     const dependants = [
       ...procedureIds.map((entityId) => ({ entity: PERFORMED_PROCEDURES_ENTITY, entityId })),
       ...attachmentIds.map((entityId) => ({ entity: ATTACHMENTS_ENTITY, entityId })),
+      ...prescriptionIds.map((entityId) => ({ entity: PRESCRIPTIONS_ENTITY, entityId })),
     ];
     const before = await Promise.all(
       dependants.map(({ entity, entityId }) =>
@@ -294,6 +308,10 @@ export class VisitsService implements OnModuleInit {
         .update(attachments)
         .set({ deletedAt: now, updatedAt: now, updatedBy: actor.id })
         .where(this.scope.where(attachments, actor.clinicId, eq(attachments.visitId, id)));
+      await tx
+        .update(prescriptions)
+        .set({ deletedAt: now, updatedAt: now, updatedBy: actor.id })
+        .where(this.scope.where(prescriptions, actor.clinicId, eq(prescriptions.visitId, id)));
       await tx
         .update(visits)
         .set({ deletedAt: now, updatedAt: now, updatedBy: actor.id })

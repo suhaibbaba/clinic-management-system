@@ -2,6 +2,7 @@ import { AUTH_ERROR, USER_ROLE, type UserRole } from "@clinic/shared";
 import { desc, eq, sql } from "drizzle-orm";
 import { loginCodes, loginThrottles, refreshTokens, users } from "@api/database/schema";
 import { REFRESH_COOKIE_NAME } from "@api/modules/auth/lib/refresh-cookie";
+import { REFRESH_REUSE_GRACE_MS } from "@api/modules/auth/constants";
 import { loginThrottleKey } from "@api/modules/auth/lib/login-throttle";
 import { EMAIL_PROVIDER } from "@api/modules/email/constants";
 import { type EmailProvider, type OutboundEmail } from "@api/modules/email/lib/email-provider";
@@ -129,6 +130,34 @@ describe("Auth (e2e)", () => {
       expect((await login(phone)).statusCode).toBe(200);
     });
 
+    it("remembers the language a staff member chose, across devices", async () => {
+      const other = await context.createClinic();
+      const technician = await context.login(other.phones[USER_ROLE.TECHNICIAN]);
+      const me = async () =>
+        (
+          await context.app.inject({ method: "GET", url: "/me", headers: auth(technician) })
+        ).json() as { language: string | null };
+
+      expect((await me()).language).toBeNull();
+
+      const chosen = await context.app.inject({
+        method: "PATCH",
+        url: `/users/${other.userIds[USER_ROLE.TECHNICIAN]}`,
+        headers: auth(technician),
+        payload: { language: "en" },
+      });
+      expect(chosen.statusCode).toBe(200);
+      expect((await me()).language).toBe("en");
+
+      const unknown = await context.app.inject({
+        method: "PATCH",
+        url: `/users/${other.userIds[USER_ROLE.TECHNICIAN]}`,
+        headers: auth(technician),
+        payload: { language: "xx" },
+      });
+      expect(unknown.statusCode).toBe(400);
+    });
+
     it("ends a deactivated user's session at once, not when the access token expires", async () => {
       const other = await context.createClinic();
       const admin = await context.login(other.phones[USER_ROLE.ADMIN]);
@@ -223,35 +252,53 @@ describe("Auth (e2e)", () => {
       expect(profile.json()).toMatchObject({ role: USER_ROLE.DOCTOR, clinicId: clinic.id });
     });
 
-    it("revokes the whole session when a rotated token is replayed", async () => {
+    const refreshWith = (token: string) =>
+      context.app.inject({
+        method: "POST",
+        url: "/auth/refresh",
+        headers: withCookie(token),
+        payload: {},
+      });
+
+    it("answers two tabs refreshing the same token at once with one successor", async () => {
       const loggedIn = await login(clinic.phones[USER_ROLE.RECEPTIONIST]);
       const firstToken = refreshCookie(loggedIn)?.value ?? "";
 
-      const rotated = await context.app.inject({
-        method: "POST",
-        url: "/auth/refresh",
-        headers: withCookie(firstToken),
-        payload: {},
-      });
+      const [left, right] = await Promise.all([refreshWith(firstToken), refreshWith(firstToken)]);
+      const successor = refreshCookie(left)?.value ?? "";
+
+      expect(left.statusCode).toBe(200);
+      expect(right.statusCode).toBe(200);
+      expect(refreshCookie(right)?.value).toBe(successor);
+      expect((await refreshWith(successor)).statusCode).toBe(200);
+    });
+
+    it("gives a token replayed within the grace window the successor already issued", async () => {
+      const loggedIn = await login(clinic.phones[USER_ROLE.RECEPTIONIST]);
+      const firstToken = refreshCookie(loggedIn)?.value ?? "";
+
+      const rotated = await refreshWith(firstToken);
+      const replay = await refreshWith(firstToken);
+
+      expect(replay.statusCode).toBe(200);
+      expect(refreshCookie(replay)?.value).toBe(refreshCookie(rotated)?.value);
+    });
+
+    it("revokes the whole session when a rotated token is replayed after the grace window", async () => {
+      const loggedIn = await login(clinic.phones[USER_ROLE.RECEPTIONIST]);
+      const firstToken = refreshCookie(loggedIn)?.value ?? "";
+
+      const rotated = await refreshWith(firstToken);
       const rotatedToken = refreshCookie(rotated)?.value ?? "";
+      const later = Date.now() + REFRESH_REUSE_GRACE_MS + 1_000;
+      const clock = jest.spyOn(Date, "now").mockReturnValue(later);
 
-      const replay = await context.app.inject({
-        method: "POST",
-        url: "/auth/refresh",
-        headers: withCookie(firstToken),
-        payload: {},
-      });
-
-      expect(replay.statusCode).toBe(401);
-
-      const afterReuse = await context.app.inject({
-        method: "POST",
-        url: "/auth/refresh",
-        headers: withCookie(rotatedToken),
-        payload: {},
-      });
-
-      expect(afterReuse.statusCode).toBe(401);
+      try {
+        expect((await refreshWith(firstToken)).statusCode).toBe(401);
+        expect((await refreshWith(rotatedToken)).statusCode).toBe(401);
+      } finally {
+        clock.mockRestore();
+      }
     });
 
     it("still accepts a refresh token in the body for non-browser clients", async () => {

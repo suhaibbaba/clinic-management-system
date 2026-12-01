@@ -28,6 +28,7 @@ export function toClinicalView(row: PatientRow): PatientClinicalView {
     notes: row.notes,
     assignedDoctorId: row.assignedDoctorId,
     profileIncomplete: isProfileIncomplete(row),
+    sharedPhone: row.sharedPhone,
     createdAt: row.createdAt.toISOString(),
     updatedAt: row.updatedAt.toISOString(),
   };
@@ -44,8 +45,13 @@ export function toPublicView(row: PatientRow): PatientPublicView {
     phone: row.phone,
     whatsapp: row.whatsapp,
     dateOfBirth: row.dateOfBirth,
+    gender: row.gender,
+    address: row.address,
+    emergencyContactName: row.emergencyContactName,
+    emergencyContactPhone: row.emergencyContactPhone,
     assignedDoctorId: row.assignedDoctorId,
     profileIncomplete: isProfileIncomplete(row),
+    sharedPhone: row.sharedPhone,
   };
 }
 

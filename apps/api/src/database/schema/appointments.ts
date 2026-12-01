@@ -46,6 +46,7 @@ export const appointments = pgTable(
     notes: text("notes"),
     visitId: uuid("visit_id").references(() => visits.id),
     cancelledReason: text("cancelled_reason"),
+    overrideReason: text("override_reason"),
     ...auditColumns,
     ...softDeleteColumn,
   },

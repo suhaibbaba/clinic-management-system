@@ -1,4 +1,6 @@
 import {
+  missingPluralForms,
+  TRANSLATION_ERROR,
   TRANSLATION_LANGUAGES,
   type DeleteTranslationOverrideInput,
   type TranslationBundle,
@@ -7,8 +9,8 @@ import {
   type SaveTranslationOverridesInput,
   type UpsertTranslationOverrideInput,
 } from "@clinic/shared";
-import { Inject, Injectable } from "@nestjs/common";
-import { eq, isNull } from "drizzle-orm";
+import { BadRequestException, Inject, Injectable } from "@nestjs/common";
+import { eq, isNull, like } from "drizzle-orm";
 import { ClinicScopeService } from "@api/common/database/clinic-scope.service";
 import { type AuthenticatedUser } from "@api/common/types/authenticated-user";
 import { DATABASE, type Database, type DatabaseExecutor } from "@api/database/database.module";
@@ -52,6 +54,35 @@ export class TranslationsService {
     }
 
     return bundle;
+  }
+
+  async withPrefix(
+    clinicId: string,
+    prefix: string,
+  ): Promise<Partial<Record<TranslationLanguage, Record<string, string>>>> {
+    const rows = await this.db
+      .select({
+        language: translationOverrides.language,
+        key: translationOverrides.key,
+        value: translationOverrides.value,
+      })
+      .from(translationOverrides)
+      .where(
+        this.scope.where(
+          translationOverrides,
+          clinicId,
+          like(translationOverrides.key, `${prefix}.%`),
+        ),
+      );
+    const found: Partial<Record<TranslationLanguage, Record<string, string>>> = {};
+
+    for (const row of rows) {
+      const language = row.language as TranslationLanguage;
+
+      found[language] = { ...found[language], [row.key.slice(prefix.length + 1)]: row.value };
+    }
+
+    return found;
   }
 
   async upsert(
@@ -102,7 +133,56 @@ export class TranslationsService {
           await this.upsert(user, { ...item, value: item.value.trim() }, tx);
         }
       }
+
+      await this.assertPluralForms(
+        user,
+        input.items.filter((item) => item.value.trim() !== ""),
+        tx,
+      );
     });
+  }
+
+  async upsertOne(
+    user: AuthenticatedUser,
+    input: UpsertTranslationOverrideInput,
+  ): Promise<TranslationOverride> {
+    return this.db.transaction(async (tx) => {
+      const saved = await this.upsert(user, input, tx);
+      await this.assertPluralForms(user, [input], tx);
+
+      return saved;
+    });
+  }
+
+  private async assertPluralForms(
+    user: AuthenticatedUser,
+    touched: readonly { readonly language: TranslationLanguage; readonly key: string }[],
+    executor: DatabaseExecutor,
+  ): Promise<void> {
+    if (touched.length === 0) {
+      return;
+    }
+
+    const rows = await executor
+      .select({ language: translationOverrides.language, key: translationOverrides.key })
+      .from(translationOverrides)
+      .where(this.scope.where(translationOverrides, user.clinicId));
+    const missing = TRANSLATION_LANGUAGES.flatMap((language) =>
+      missingPluralForms(
+        language,
+        touched.filter((item) => item.language === language).map((item) => item.key),
+        new Set(rows.filter((row) => row.language === language).map((row) => row.key)),
+      ).map((key) => ({ language, key })),
+    );
+
+    if (missing.length > 0) {
+      throw new BadRequestException({
+        statusCode: 400,
+        error: "Bad Request",
+        message: TRANSLATION_ERROR.PLURAL_FORMS,
+        missing,
+      });
+    }
   }
 
   async reset(

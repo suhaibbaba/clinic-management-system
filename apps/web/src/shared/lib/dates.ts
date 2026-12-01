@@ -1,6 +1,5 @@
-import { minutesFromLocalMidnight, localDate, instantFromLocal } from "@clinic/shared";
-import { clinicTimeZone } from "@web/shared/lib/clinic-locale";
-import { WORK_WEEK_LAST_DAY } from "@web/shared/constants/dates";
+import { minutesFromLocalMidnight, localDate, instantFromLocal, weekStartOf } from "@clinic/shared";
+import { activeClinicLocale, clinicTimeZone } from "@web/shared/lib/clinic-locale";
 
 export const minutesOf = (iso: string): number => {
   const at = new Date(iso);
@@ -27,31 +26,17 @@ export const weekdayOf = (isoDate: string): number => {
   return new Date(Date.UTC(year, month - 1, day)).getUTCDay();
 };
 
-export function workWeekEnd(start: string, today: string): string {
-  const end = addDays(start, (WORK_WEEK_LAST_DAY - weekdayOf(start) + 7) % 7);
+export const weekStart = (day: string): string => weekStartOf(day, activeClinicLocale().weekStart);
 
-  return start < today && today <= end ? addDays(today, -1) : end;
-}
+export const weekDates = (day: string): string[] => {
+  const start = weekStart(day);
 
-export const workWeekDates = (start: string, today: string): string[] => {
-  const end = workWeekEnd(start, today);
-  const days: string[] = [];
-
-  for (let day = start; day <= end; day = addDays(day, 1)) {
-    days.push(day);
-  }
-
-  return days;
+  return Array.from({ length: 7 }, (_, offset) => addDays(start, offset));
 };
 
-export const nextWorkWeek = (start: string, today: string): string =>
-  addDays(workWeekEnd(start, today), 1);
+export const nextWeek = (day: string): string => addDays(weekStart(day), 7);
 
-export function previousWorkWeek(start: string): string {
-  const end = addDays(start, -1);
-
-  return addDays(end, -((weekdayOf(end) - WORK_WEEK_LAST_DAY - 1 + 7) % 7));
-}
+export const previousWeek = (day: string): string => addDays(weekStart(day), -7);
 
 export const instantAt = (isoDate: string, minute: number): string =>
   instantFromLocal(isoDate, minute, clinicTimeZone()).toISOString();

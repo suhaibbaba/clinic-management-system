@@ -6,8 +6,10 @@ import {
   Injectable,
   type OnModuleInit,
 } from "@nestjs/common";
-import { and, count, desc, eq, ilike, isNull, or, type SQL } from "drizzle-orm";
+import { and, count, desc, eq, ilike, isNull, ne, or, type SQL } from "drizzle-orm";
+import { forgetSessionState } from "@api/common/database/session-state";
 import {
+  AUDIT_ACTION,
   DOCTOR_PROFILE_ROLES,
   DOCTOR_USER_REF_MESSAGE,
   USER_ROLE,
@@ -29,7 +31,8 @@ import { DATABASE, type Database, type DatabaseExecutor } from "@api/database/da
 import { StorageService } from "@api/modules/storage/services/storage.service";
 import { UsersService } from "@api/modules/users/services/users.service";
 import { doctors, specialties, users } from "@api/database/schema";
-import { DOCTORS_ENTITY } from "@api/common/constants/audit-entities";
+import { DOCTORS_ENTITY, USERS_ENTITY } from "@api/common/constants/audit-entities";
+import { AuditService } from "@api/modules/audit/services/audit.service";
 import {
   DoctorRow,
   doctorColumns,
@@ -37,6 +40,7 @@ import {
   toDoctor,
 } from "@api/modules/doctors/lib/doctors";
 import { PermissionsService } from "@api/modules/permissions/services/permissions.service";
+import { DOCTOR_CONTACTS_CAPABILITY } from "@api/modules/doctors/constants";
 
 @Injectable()
 export class DoctorsService implements OnModuleInit {
@@ -47,6 +51,7 @@ export class DoctorsService implements OnModuleInit {
     private readonly storage: StorageService,
     private readonly users: UsersService,
     private readonly permissions: PermissionsService,
+    private readonly audit: AuditService,
   ) {}
 
   onModuleInit(): void {
@@ -78,9 +83,12 @@ export class DoctorsService implements OnModuleInit {
       filters.push(eq(users.isActive, query.isActive));
     }
     const byName = query.search ? arabicNameSearch(users.normalizedName, query.search) : null;
+    const contacts = await this.permissions.can(actor, DOCTOR_CONTACTS_CAPABILITY);
 
     if (query.search) {
-      filters.push(or(byName?.match, ilike(users.phone, `%${query.search}%`)));
+      filters.push(
+        contacts ? or(byName?.match, ilike(users.phone, `%${query.search}%`)) : byName?.match,
+      );
     }
 
     const where = this.scope.where(doctors, actor.clinicId, ...filters);
@@ -101,18 +109,23 @@ export class DoctorsService implements OnModuleInit {
     ]);
 
     return toPaginated(
-      await Promise.all(rows.map((row) => this.present(row))),
+      await Promise.all(rows.map((row) => this.present(row, contacts))),
       totals?.value ?? 0,
       query,
     );
   }
 
   async findOne(actor: AuthenticatedUser, id: string): Promise<Doctor> {
-    return this.present(await this.findJoinedOrFail(actor.clinicId, id));
+    return this.present(
+      await this.findJoinedOrFail(actor.clinicId, id),
+      await this.permissions.can(actor, DOCTOR_CONTACTS_CAPABILITY),
+    );
   }
 
   async create(actor: AuthenticatedUser, input: CreateDoctorInput): Promise<Doctor> {
     await this.requireSpecialty(actor, input.specialtyId);
+
+    const accountBefore = input.userId ? await this.account(actor.clinicId, input.userId) : null;
 
     const created = await this.db.transaction(async (tx) => {
       const userId = input.newUser
@@ -136,7 +149,7 @@ export class DoctorsService implements OnModuleInit {
           createdBy: actor.id,
           updatedBy: actor.id,
         })
-        .returning({ id: doctors.id });
+        .returning({ id: doctors.id, userId: doctors.userId });
 
       if (!row) {
         throw new Error("Failed to create doctor");
@@ -144,6 +157,8 @@ export class DoctorsService implements OnModuleInit {
 
       return row;
     });
+
+    await this.recordAccountChange(actor, created.userId, accountBefore);
 
     return this.present(await this.findJoinedOrFail(actor.clinicId, created.id));
   }
@@ -177,7 +192,7 @@ export class DoctorsService implements OnModuleInit {
           createdBy: actor.id,
           updatedBy: actor.id,
         })
-        .returning({ id: doctors.id });
+        .returning({ id: doctors.id, userId: doctors.userId });
 
       if (!row) {
         throw new Error("Failed to create visiting doctor");
@@ -185,6 +200,8 @@ export class DoctorsService implements OnModuleInit {
 
       return row;
     });
+
+    await this.recordAccountChange(actor, created.userId, null);
 
     return this.present(await this.findJoinedOrFail(actor.clinicId, created.id));
   }
@@ -287,8 +304,67 @@ export class DoctorsService implements OnModuleInit {
 
   async softDelete(actor: AuthenticatedUser, id: string): Promise<void> {
     const doctor = await this.scope.findOneOrFail<DoctorRow>(doctors, actor.clinicId, id);
+    const accountBefore = await this.account(actor.clinicId, doctor.userId);
 
     await this.users.softDelete(actor, doctor.userId);
+    await this.recordAccountChange(actor, doctor.userId, accountBefore);
+  }
+
+  async removeProfile(actor: AuthenticatedUser, id: string): Promise<void> {
+    const doctor = await this.scope.findOneOrFail<DoctorRow>(doctors, actor.clinicId, id);
+    const accountBefore = await this.account(actor.clinicId, doctor.userId);
+
+    await this.db.transaction(async (tx) => {
+      const stamp = { updatedAt: new Date(), updatedBy: actor.id };
+
+      await tx
+        .update(doctors)
+        .set({ ...stamp, deletedAt: new Date() })
+        .where(this.scope.where(doctors, actor.clinicId, eq(doctors.id, id)));
+      await tx
+        .update(users)
+        .set({ ...stamp, role: USER_ROLE.RECEPTIONIST })
+        .where(
+          and(
+            this.scope.where(users, actor.clinicId, eq(users.id, doctor.userId)),
+            ne(users.role, USER_ROLE.ADMIN),
+          ),
+        );
+    });
+
+    forgetSessionState(doctor.userId);
+    await this.recordAccountChange(actor, doctor.userId, accountBefore);
+  }
+
+  private async account(clinicId: string, userId: string): Promise<Record<string, unknown> | null> {
+    return (await this.auditSnapshots.get(USERS_ENTITY)?.(userId, clinicId)) ?? null;
+  }
+
+  private async recordAccountChange(
+    actor: AuthenticatedUser,
+    userId: string,
+    before: Record<string, unknown> | null,
+  ): Promise<void> {
+    const after = await this.account(actor.clinicId, userId);
+
+    if (JSON.stringify(before) === JSON.stringify(after)) {
+      return;
+    }
+
+    await this.audit.record({
+      clinicId: actor.clinicId,
+      userId: actor.id,
+      action:
+        before === null
+          ? AUDIT_ACTION.CREATE
+          : after === null
+            ? AUDIT_ACTION.DELETE
+            : AUDIT_ACTION.UPDATE,
+      entity: USERS_ENTITY,
+      entityId: userId,
+      oldValue: before,
+      newValue: after,
+    });
   }
 
   private baseQuery() {
@@ -299,10 +375,11 @@ export class DoctorsService implements OnModuleInit {
       .innerJoin(specialties, eq(specialties.id, doctors.specialtyId));
   }
 
-  private async present(row: DoctorJoinedRow): Promise<Doctor> {
+  private async present(row: DoctorJoinedRow, contacts = true): Promise<Doctor> {
     return toDoctor(
       row,
       row.userPhotoKey ? (await this.storage.createDownloadUrl(row.userPhotoKey)).url : null,
+      contacts,
     );
   }
 

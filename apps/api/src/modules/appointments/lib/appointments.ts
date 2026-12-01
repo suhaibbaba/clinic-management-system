@@ -2,10 +2,11 @@ import { appointments } from "@api/database/schema";
 import {
   type CalendarQuery,
   addDays,
-  type Appointment,
+  weekStartOf,
   type CalendarAppointment,
   type LocalizedText,
 } from "@clinic/shared";
+import { toAppointment } from "@api/common/lib/appointment-rows";
 
 export type AppointmentRow = typeof appointments.$inferSelect;
 
@@ -25,9 +26,26 @@ export function hasSqlState(error: unknown, state: string): boolean {
   return false;
 }
 
-export function calendarRangeStart(isoDate: string, range: CalendarQuery["range"]): string {
+export interface RequestedSlot {
+  readonly doctorId: string;
+  readonly startsAt: Date;
+  readonly durationMinutes: number;
+  readonly patientId?: string | undefined;
+  readonly excludeAppointmentId?: string | undefined;
+}
+
+export interface AvailabilityOverride {
+  readonly force?: boolean | undefined;
+  readonly overrideReason?: string | undefined;
+}
+
+export function calendarRangeStart(
+  isoDate: string,
+  range: CalendarQuery["range"],
+  weekStart: number,
+): string {
   if (range === "week") {
-    return startOfWeek(isoDate);
+    return weekStartOf(isoDate, weekStart);
   }
 
   return range === "month" ? `${isoDate.slice(0, 7)}-01` : isoDate;
@@ -41,33 +59,6 @@ export function calendarRangeEnd(from: string, range: CalendarQuery["range"]): s
   const [year = 0, month = 1] = from.split("-").map(Number);
 
   return new Date(Date.UTC(year, month, 1)).toISOString().slice(0, 10);
-}
-
-export function startOfWeek(isoDate: string): string {
-  const [year = 0, month = 1, day = 1] = isoDate.split("-").map(Number);
-  const at = new Date(Date.UTC(year, month - 1, day));
-
-  return addDays(isoDate, -at.getUTCDay());
-}
-
-export function toAppointment(row: AppointmentRow): Appointment {
-  return {
-    id: row.id,
-    clinicId: row.clinicId,
-    patientId: row.patientId,
-    doctorId: row.doctorId,
-    startsAt: row.startsAt.toISOString(),
-    durationMinutes: row.durationMinutes,
-    endsAt: new Date(row.startsAt.getTime() + row.durationMinutes * 60_000).toISOString(),
-    type: row.type,
-    status: row.status,
-    reason: row.reason,
-    notes: row.notes,
-    visitId: row.visitId,
-    cancelledReason: row.cancelledReason,
-    createdAt: row.createdAt.toISOString(),
-    updatedAt: row.updatedAt.toISOString(),
-  };
 }
 
 export interface CalendarRow {

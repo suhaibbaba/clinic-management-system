@@ -435,10 +435,10 @@ describe("Closures and time off (e2e)", () => {
       expect(response.statusCode).toBe(400);
     });
 
-    it("rejects an annual closure that spans two years", async () => {
+    it("rejects an annual closure that lasts a year or more", async () => {
       const response = await createClosure({
-        startsOn: "2026-12-30",
-        endsOn: "2027-01-02",
+        startsOn: addDays(monday, 7),
+        endsOn: addDays(monday, 7 + 366),
         reason: "رأس السنة",
         isAnnual: true,
       });

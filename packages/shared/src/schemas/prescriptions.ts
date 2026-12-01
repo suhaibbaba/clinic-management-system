@@ -49,6 +49,7 @@ export const prescriptionSchema = z.object({
   doctorId: z.uuid(),
   items: z.array(prescriptionItemSchema),
   notes: z.string().nullable(),
+  notesForPatient: z.boolean(),
   createdAt: z.iso.datetime(),
   updatedAt: z.iso.datetime(),
 });
@@ -59,6 +60,7 @@ const prescriptionWritableFields = {
   doctorId: z.uuid(),
   items: z.array(prescriptionItemSchema).min(1).max(32),
   notes: z.string().trim().max(2000).nullish(),
+  notesForPatient: z.boolean().optional(),
 };
 
 export const createPrescriptionSchema = z.object({

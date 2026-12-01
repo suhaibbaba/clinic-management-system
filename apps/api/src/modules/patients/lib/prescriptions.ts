@@ -12,6 +12,7 @@ export function toPrescription(row: PrescriptionRow): Prescription {
     doctorId: row.doctorId,
     items: row.items,
     notes: row.notes,
+    notesForPatient: row.notesForPatient,
     createdAt: row.createdAt.toISOString(),
     updatedAt: row.updatedAt.toISOString(),
   };

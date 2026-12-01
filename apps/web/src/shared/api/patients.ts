@@ -8,6 +8,7 @@ export const listPatients = (query: Partial<ListPatientsQuery>): Promise<Paginat
       limit: query.limit,
       search: query.search,
       hasBalance: query.hasBalance,
+      overdue: query.overdue,
       visitedSince: query.visitedSince,
       doctorId: query.doctorId,
       sort: query.sort,

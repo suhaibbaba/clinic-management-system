@@ -109,6 +109,7 @@ export const envSchema = z.object({
   EMAIL_LINK_TTL_HOURS: z.coerce.number().int().min(1).max(336).default(48),
 
   PUBLIC_BASE_URL: z.string().url().default("http://localhost:5173"),
+  SINGLE_CLINIC_HOST_FALLBACK: z.stringbool().default(false),
 
   GOOGLE_CLIENT_ID: z.string().min(1).optional(),
   GOOGLE_CLIENT_SECRET: z.string().min(1).optional(),

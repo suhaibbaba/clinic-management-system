@@ -1,5 +1,5 @@
 import { BadRequestException, Inject, Injectable, Logger, NotFoundException } from "@nestjs/common";
-import { and, eq, inArray, isNotNull, isNull } from "drizzle-orm";
+import { and, eq, inArray, isNull } from "drizzle-orm";
 import {
   DEFAULT_PLAN_CODE,
   missingModules,
@@ -16,6 +16,7 @@ import { clinics, plans, subscriptionEvents, subscriptions } from "@api/database
 import { PermissionsService } from "@api/modules/permissions/services/permissions.service";
 import { subscriptionModules } from "@api/modules/vendor/lib/subscription-modules";
 import { nextStatus } from "@api/modules/vendor/lib/subscription-status";
+import { clinicToday } from "@api/modules/vendor/lib/clinic-today";
 
 interface SubscriptionSnapshot {
   readonly planId: string;
@@ -41,7 +42,12 @@ export class SubscriptionsService {
   async save(clinicId: string, input: SaveSubscriptionInput, actorId: string): Promise<void> {
     await this.db.transaction(async (tx) => {
       const [clinic] = await tx
-        .select({ id: clinics.id, modules: clinics.modules })
+        .select({
+          id: clinics.id,
+          modules: clinics.modules,
+          country: clinics.country,
+          settings: clinics.settings,
+        })
         .from(clinics)
         .where(and(eq(clinics.id, clinicId), isNull(clinics.deletedAt)))
         .limit(1);
@@ -89,10 +95,14 @@ export class SubscriptionsService {
         .insert(subscriptions)
         .values({ clinicId, ...values, createdBy: actorId })
         .onConflictDoUpdate({ target: subscriptions.clinicId, set: values });
-      await tx
-        .update(clinics)
-        .set({ modules, updatedAt: new Date() })
-        .where(eq(clinics.id, clinicId));
+
+      if (input.startsOn <= clinicToday(clinic, new Date())) {
+        await tx
+          .update(clinics)
+          .set({ modules, updatedAt: new Date() })
+          .where(eq(clinics.id, clinicId));
+      }
+
       await this.record(
         tx,
         clinicId,
@@ -108,14 +118,20 @@ export class SubscriptionsService {
 
   async syncPlan(tx: DatabaseExecutor, planId: string, actorId: string): Promise<string[]> {
     const rows = await tx
-      .select({ clinicId: subscriptions.clinicId })
+      .select({
+        clinicId: subscriptions.clinicId,
+        startsOn: subscriptions.startsOn,
+        country: clinics.country,
+        settings: clinics.settings,
+      })
       .from(subscriptions)
+      .innerJoin(clinics, eq(clinics.id, subscriptions.clinicId))
       .where(eq(subscriptions.planId, planId));
 
-    for (const { clinicId } of rows) {
+    for (const { clinicId, startsOn, ...clinic } of rows) {
       const before = await this.snapshot(tx, clinicId);
 
-      if (!before) {
+      if (!before || startsOn > clinicToday(clinic, new Date())) {
         continue;
       }
 
@@ -143,48 +159,76 @@ export class SubscriptionsService {
     return rows.map((row) => row.clinicId);
   }
 
-  async advance(today: string = new Date().toISOString().slice(0, 10)): Promise<number> {
-    const due = await this.db
+  async advance(at: Date = new Date()): Promise<number> {
+    const rows = await this.db
       .select({
         clinicId: subscriptions.clinicId,
         status: subscriptions.status,
+        startsOn: subscriptions.startsOn,
         endsOn: subscriptions.endsOn,
         graceDays: subscriptions.graceDays,
+        addOnModules: subscriptions.addOnModules,
+        planModules: plans.modules,
+        modules: clinics.modules,
+        country: clinics.country,
+        settings: clinics.settings,
       })
       .from(subscriptions)
+      .innerJoin(plans, eq(plans.id, subscriptions.planId))
+      .innerJoin(clinics, eq(clinics.id, subscriptions.clinicId))
       .where(
-        and(
-          isNotNull(subscriptions.endsOn),
-          inArray(subscriptions.status, [
-            SUBSCRIPTION_STATUS.TRIAL,
-            SUBSCRIPTION_STATUS.ACTIVE,
-            SUBSCRIPTION_STATUS.GRACE,
-          ]),
-        ),
+        inArray(subscriptions.status, [
+          SUBSCRIPTION_STATUS.TRIAL,
+          SUBSCRIPTION_STATUS.ACTIVE,
+          SUBSCRIPTION_STATUS.GRACE,
+        ]),
       );
 
     let moved = 0;
 
-    for (const row of due) {
+    for (const row of rows) {
+      const today = clinicToday(row, at);
       const next = nextStatus(row.status, row.endsOn, row.graceDays, today);
+      const modules = subscriptionModules(row.planModules, row.addOnModules);
+      const starts =
+        row.startsOn <= today &&
+        (modules.length !== row.modules.length ||
+          modules.some((module) => !row.modules.includes(module)));
 
-      if (next === row.status) {
+      if (next === row.status && !starts) {
         continue;
       }
 
       await this.db.transaction(async (tx) => {
-        await tx
-          .update(subscriptions)
-          .set({ status: next, updatedAt: new Date() })
-          .where(eq(subscriptions.clinicId, row.clinicId));
-        await this.record(
-          tx,
-          row.clinicId,
-          null,
-          SUBSCRIPTION_EVENT.STATUS_ADVANCED,
-          { status: row.status },
-          { status: next },
-        );
+        if (starts) {
+          await tx
+            .update(clinics)
+            .set({ modules, updatedAt: new Date() })
+            .where(eq(clinics.id, row.clinicId));
+          await this.record(
+            tx,
+            row.clinicId,
+            null,
+            SUBSCRIPTION_EVENT.MODULES_CHANGED,
+            { modules: row.modules },
+            { modules },
+          );
+        }
+
+        if (next !== row.status) {
+          await tx
+            .update(subscriptions)
+            .set({ status: next, updatedAt: new Date() })
+            .where(eq(subscriptions.clinicId, row.clinicId));
+          await this.record(
+            tx,
+            row.clinicId,
+            null,
+            SUBSCRIPTION_EVENT.STATUS_ADVANCED,
+            { status: row.status },
+            { status: next },
+          );
+        }
       });
 
       this.permissions.forgetClinic(row.clinicId);

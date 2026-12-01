@@ -430,7 +430,7 @@ function StepSummary({ summary }: { summary: AiActionStepSummary }): JSX.Element
       )}
       {summary.route?.fields.map((field) => (
         <Row key={field.name} label={field.name}>
-          <span dir="auto" className="[unicode-bidi:plaintext]">
+          <span dir="auto" className="whitespace-pre-line [unicode-bidi:plaintext]">
             {field.value}
           </span>
         </Row>

@@ -195,6 +195,29 @@ describe("Doctor creation (e2e)", () => {
       await expect(context.login(phone)).rejects.toThrow();
     });
 
+    it("turns a doctor into a staff member without the profile, keeping the account", async () => {
+      const phone = uniquePhone();
+      const created = await createDoctor({
+        newUser: { ...staffName("د. متقاعد", "Dr. Retired"), phone, password },
+      });
+      const doctor = created.json() as Doctor;
+      const before = await listDoctors();
+
+      const removed = await context.app.inject({
+        method: "DELETE",
+        url: `/doctors/${doctor.id}/profile`,
+        headers: auth(token),
+      });
+
+      expect(removed.statusCode).toBe(204);
+
+      const [row] = await context.db.select().from(users).where(eq(users.id, doctor.userId));
+      expect(row?.deletedAt).toBeNull();
+      expect(row?.role).toBe(USER_ROLE.RECEPTIONIST);
+      expect(await listDoctors()).toBe(before - 1);
+      await expect(context.login(phone)).resolves.toEqual(expect.any(String));
+    });
+
     it("drops the profile when the account is deleted on the users screen", async () => {
       const phone = uniquePhone();
 

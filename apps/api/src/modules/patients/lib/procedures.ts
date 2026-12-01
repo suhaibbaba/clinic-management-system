@@ -1,5 +1,12 @@
+import { BadRequestException } from "@nestjs/common";
 import { performedProcedures, chartMarks } from "@api/database/schema";
-import { type ChartMark, type PerformedProcedure } from "@clinic/shared";
+import {
+  TREATMENT_ERROR,
+  toMinorUnits,
+  type ChartMark,
+  type Money,
+  type PerformedProcedure,
+} from "@clinic/shared";
 
 export type ProcedureRow = typeof performedProcedures.$inferSelect;
 
@@ -35,4 +42,10 @@ export function toProcedure(row: ProcedureRow, marks: ChartMark[] = []): Perform
     updatedAt: row.updatedAt.toISOString(),
     chartMarks: marks,
   };
+}
+
+export function assertDiscountWithin(price: Money, discount: Money): void {
+  if (toMinorUnits(discount) > toMinorUnits(price)) {
+    throw new BadRequestException(TREATMENT_ERROR.DISCOUNT_ABOVE_PRICE);
+  }
 }

@@ -9,10 +9,11 @@ import { AccountInvitationsService } from "@api/modules/email/services/account-i
 import { AuthModule } from "@api/modules/auth/auth.module";
 import { SecretsModule } from "@api/modules/secrets/secrets.module";
 import { StorageModule } from "@api/modules/storage/storage.module";
+import { TranslationsModule } from "@api/modules/translations/translations.module";
 
 @Global()
 @Module({
-  imports: [StorageModule, SecretsModule, forwardRef(() => AuthModule)],
+  imports: [StorageModule, SecretsModule, TranslationsModule, forwardRef(() => AuthModule)],
   providers: [
     LogEmailProvider,
     {

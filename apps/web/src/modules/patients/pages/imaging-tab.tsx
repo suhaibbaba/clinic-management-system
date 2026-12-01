@@ -3,7 +3,14 @@ import {
   MAX_ATTACHMENT_BYTES,
   type Attachment,
 } from "@clinic/shared";
-import { useRef, useState, type ChangeEvent, type DragEvent, type JSX } from "react";
+import {
+  useRef,
+  useState,
+  type ChangeEvent,
+  type DragEvent,
+  type JSX,
+  type MouseEvent,
+} from "react";
 import { useTranslation } from "react-i18next";
 import { Button, EmptyState, Icon, Img, Ltr, useConfirm, useToast } from "@clinic/ui";
 import { Skeleton, SkeletonStatus } from "@clinic/ui/components/skeleton";
@@ -23,7 +30,14 @@ import { errorToast } from "@web/shared/lib/api-error";
 import { cn } from "@clinic/ui/lib/cn";
 import { formatDate } from "@web/shared/lib/format";
 import { useDelayedLoading } from "@clinic/ui/lib/use-delayed-loading";
-import { ellipsis } from "@web/i18n/ellipsis";
+import {
+  ImagingUploadModal,
+  type ImagingUploadDetails,
+} from "@web/modules/patients/components/imaging-upload-modal";
+import {
+  ATTACHMENT_LINK_FRESH_MS,
+  PREVIEWABLE_IMAGE_MIME_TYPES,
+} from "@web/modules/patients/constants";
 
 export function ImagingTab({ patientId }: { patientId: string }): JSX.Element {
   const { can } = useSession();
@@ -99,8 +113,9 @@ function UploadRow({ patientId }: { patientId: string }): JSX.Element {
   const inputRef = useRef<HTMLInputElement>(null);
 
   const [isOver, setIsOver] = useState(false);
+  const [pending, setPending] = useState<File | null>(null);
 
-  const send = async (file: File): Promise<void> => {
+  const send = (file: File): void => {
     if (file.size > MAX_ATTACHMENT_BYTES) {
       toast.error("imaging.tooLarge");
       return;
@@ -111,19 +126,28 @@ function UploadRow({ patientId }: { patientId: string }): JSX.Element {
       return;
     }
 
+    setPending(file);
+  };
+
+  const uploadPending = async (details: ImagingUploadDetails): Promise<void> => {
+    if (!pending) {
+      return;
+    }
+
     try {
-      await upload.mutateAsync({ file });
+      await upload.mutateAsync({ file: pending, ...details });
       toast.success("imaging.uploaded");
+      setPending(null);
     } catch (error) {
       toast.error(...errorToast(error));
     }
   };
 
-  const handleFile = async (event: ChangeEvent<HTMLInputElement>): Promise<void> => {
+  const handleFile = (event: ChangeEvent<HTMLInputElement>): void => {
     const file = event.target.files?.[0];
 
     if (file) {
-      await send(file);
+      send(file);
     }
 
     event.target.value = "";
@@ -136,7 +160,7 @@ function UploadRow({ patientId }: { patientId: string }): JSX.Element {
     const file = event.dataTransfer.files.item(0);
 
     if (file) {
-      void send(file);
+      send(file);
     }
   };
 
@@ -170,21 +194,29 @@ function UploadRow({ patientId }: { patientId: string }): JSX.Element {
           data-testid="imaging-file-input"
           className="sr-only"
           accept={ALLOWED_ATTACHMENT_MIME_TYPES.join(",")}
-          onChange={(event) => void handleFile(event)}
+          aria-label={t("imaging.upload")}
+          onChange={handleFile}
         />
 
         <Button
           className="mt-2"
           data-testid="imaging-upload-button"
           icon={<Icon name="upload" />}
-          isLoading={upload.isPending}
           onClick={() => inputRef.current?.click()}
         >
-          {upload.isPending ? ellipsis(t("imaging.uploading")) : t("imaging.upload")}
+          {t("imaging.upload")}
         </Button>
 
         <p className="mt-1 text-label text-ink-subtle">{t("imaging.uploadHint")}</p>
       </div>
+
+      <ImagingUploadModal
+        patientId={patientId}
+        file={pending}
+        isUploading={upload.isPending}
+        onCancel={() => setPending(null)}
+        onUpload={(details) => void uploadPending(details)}
+      />
     </div>
   );
 }
@@ -204,11 +236,30 @@ function ImageCard({
   const toast = useToast();
   const { can } = useSession();
   const canOpen = canOpenAttachment(can);
-  const { data, isPending } = useAttachment(attachment.id, canOpen);
+  const { data, isPending, dataUpdatedAt, refetch } = useAttachment(attachment.id, canOpen);
   const remove = useDeleteAttachment(patientId);
   const { confirm, dialog } = useConfirm("imaging-confirm-delete");
 
   const isImage = attachment.mime.startsWith("image/");
+  const isPreviewable = PREVIEWABLE_IMAGE_MIME_TYPES.includes(attachment.mime);
+
+  const openFresh = (event: MouseEvent<HTMLAnchorElement>): void => {
+    if (Date.now() - dataUpdatedAt < ATTACHMENT_LINK_FRESH_MS) {
+      return;
+    }
+
+    event.preventDefault();
+    const tab = window.open("", "_blank");
+
+    void refetch().then(({ data: fresh }) => {
+      if (tab && fresh?.downloadUrl) {
+        tab.opener = null;
+        tab.location.href = fresh.downloadUrl;
+      } else {
+        tab?.close();
+      }
+    });
+  };
 
   const handleDelete = (): void =>
     confirm({
@@ -244,13 +295,14 @@ function ImageCard({
         )}
 
         {data?.downloadUrl &&
-          (isImage ? (
+          (isPreviewable ? (
             <a
               href={data.downloadUrl}
               data-testid="imaging-card-open"
               target="_blank"
               rel="noreferrer"
               className="size-full"
+              onClick={openFresh}
             >
               <Img
                 data-testid="imaging-card-image"
@@ -266,8 +318,10 @@ function ImageCard({
               data-testid="imaging-card-open-file"
               target="_blank"
               rel="noreferrer"
-              className="px-2 text-center text-label text-primary-600 underline"
+              className="flex flex-col items-center gap-2 px-2 text-center text-label text-primary-600 underline"
+              onClick={openFresh}
             >
+              <Icon name={isImage ? "image" : "file"} className="size-7 text-ink-subtle" />
               {t("chart.panel.openFile")}
             </a>
           ))}

@@ -33,6 +33,7 @@ describe("Staff photo (e2e)", () => {
     await seedClinicFixtures(context, clinic, tokens[USER_ROLE.ADMIN]);
 
     storage = context.app.get(StorageService);
+    storage.hasSignatureOf = async (): Promise<boolean> => true;
     storage.statObject = async (): Promise<StoredObject | null> => storedObject;
     storage.deleteObject = async (key: string): Promise<void> => {
       deleted.push(key);

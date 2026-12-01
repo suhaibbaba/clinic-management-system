@@ -317,7 +317,7 @@
       "firstName": "First name",
       "lastName": "Last name",
       "phone": "Mobile",
-      "phoneHint": "The admin signs in on the clinic's dashboard domain, with a code sent to this number or with the password below.",
+      "phoneHint": "The admin signs in on the clinic's dashboard domain, with a code sent to their email or with the password below.",
       "email": "Email",
       "problems": {
         "name": "Enter the clinic's name in at least one language.",
@@ -332,7 +332,7 @@
       },
       "subscription": "2 · Subscription",
       "password": "Password",
-      "passwordHint": "Optional. With one, the admin can also sign in with this password; without it, only with a code sent to their mobile or email. They can change it from their profile."
+      "passwordHint": "Optional. With one, the admin can also sign in with this password; without it, only with a code sent to their email. They can change it from their profile."
     },
     "forgot": {
       "title": "Forgot your password?",

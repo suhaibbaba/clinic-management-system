@@ -2,9 +2,9 @@ import { BadRequestException, Inject, Injectable } from "@nestjs/common";
 import {
   addDays,
   APPOINTMENT_RELEASED_STATUSES,
-  clinicScheduleSettings,
-  DEFAULT_TIME_ZONE,
+  clinicLocale,
   instantFromLocal,
+  localDate,
   localWeekday,
   minutesFromLocalMidnight,
   USER_ROLE,
@@ -28,6 +28,7 @@ import {
 } from "@api/database/schema";
 import {
   computeDaySlots,
+  intervalBookable,
   toTimeOfDay,
   type BusyInterval,
 } from "@api/modules/appointments/lib/slots";
@@ -77,6 +78,50 @@ export class AvailabilityService {
     };
   }
 
+  async isBookable(
+    clinicId: string,
+    request: {
+      readonly doctorId: string;
+      readonly startsAt: Date;
+      readonly durationMinutes: number;
+      readonly excludeAppointmentId?: string | undefined;
+    },
+    { ignoreBooked = false }: { readonly ignoreBooked?: boolean } = {},
+  ): Promise<boolean> {
+    const timeZone = await this.timeZoneOf(clinicId);
+    const date = localDate(request.startsAt, timeZone);
+    const context = await this.loadContext(clinicId, {
+      doctorId: request.doctorId,
+      date,
+      durationMinutes: request.durationMinutes,
+      ...(request.excludeAppointmentId === undefined
+        ? {}
+        : { excludeAppointmentId: request.excludeAppointmentId }),
+    });
+
+    return intervalBookable(
+      {
+        clinicRanges: context.clinicRanges,
+        doctorRanges: context.doctorRanges,
+        isClosed: context.closure !== null,
+        timeOff: context.timeOff,
+        busy: ignoreBooked ? [] : context.busy,
+        durationMinutes: context.durationMinutes,
+      },
+      minutesFromLocalMidnight(request.startsAt, date, timeZone),
+    );
+  }
+
+  private async timeZoneOf(clinicId: string): Promise<string> {
+    const [clinic] = await this.db
+      .select({ country: clinics.country, settings: clinics.settings })
+      .from(clinics)
+      .where(eq(clinics.id, clinicId))
+      .limit(1);
+
+    return clinicLocale(clinic).timeZone;
+  }
+
   async loadContext(clinicId: string, query: AvailabilityQuery): Promise<DayAvailabilityContext> {
     const [doctor] = await this.db
       .select({
@@ -94,7 +139,11 @@ export class AvailabilityService {
     }
 
     const [clinic] = await this.db
-      .select({ workingHours: clinics.workingHours, settings: clinics.settings })
+      .select({
+        workingHours: clinics.workingHours,
+        country: clinics.country,
+        settings: clinics.settings,
+      })
       .from(clinics)
       .where(eq(clinics.id, clinicId))
       .limit(1);
@@ -103,8 +152,7 @@ export class AvailabilityService {
       throw new BadRequestException("Clinic not found");
     }
 
-    const settings = clinicScheduleSettings(clinic.settings);
-    const timeZone = settings.timezone || DEFAULT_TIME_ZONE;
+    const timeZone = clinicLocale(clinic).timeZone;
     const weekday = localWeekday(query.date, timeZone);
 
     const [closure, absences, extra] = await Promise.all([
@@ -136,6 +184,8 @@ export class AvailabilityService {
 
   async closureOn(clinicId: string, isoDate: string): Promise<ClinicClosure | null> {
     const dayMonth = isoDate.slice(5);
+    const startDayMonth = sql`to_char(${clinicClosures.startsOn}, 'MM-DD')`;
+    const endDayMonth = sql`to_char(${clinicClosures.endsOn}, 'MM-DD')`;
 
     const [row] = await this.db
       .select()
@@ -148,8 +198,17 @@ export class AvailabilityService {
             and(lte(clinicClosures.startsOn, isoDate), gte(clinicClosures.endsOn, isoDate)),
             and(
               eq(clinicClosures.isAnnual, true),
-              lte(sql`to_char(${clinicClosures.startsOn}, 'MM-DD')`, dayMonth),
-              gte(sql`to_char(${clinicClosures.endsOn}, 'MM-DD')`, dayMonth),
+              or(
+                and(
+                  lte(startDayMonth, endDayMonth),
+                  lte(startDayMonth, dayMonth),
+                  gte(endDayMonth, dayMonth),
+                ),
+                and(
+                  gt(startDayMonth, endDayMonth),
+                  or(lte(startDayMonth, dayMonth), gte(endDayMonth, dayMonth)),
+                ),
+              ),
             ),
           ),
         ),

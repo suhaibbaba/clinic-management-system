@@ -16,12 +16,14 @@ export const DASHBOARD_SCHEDULE_LIMIT = 20;
 export const dashboardSummarySchema = z.object({
   date: z.string(),
   appointmentsToday: z.number().int().min(0).optional(),
+  requestedToday: z.number().int().min(0).optional(),
   pendingBookings: z.number().int().min(0).optional(),
   overdueTotal: moneySchema.optional(),
   overduePatients: z.number().int().min(0).optional(),
   schedule: z.array(calendarAppointmentSchema).optional(),
   visitsToday: z.number().int().min(0).optional(),
   collectedToday: moneySchema.optional(),
+  heldByDoctorsToday: moneySchema.optional(),
   newPatientsToday: z.number().int().min(0).optional(),
 });
 

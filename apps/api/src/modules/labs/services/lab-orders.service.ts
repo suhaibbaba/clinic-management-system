@@ -1,5 +1,6 @@
 import {
   BadRequestException,
+  ConflictException,
   ForbiddenException,
   Inject,
   Injectable,
@@ -400,7 +401,11 @@ export class LabOrdersService implements OnModuleInit {
   }
 
   async softDelete(actor: AuthenticatedUser, id: string): Promise<void> {
-    await this.requireRow(actor.clinicId, id);
+    const existing = await this.requireRow(actor.clinicId, id);
+
+    if (countsTowardLabBalance(existing.status) || existing.costKept) {
+      throw new ConflictException(LAB_ORDER_ERROR.BILLED);
+    }
 
     await this.db
       .update(labOrders)

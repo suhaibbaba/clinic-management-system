@@ -1,5 +1,7 @@
 import {
   CHART_TYPE,
+  CLINIC_MODULE,
+  CLINIC_MODULES,
   CONTACT_MESSAGE_STATUS,
   SITE_BLOCK_TYPE,
   SITE_PAGE_KIND,
@@ -20,6 +22,7 @@ import { and, eq } from "drizzle-orm";
 import { auditLog, clinics, siteContent } from "@api/database/schema";
 import { seedClinicFixtures, uniquePhone } from "@test/helpers/patient-fixtures";
 import { auth, createTestContext, type TestClinic, type TestContext } from "@test/helpers/test-app";
+import { StorageService } from "@api/modules/storage/services/storage.service";
 
 const content = (overrides: Partial<SiteContent> = {}): SiteContent => ({
   ...defaultSiteContent(),
@@ -172,6 +175,53 @@ describe("Website (e2e)", () => {
 
       expect(entries.length).toBeGreaterThanOrEqual(2);
       expect(entries.some((entry) => entry.newValue !== null)).toBe(true);
+    });
+
+    it("keeps the images a previous publish used, so an older page still draws", async () => {
+      const key = `clinic/${clinic.id}/site/${uniquePhone()}-hero.png`;
+      await context.db
+        .update(siteContent)
+        .set({
+          published: document({
+            hero: { ...content().hero, images: [key] },
+          }),
+        })
+        .where(eq(siteContent.clinicId, clinic.id));
+      const storage = context.app.get(StorageService);
+      const spy = jest.spyOn(storage, "deleteObject");
+
+      try {
+        expect((await inject("POST", "/website/publish", admin)).statusCode).toBe(200);
+        expect(spy.mock.calls.map(([target]) => target)).not.toContain(key);
+      } finally {
+        spy.mockRestore();
+      }
+    });
+
+    it("offers no booking on the site while the booking module is off", async () => {
+      const bookingOf = async () =>
+        (await inject("GET", `/public/site/${clinic.slug}`)).json<PublicSite>().clinic
+          .bookingEnabled;
+      await context.db
+        .update(clinics)
+        .set({ settings: { booking: { enabled: true } } })
+        .where(eq(clinics.id, clinic.id));
+
+      expect(await bookingOf()).toBe(true);
+
+      await context.db
+        .update(clinics)
+        .set({ modules: CLINIC_MODULES.filter((module) => module !== CLINIC_MODULE.BOOKING) })
+        .where(eq(clinics.id, clinic.id));
+
+      try {
+        expect(await bookingOf()).toBe(false);
+      } finally {
+        await context.db
+          .update(clinics)
+          .set({ modules: [...CLINIC_MODULES], settings: {} })
+          .where(eq(clinics.id, clinic.id));
+      }
     });
 
     it("leaves a hidden doctor out of the public answer, not only the page", async () => {

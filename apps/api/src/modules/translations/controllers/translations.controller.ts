@@ -39,7 +39,7 @@ export class TranslationsController {
     @CurrentUser() user: AuthenticatedUser,
     @Body() body: UpsertTranslationDto,
   ): Promise<TranslationOverride> {
-    return this.translations.upsert(user, body);
+    return this.translations.upsertOne(user, body);
   }
 
   @Post("save")

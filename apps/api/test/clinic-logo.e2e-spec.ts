@@ -41,6 +41,7 @@ describe("Clinic logo (e2e)", () => {
     }
 
     storage = context.app.get(StorageService);
+    storage.hasSignatureOf = async (): Promise<boolean> => true;
     storage.statObject = async (key: string): Promise<StoredObject | null> => {
       const icon = iconNameIn(key);
 

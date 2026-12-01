@@ -118,6 +118,7 @@ export class DoctorTimeOffService implements OnModuleInit {
     await this.access.requireOwnCalendar(actor, doctorId);
 
     const window = { from: new Date(input.startsAt), to: new Date(input.endsAt) };
+    await this.conflicts.requireNotPast(actor.clinicId, window.from);
     const conflicting = await this.conflicts.assertClear(actor.clinicId, window, options, doctorId);
 
     const [created] = await this.db
@@ -159,6 +160,14 @@ export class DoctorTimeOffService implements OnModuleInit {
 
     if (from >= to) {
       throw new BadRequestException("endsAt must be after startsAt");
+    }
+
+    if (from.getTime() !== existing.startsAt.getTime()) {
+      await this.conflicts.requireNotPast(actor.clinicId, from);
+    }
+
+    if (to.getTime() !== existing.endsAt.getTime()) {
+      await this.conflicts.requireNotPast(actor.clinicId, new Date(to.getTime() - 1));
     }
 
     const grew = from < existing.startsAt || to > existing.endsAt;

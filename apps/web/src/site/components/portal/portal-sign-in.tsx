@@ -58,7 +58,13 @@ export function PortalSignIn({
     }
 
     await run(async () => {
-      await portalApi.requestCode(site.clinic.slug, phone);
+      const receipt = await portalApi.requestCode(site.clinic.slug, phone);
+
+      if (!receipt.sent) {
+        setFailure(t("portal.cannotSend"));
+        return;
+      }
+
       setSentTo(phone);
       setCode("");
       setTouched(false);

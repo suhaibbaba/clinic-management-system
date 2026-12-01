@@ -8,6 +8,7 @@ import {
 import {
   AUDIT_ACTION,
   RULE,
+  TREATMENT_ERROR,
   type CreateProcedureCatalogItemInput,
   type ListProcedureCatalogQuery,
   type Paginated,
@@ -104,7 +105,32 @@ export class ProcedureCatalogService implements OnModuleInit {
   }
 
   async requirePriced(clinicId: string, id: string): Promise<CatalogRow> {
-    return this.requireRow(clinicId, id);
+    const [row] = await this.db
+      .select()
+      .from(procedureCatalog)
+      .where(and(eq(procedureCatalog.clinicId, clinicId), eq(procedureCatalog.id, id)))
+      .limit(1);
+
+    if (!row) {
+      throw new NotFoundException("Resource not found");
+    }
+
+    return row;
+  }
+
+  async requireBillable(clinicId: string, id: string): Promise<CatalogRow> {
+    const row = await this.requireRow(clinicId, id);
+    const [specialty] = await this.db
+      .select({ isActive: specialties.isActive })
+      .from(specialties)
+      .where(this.scope.where(specialties, clinicId, eq(specialties.id, row.specialtyId)))
+      .limit(1);
+
+    if (!row.isActive || specialty?.isActive !== true) {
+      throw new ConflictException(TREATMENT_ERROR.NOT_BILLABLE);
+    }
+
+    return row;
   }
 
   async create(

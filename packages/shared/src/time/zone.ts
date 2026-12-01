@@ -111,3 +111,10 @@ export function addDays(isoDate: string, days: number): string {
 
   return shifted.toISOString().slice(0, 10);
 }
+
+export function weekStartOf(isoDate: string, weekStart: number): string {
+  const [year = 0, month = 1, day = 1] = isoDate.split("-").map(Number);
+  const weekday = new Date(Date.UTC(year, month - 1, day)).getUTCDay();
+
+  return addDays(isoDate, -((weekday - weekStart + 7) % 7));
+}

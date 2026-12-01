@@ -1,4 +1,12 @@
-import { DEFAULT_LANGUAGE, isRtlLanguage, type TranslationLanguage } from "@clinic/shared";
+import {
+  ACCOUNT_EMAIL_KEY_PREFIX,
+  ACCOUNT_EMAIL_STRINGS,
+  DEFAULT_LANGUAGE,
+  isRtlLanguage,
+  PUBLIC_BOOKING_KEY_PREFIX,
+  type AccountEmailStrings,
+  type TranslationLanguage,
+} from "@clinic/shared";
 import { useMemo, useState, type JSX } from "react";
 import { useTranslation } from "react-i18next";
 import { useSearchParams } from "react-router-dom";
@@ -20,6 +28,8 @@ import {
 import { useSaveTranslations, useTranslationOverrides } from "@web/modules/translations/queries";
 import { errorToast } from "@web/shared/lib/api-error";
 import { useDebounced } from "@web/shared/hooks/use-debounced";
+import { formatList } from "@web/shared/lib/format";
+import { overrideProblems } from "@web/modules/translations/lib/override-problems";
 import { useClinicLanguages } from "@web/shared/hooks/use-clinic-languages";
 
 interface Group {
@@ -38,11 +48,30 @@ const LOCALE_FILES = import.meta.glob<Record<string, unknown>>("../../../i18n/lo
   import: "default",
 });
 
+const BOOKING_LOCALE_FILES = import.meta.glob<Record<string, unknown>>(
+  "../../../booking/locales/*.json",
+  { eager: true, import: "default" },
+);
+
+const languageOf = (path: string): string => path.replace(/^.*\/(\w+)\.json$/, "$1");
+
 const SHIPPED: Partial<Record<TranslationLanguage, Record<string, string>>> = Object.fromEntries(
-  Object.entries(LOCALE_FILES).map(([path, strings]) => [
-    path.replace(/^.*\/(\w+)\.json$/, "$1"),
-    flatten(strings),
-  ]),
+  Object.entries(LOCALE_FILES).map(([path, strings]) => {
+    const language = languageOf(path);
+    const booking = Object.entries(BOOKING_LOCALE_FILES).find(
+      ([bookingPath]) => languageOf(bookingPath) === language,
+    )?.[1];
+    const email = (ACCOUNT_EMAIL_STRINGS as Partial<Record<string, AccountEmailStrings>>)[language];
+
+    return [
+      language,
+      {
+        ...flatten(strings),
+        ...(booking ? flatten(booking, PUBLIC_BOOKING_KEY_PREFIX) : {}),
+        ...(email ? flatten({ ...email }, ACCOUNT_EMAIL_KEY_PREFIX) : {}),
+      },
+    ];
+  }),
 );
 
 const shippedIn = (language: TranslationLanguage, key: string): string =>
@@ -243,17 +272,32 @@ export function TranslationsPage(): JSX.Element {
   ];
 
   const submit = async (): Promise<void> => {
-    try {
-      await save.mutateAsync({
-        items: pending.map(([id, value]) => {
-          const [language, ...rest] = id.split(":");
-          return {
-            language: language as TranslationLanguage,
-            key: rest.join(":"),
-            value,
-          };
-        }),
+    const items = pending.map(([id, value]) => {
+      const [language, ...rest] = id.split(":");
+      return {
+        language: language as TranslationLanguage,
+        key: rest.join(":"),
+        value,
+      };
+    });
+    const problems = overrideProblems(items, overrides.data ?? [], shippedIn);
+
+    if (problems.placeholders.length > 0) {
+      toast.error("translations.placeholdersDiffer", {
+        keys: formatList(problems.placeholders),
       });
+      return;
+    }
+
+    if (problems.pluralForms.length > 0) {
+      toast.error("translations.pluralFormsMissing", {
+        keys: formatList(problems.pluralForms),
+      });
+      return;
+    }
+
+    try {
+      await save.mutateAsync({ items });
       setDrafts({});
       toast.success("translations.saved");
     } catch (error) {

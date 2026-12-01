@@ -234,7 +234,31 @@ export const APPOINTMENT_ERROR = {
   CANCEL_NEEDS_REASON: "appointment_cancel_needs_reason",
   HAS_VISIT: "appointment_has_visit",
   NOT_ARRIVED: "appointment_not_arrived",
+  UNAVAILABLE: "appointment_unavailable",
+  PATIENT_BUSY: "appointment_patient_busy",
 } as const;
+
+export const APPOINTMENT_CANCELLATION = {
+  PATIENT_ARCHIVED: "patient_archived",
+  BOOKING_EXPIRED: "booking_expired",
+  HOLD_EXPIRED: "hold_expired",
+  CANCELLED_BY_LINK: "cancelled_by_link",
+} as const;
+export type AppointmentCancellation =
+  (typeof APPOINTMENT_CANCELLATION)[keyof typeof APPOINTMENT_CANCELLATION];
+
+export const APPOINTMENT_TODAY_STATUSES = [
+  APPOINTMENT_STATUS.CONFIRMED,
+  APPOINTMENT_STATUS.ARRIVED,
+  APPOINTMENT_STATUS.IN_PROGRESS,
+  APPOINTMENT_STATUS.COMPLETED,
+] as const;
+
+export const APPOINTMENT_ATTENDED_STATUSES = [
+  APPOINTMENT_STATUS.ARRIVED,
+  APPOINTMENT_STATUS.IN_PROGRESS,
+  APPOINTMENT_STATUS.COMPLETED,
+] as const;
 
 export interface AppointmentTiming {
   readonly day: string;
@@ -1010,6 +1034,15 @@ export const CLINIC_SECRET_KINDS = [
   CLINIC_SECRET_KIND.WHATSAPP_DOCUMENT_TEMPLATE_NAME,
 ] as const;
 
+export const AI_SECRET_KINDS = [CLINIC_SECRET_KIND.OPENAI_API_KEY] as const;
+
+export const MESSAGE_SECRET_KINDS = [
+  CLINIC_SECRET_KIND.WHATSAPP_ACCESS_TOKEN,
+  CLINIC_SECRET_KIND.WHATSAPP_PHONE_NUMBER_ID,
+  CLINIC_SECRET_KIND.WHATSAPP_TEMPLATE_NAME,
+  CLINIC_SECRET_KIND.WHATSAPP_DOCUMENT_TEMPLATE_NAME,
+] as const;
+
 export const VENDOR_SECRET_KIND = {
   RESEND_API_KEY: "resend_api_key",
   GOOGLE_CLIENT_SECRET: "google_client_secret",
@@ -1034,6 +1067,13 @@ export const CLINICAL_DELETE_ERROR = {
 } as const satisfies Record<string, string>;
 export type ClinicalDeleteError = EnumValue<typeof CLINICAL_DELETE_ERROR>;
 
+export const TREATMENT_ERROR = {
+  PAID_ABOVE_PRICE: "treatment_paid_above_price",
+  NOT_BILLABLE: "treatment_not_billable",
+  DISCOUNT_ABOVE_PRICE: "treatment_discount_above_price",
+} as const satisfies Record<string, string>;
+export type TreatmentError = EnumValue<typeof TREATMENT_ERROR>;
+
 export const DOCUMENT_SEND_ERROR = {
   UNAVAILABLE: "document_send_unavailable",
   FAILED: "document_send_failed",
@@ -1044,12 +1084,14 @@ export const PAYMENT_ERROR = {
   EXCEEDS_BALANCE: "payment_exceeds_balance",
   REVERSED: "payment_reversed",
   NOT_A_HOLDER: "payment_not_a_holder",
+  REFUND_EXCEEDS: "payment_refund_exceeds",
 } as const satisfies Record<string, string>;
 export type PaymentError = EnumValue<typeof PAYMENT_ERROR>;
 
 export const LAB_ORDER_ERROR = {
   EXPECTED_IN_PAST: "lab_order_expected_in_past",
   TEETH_NOT_CHARTED: "lab_order_teeth_not_charted",
+  BILLED: "lab_order_billed",
 } as const satisfies Record<string, string>;
 
 export const AUTH_ERROR = {
@@ -1058,10 +1100,32 @@ export const AUTH_ERROR = {
   GOOGLE_FAILED: "auth_google_failed",
   GOOGLE_NO_ACCOUNT: "auth_google_no_account",
   PASSKEY_INVALID: "auth_passkey_invalid",
+  LINK_EXPIRED: "auth_link_expired",
+} as const satisfies Record<string, string>;
+
+export const USER_ERROR = {
+  LAST_ADMIN: "user_last_admin",
+  CURRENT_PASSWORD: "user_current_password",
+  OWN_PASSWORD_RESET: "user_own_password_reset",
+} as const satisfies Record<string, string>;
+
+export const TRANSLATION_ERROR = {
+  PLURAL_FORMS: "translation_plural_forms",
+} as const satisfies Record<string, string>;
+
+export const LOOKUP_ERROR = {
+  CODE_TAKEN: "lookup_code_taken",
+  CODE_DELETED: "lookup_code_deleted",
+} as const satisfies Record<string, string>;
+
+export const PATIENT_ERROR = {
+  PHONE_REGISTERED: "patient_phone_registered",
+  MIDDLE_NAME_REQUIRED: "patient_middle_name_required",
 } as const satisfies Record<string, string>;
 
 export const BOOKING_ERROR = {
   TOO_MANY_MESSAGES: "booking_too_many_messages",
+  TOO_LATE: "booking_too_late",
 } as const satisfies Record<string, string>;
 
 export const WEBSITE_ERROR = {
@@ -1285,10 +1349,12 @@ export const PAYROLL_ERROR = {
   PAST_MONTH: "payroll_past_month",
   NOT_COLLECTING: "payroll_not_collecting",
   NOT_CLOSED: "payroll_not_closed",
+  EXCEEDS_DUE: "payroll_exceeds_due",
 } as const;
 
 export const CLINIC_ERROR = {
   CURRENCY_LOCKED: "clinic_currency_locked",
+  COUNTRY_LOCKED: "clinic_country_locked",
   SUSPENDED: "clinic_suspended",
 } as const;
 

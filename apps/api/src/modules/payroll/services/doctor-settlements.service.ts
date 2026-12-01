@@ -15,6 +15,7 @@ import {
   addDays,
   addMoney,
   instantFromLocal,
+  localDate,
   type CollectionTerm,
   type CollectionTermsInput,
   type CreateRemittanceInput,
@@ -62,7 +63,12 @@ import {
   totalsOf,
 } from "@api/modules/payroll/lib/doctor-settlements";
 import { doctorCollects, includesShare } from "@api/modules/payroll/lib/pay-terms";
-import { monthStart, toStaffPayment, type StaffPaymentRow } from "@api/modules/payroll/lib/payroll";
+import {
+  monthOf,
+  monthStart,
+  toStaffPayment,
+  type StaffPaymentRow,
+} from "@api/modules/payroll/lib/payroll";
 import { PayTermsService } from "@api/modules/payroll/services/pay-terms.service";
 import { PermissionsService } from "@api/modules/permissions/services/permissions.service";
 import { StaffPaymentsService } from "@api/modules/payroll/services/staff-payments.service";
@@ -290,6 +296,27 @@ export class DoctorSettlementsService implements OnModuleInit {
         input.shareSplit.map((entry) => entry.doctorId),
       );
     }
+
+    const [treatment] = await this.db
+      .select({ performedAt: performedProcedures.performedAt })
+      .from(performedProcedures)
+      .where(
+        this.scope.where(
+          performedProcedures,
+          actor.clinicId,
+          eq(performedProcedures.id, treatmentId),
+        ),
+      )
+      .limit(1);
+
+    if (!treatment) {
+      throw new NotFoundException("Resource not found");
+    }
+
+    await this.terms.requireMonthOpen(
+      actor.clinicId,
+      monthOf(localDate(treatment.performedAt, await clinicTimeZone(this.db, actor.clinicId))),
+    );
 
     const [row] = await this.db
       .update(performedProcedures)

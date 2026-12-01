@@ -88,11 +88,7 @@ export async function applySpecialtyPack(
       .select({ id: procedureCatalog.id })
       .from(procedureCatalog)
       .where(
-        and(
-          eq(procedureCatalog.clinicId, clinicId),
-          eq(procedureCatalog.code, procedure.code),
-          isNull(procedureCatalog.deletedAt),
-        ),
+        and(eq(procedureCatalog.clinicId, clinicId), eq(procedureCatalog.code, procedure.code)),
       )
       .limit(1);
 

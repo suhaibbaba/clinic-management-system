@@ -123,10 +123,17 @@ export class DashboardActivityService {
     };
   }
 
-  async collectedToday(clinicId: string): Promise<Money> {
+  async collectedToday(clinicId: string): Promise<{ collected: Money; held: Money }> {
     const day = await this.today(clinicId);
     const [row] = await this.db
-      .select({ total: sql<string | null>`sum(${payments.amount})::text` })
+      .select({
+        collected: sql<
+          string | null
+        >`sum(${payments.amount}) filter (where ${payments.heldBy} is null)::text`,
+        held: sql<
+          string | null
+        >`sum(${payments.amount}) filter (where ${payments.heldBy} is not null)::text`,
+      })
       .from(payments)
       .where(
         and(
@@ -137,7 +144,7 @@ export class DashboardActivityService {
         ),
       );
 
-    return normalise(row?.total ?? "0");
+    return { collected: normalise(row?.collected ?? "0"), held: normalise(row?.held ?? "0") };
   }
 
   async newPatientsToday(clinicId: string): Promise<number> {

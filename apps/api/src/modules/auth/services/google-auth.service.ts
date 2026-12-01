@@ -128,28 +128,34 @@ export class GoogleAuthService {
     }
 
     const clinic = await this.hosts.clinicAt(site.host);
+    const clinicSecret = clinic?.googleClientId
+      ? await this.secrets.googleClientSecret(clinic.id)
+      : null;
 
-    if (clinic) {
-      const clientSecret = clinic.googleClientId
-        ? await this.secrets.googleClientSecret(clinic.id)
-        : null;
-
-      return clinic.googleClientId && clientSecret
-        ? {
-            clientId: clinic.googleClientId,
-            clientSecret,
-            redirectUri: new URL(GOOGLE_CALLBACK_PATH, site.origin).toString(),
-            clinicId: clinic.id,
-          }
-        : undefined;
+    if (clinic?.googleClientId && clinicSecret) {
+      return {
+        clientId: clinic.googleClientId,
+        clientSecret: clinicSecret,
+        redirectUri: new URL(GOOGLE_CALLBACK_PATH, site.origin).toString(),
+        clinicId: clinic.id,
+      };
     }
 
     const clientId = this.config.get("GOOGLE_CLIENT_ID", { infer: true });
     const clientSecret = this.config.get("GOOGLE_CLIENT_SECRET", { infer: true });
 
-    return clientId && clientSecret
-      ? { clientId, clientSecret, redirectUri: this.defaultRedirectUri(), clinicId: null }
-      : undefined;
+    if (!clientId || !clientSecret) {
+      return undefined;
+    }
+
+    return clinic
+      ? {
+          clientId,
+          clientSecret,
+          redirectUri: new URL(GOOGLE_CALLBACK_PATH, site.origin).toString(),
+          clinicId: clinic.id,
+        }
+      : { clientId, clientSecret, redirectUri: this.defaultRedirectUri(), clinicId: null };
   }
 
   private defaultRedirectUri(): string {

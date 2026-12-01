@@ -11,6 +11,7 @@ import {
 import { sql } from "drizzle-orm";
 import {
   boolean,
+  check,
   date,
   index,
   integer,
@@ -95,6 +96,7 @@ export const patients = pgTable(
     emergencyContactPhone: text("emergency_contact_phone"),
     notes: text("notes"),
     assignedDoctorId: uuid("assigned_doctor_id").references(() => doctors.id),
+    sharedPhone: boolean("shared_phone").notNull().default(false),
     ...auditColumns,
     ...softDeleteColumn,
   },
@@ -196,6 +198,10 @@ export const performedProcedures = pgTable(
       table.performedAt,
     ),
     index("performed_procedures_visit_idx").on(table.visitId),
+    check(
+      "performed_procedures_discount_within_price",
+      sql`${table.discount} >= 0 and ${table.discount} <= ${table.price}`,
+    ),
   ],
 );
 
@@ -267,6 +273,7 @@ export const prescriptions = pgTable(
       .references(() => doctors.id),
     items: jsonb("items").$type<PrescriptionItem[]>().notNull().default([]),
     notes: text("notes"),
+    notesForPatient: boolean("notes_for_patient").notNull().default(false),
     ...auditColumns,
     ...softDeleteColumn,
   },

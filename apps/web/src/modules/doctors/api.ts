@@ -24,6 +24,9 @@ export const doctorsApi = {
 
   remove: (id: string): Promise<void> => apiRequest(`/doctors/${id}`, { method: "DELETE" }),
 
+  removeProfile: (id: string): Promise<void> =>
+    apiRequest(`/doctors/${id}/profile`, { method: "DELETE" }),
+
   updateSchedule: (id: string, body: UpdateDoctorScheduleInput): Promise<Doctor> =>
     apiRequest(`/doctors/${id}/schedule`, { method: "PATCH", body }),
 };

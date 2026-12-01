@@ -252,7 +252,8 @@
     "balanceSummary": "Balance",
     "showMore": "Show {{count}} more",
     "showLess": "Show Less",
-    "drugCount": "Medicines: {{count}}"
+    "drugCount": "Medicines: {{count}}",
+    "cannotSend": "We cannot send codes right now. Please call the clinic."
   },
   "editor": {
     "blocks": {

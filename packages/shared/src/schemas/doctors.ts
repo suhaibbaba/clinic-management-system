@@ -23,14 +23,16 @@ export const doctorSchema = z.object({
   defaultAppointmentDurationMinutes: appointmentDurationSchema,
   createdAt: z.iso.datetime(),
   updatedAt: z.iso.datetime(),
-  user: userSchema.pick({
-    id: true,
-    name: true,
-    phone: true,
-    email: true,
-    isActive: true,
-    photoUrl: true,
-  }),
+  user: userSchema
+    .pick({
+      id: true,
+      name: true,
+      phone: true,
+      email: true,
+      isActive: true,
+      photoUrl: true,
+    })
+    .partial({ phone: true, email: true }),
   specialty: specialtySummarySchema,
   isVisiting: z.boolean(),
 });

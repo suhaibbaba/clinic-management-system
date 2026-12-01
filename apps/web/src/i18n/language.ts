@@ -62,6 +62,7 @@ export async function initLanguage(): Promise<void> {
 
 export async function adoptClinicLanguage(
   locale: Pick<ClinicLocale, "languages" | "primaryLanguage">,
+  chosen: Language | null = null,
 ) {
   const stored = storedLanguage();
   const offered: readonly string[] = locale.languages;
@@ -69,6 +70,13 @@ export async function adoptClinicLanguage(
   try {
     window.localStorage.setItem(CLINIC_LANGUAGE_KEY, locale.primaryLanguage);
   } catch {}
+
+  if (chosen !== null && offered.includes(chosen)) {
+    if (i18n.language !== chosen) {
+      await changeLanguage(chosen);
+    }
+    return;
+  }
 
   if (stored !== null && offered.includes(stored)) {
     return;

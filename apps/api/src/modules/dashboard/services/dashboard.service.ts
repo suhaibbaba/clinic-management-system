@@ -1,6 +1,7 @@
 import { Injectable } from "@nestjs/common";
 import {
   APPOINTMENT_STATUS,
+  APPOINTMENT_TODAY_STATUSES,
   DASHBOARD_CAPABILITY,
   DASHBOARD_SCHEDULE_LIMIT,
   RULE,
@@ -41,7 +42,10 @@ export class DashboardService {
     const extras = {
       ...(pending !== undefined && { pendingBookings: pending }),
       ...(visitsToday !== undefined && { visitsToday }),
-      ...(collectedToday !== undefined && { collectedToday }),
+      ...(collectedToday !== undefined && {
+        collectedToday: collectedToday.collected,
+        heldByDoctorsToday: collectedToday.held,
+      }),
       ...(newPatientsToday !== undefined && { newPatientsToday }),
       ...(overdue !== undefined && {
         overdueTotal: overdue.total,
@@ -66,9 +70,20 @@ export class DashboardService {
           ...(ownDoctorId !== null && { doctorId: ownDoctorId }),
         });
 
+    const doctorId = ownDoctorId ?? undefined;
+    const [appointmentsToday, requestedToday] = unmatchedDoctor
+      ? [0, undefined]
+      : await Promise.all([
+          this.appointments.countOn(actor, date, APPOINTMENT_TODAY_STATUSES, doctorId),
+          pending === undefined
+            ? undefined
+            : this.appointments.countOn(actor, date, [APPOINTMENT_STATUS.REQUESTED], doctorId),
+        ]);
+
     return {
       date,
-      appointmentsToday: today?.total ?? 0,
+      appointmentsToday,
+      ...(requestedToday !== undefined && { requestedToday }),
       ...extras,
       schedule: today?.items ?? [],
     };

@@ -1995,6 +1995,7 @@ export class AiActionsService {
               phone: args.phone,
               dateOfBirth: args.date_of_birth ?? null,
               gender: args.gender ?? null,
+              confirmSharedPhone: existing.length > 0,
             },
             summary: {
               newPatient: {
@@ -2360,7 +2361,7 @@ export class AiActionsService {
           .filter(([name, value]) => !shown.has(name) && value !== undefined && value !== null)
           .map(([name, value]) => ({
             name,
-            value: (typeof value === "string" ? value : JSON.stringify(value)).slice(0, 300),
+            value: shownValue(value),
           })),
       },
     };
@@ -2863,6 +2864,21 @@ export class ActionRefusal extends Error {
     super(code);
     this.name = "ActionRefusal";
   }
+}
+
+function shownValue(value: unknown): string {
+  if (Array.isArray(value)) {
+    return value.map(shownValue).join("\n");
+  }
+
+  if (value !== null && typeof value === "object") {
+    return Object.entries(value)
+      .filter(([, inner]) => inner !== undefined && inner !== null && inner !== "")
+      .map(([name, inner]) => `${name}: ${shownValue(inner)}`)
+      .join(" · ");
+  }
+
+  return String(value);
 }
 
 function defineAction<TSchema extends z.ZodType, TPayload>(

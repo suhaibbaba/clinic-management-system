@@ -83,6 +83,11 @@ export const listLookupOptionsQuerySchema = z.object({
 });
 export type ListLookupOptionsQuery = z.infer<typeof listLookupOptionsQuerySchema>;
 
+export const listDeletedLookupOptionsQuerySchema = z.object({
+  listKey: z.enum(LOOKUP_LIST_KEYS),
+});
+export type ListDeletedLookupOptionsQuery = z.infer<typeof listDeletedLookupOptionsQuerySchema>;
+
 export const lookupBundleSchema = z.record(z.string(), z.array(lookupOptionSchema));
 export type LookupBundle = z.infer<typeof lookupBundleSchema>;
 

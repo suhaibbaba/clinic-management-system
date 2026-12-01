@@ -1,4 +1,6 @@
-import { USER_ROLE, USER_ROLES, type UserRole } from "@clinic/shared";
+import { USER_ROLE, USER_ROLES, type Doctor, type Paginated, type UserRole } from "@clinic/shared";
+import { eq } from "drizzle-orm";
+import { clinics } from "@api/database/schema";
 import { auth, createTestContext, type TestClinic, type TestContext } from "@test/helpers/test-app";
 import { staffName } from "@test/helpers/staff-name";
 
@@ -80,6 +82,75 @@ describe("Authorization (e2e)", () => {
 
       expect(doctors.statusCode).toBe(200);
       expect(clinicSettings.statusCode).toBe(200);
+    });
+
+    describe("doctors' contact details", () => {
+      beforeAll(async () => {
+        const created = await context.app.inject({
+          method: "POST",
+          url: "/doctors",
+          headers: auth(tokens[USER_ROLE.ADMIN]),
+          payload: { userId: clinic.userIds[USER_ROLE.ADMIN], specialtyId: clinic.specialtyId },
+        });
+
+        expect(created.statusCode).toBe(201);
+      });
+
+      it.each(USER_ROLES)(
+        "gives %s doctors' phones and emails only with users.findOne",
+        async (role) => {
+          const response = await context.app.inject({
+            method: "GET",
+            url: "/doctors",
+            headers: auth(tokens[role]),
+          });
+          const [doctor] = response.json<Paginated<Doctor>>().items;
+
+          expect(doctor).toBeDefined();
+          if (role === USER_ROLE.ADMIN) {
+            expect(doctor?.user).toHaveProperty("phone");
+            expect(doctor?.user).toHaveProperty("email");
+          } else {
+            expect(doctor?.user).not.toHaveProperty("phone");
+            expect(doctor?.user).not.toHaveProperty("email");
+          }
+        },
+      );
+    });
+
+    it.each(USER_ROLES)("gives %s only the settings every screen needs", async (role) => {
+      await context.db
+        .update(clinics)
+        .set({
+          settings: {
+            appointments: { autoNoShowDays: 3 },
+            booking: { enabled: true, maxActivePerPhone: 4 },
+            notifications: { enabled: false },
+          },
+        })
+        .where(eq(clinics.id, clinic.id));
+
+      const response = await context.app.inject({
+        method: "GET",
+        url: "/clinic",
+        headers: auth(tokens[role]),
+      });
+      const settings = response.json<{ settings: Record<string, unknown> }>().settings;
+
+      expect(settings).toHaveProperty("appointments");
+      expect(Object.keys(settings).sort()).toEqual(
+        role === USER_ROLE.ADMIN ? ["appointments", "booking", "notifications"] : ["appointments"],
+      );
+    });
+
+    it("lets the visiting doctor read the clinic's lists", async () => {
+      const response = await context.app.inject({
+        method: "GET",
+        url: "/lookups",
+        headers: auth(tokens[USER_ROLE.VISITING_DOCTOR]),
+      });
+
+      expect(response.statusCode).toBe(200);
     });
 
     it.each(USER_ROLES)("lets %s read their own profile", async (role) => {

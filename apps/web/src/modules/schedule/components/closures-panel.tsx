@@ -31,10 +31,15 @@ import { errorToast } from "@web/shared/lib/api-error";
 import { formatDate } from "@web/shared/lib/format";
 import { schemaErrors } from "@web/shared/lib/form-errors";
 import { useFormErrors } from "@web/shared/hooks/use-form-errors";
+import { canAddClosure, canRemoveClosure } from "@web/shared/permissions/appointments";
+import { useSession } from "@web/shared/providers/session";
 
-export function ClosuresPanel({ canEdit }: { readonly canEdit: boolean }): JSX.Element {
+export function ClosuresPanel(): JSX.Element {
   const { t } = useTranslation();
   const toast = useToast();
+  const { can } = useSession();
+  const mayAdd = canAddClosure(can);
+  const mayRemove = canRemoveClosure(can);
 
   const closures = useClinicClosures({ limit: 50 });
   const createClosure = useCreateClosure();
@@ -123,7 +128,7 @@ export function ClosuresPanel({ canEdit }: { readonly canEdit: boolean }): JSX.E
       >
         <h2 className="text-value font-medium text-ink">{t("schedule.closures.title")}</h2>
 
-        {canEdit && (
+        {mayAdd && (
           <Button
             icon={<Icon name="plus" />}
             size="sm"
@@ -169,7 +174,7 @@ export function ClosuresPanel({ canEdit }: { readonly canEdit: boolean }): JSX.E
                     {t("schedule.closures.annual")}
                   </Badge>
                 )}
-                {canEdit && (
+                {mayRemove && (
                   <Button
                     size="sm"
                     variant="quiet"

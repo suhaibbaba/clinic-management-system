@@ -140,7 +140,8 @@
     "closeSearch": "Close Search",
     "priceList": "Price List",
     "myEarnings": "My Earnings",
-    "finance": "Finance"
+    "finance": "Finance",
+    "messageKeys": "Messaging Account"
   },
   "roles": {
     "admin": "Admin",
@@ -205,6 +206,8 @@
     "name": "Name",
     "newPassword": "New Password",
     "password": "Password",
+    "currentPassword": "Current password",
+    "currentPasswordHint": "Changing the phone or email you sign in with needs your current password.",
     "passwordNoEmail": "No email address to send a link to, so set a password and hand it over yourself.",
     "pending": "Pending Activation",
     "phone": "Phone",
@@ -236,7 +239,9 @@
     "confirmRemovePhoto": "Remove the photo?",
     "joinedOn": "Joined the Clinic",
     "firstNameIn": "First Name {{language}}",
-    "lastNameIn": "Last Name {{language}}"
+    "lastNameIn": "Last Name {{language}}",
+    "deactivateTitle": "Deactivate {{name}}?",
+    "deactivateConsequence": "They are signed out on every device and cannot sign in until the account is activated again. Their records stay as they are."
   },
   "doctors": {
     "title": "Doctors",
@@ -341,7 +346,11 @@
     "deleteBooking": "They leave the doctor list and no new appointments can be booked with them.",
     "deleteKeeps": "Their past appointments, visits, treatments and payments stay as they are.",
     "deleted": "Doctor Deleted",
-    "payStatement": "Pay statement"
+    "payStatement": "Pay statement",
+    "removeProfile": "Remove Doctor Profile",
+    "removeProfileTitle": "Remove {{name}}'s Doctor Profile?",
+    "removeProfileAccount": "Their account stays and signs in as a receptionist; an admin stays an admin.",
+    "profileRemoved": "Doctor profile removed"
   },
   "schedule": {
     "off": "Off",
@@ -524,7 +533,8 @@
     "entities": {
       "users": "User",
       "doctors": "Doctor",
-      "clinics": "Clinic"
+      "clinics": "Clinic",
+      "role_capabilities": "Permission"
     },
     "period": "Period"
   },
@@ -584,7 +594,8 @@
     "payment": {
       "exceedsBalance": "The amount is more than the patient owes",
       "reversed": "A reversed payment, or its reversal, cannot be deleted: the balance depends on both",
-      "notAHolder": "This doctor does not take patients' payments; choose the clinic"
+      "notAHolder": "This doctor does not take patients' payments; choose the clinic",
+      "refundExceeds": "The refund is more than what is left of this payment"
     },
     "stock": {
       "insufficient": "More than is in stock; add stock or correct the count first",
@@ -604,7 +615,8 @@
     },
     "labOrder": {
       "expectedInPast": "The expected date cannot be in the past",
-      "teethNotCharted": "The clinic charts no teeth, so a lab order names no tooth"
+      "teethNotCharted": "The clinic charts no teeth, so a lab order names no tooth",
+      "billed": "A sent order counts toward the lab balance and cannot be deleted; cancel it instead"
     },
     "tooMany": "Too many requests in a short time; wait a moment and try again",
     "auth": {
@@ -612,7 +624,8 @@
       "codeInvalid": "That code is wrong or has expired. Ask for a new one if you need to.",
       "googleFailed": "Google sign-in didn't finish. Try again.",
       "googleNoAccount": "No account here uses that Google address. Sign in another way, or ask your admin to put this email on your account.",
-      "passkeyInvalid": "That passkey isn't recognised here. Sign in another way."
+      "passkeyInvalid": "That passkey isn't recognised here. Sign in another way.",
+      "linkExpired": "This link has expired or has already been used. Ask your clinic administrator for a new one."
     },
     "appointment": {
       "dayNotReached": "This appointment's day has not come yet",
@@ -623,7 +636,9 @@
       "badTransition": "The appointment cannot move to that status",
       "cancelNeedsReason": "Give a reason for the cancellation",
       "hasVisit": "This appointment already has a visit",
-      "notArrived": "Mark the patient as arrived before opening a visit"
+      "notArrived": "Mark the patient as arrived before opening a visit",
+      "unavailable": "That time is outside the doctor's available hours.",
+      "patientBusy": "This patient already has an appointment with another doctor at that time."
     },
     "invalidFields": "Check: {{fields}}",
     "payroll": {
@@ -636,7 +651,8 @@
       "notOnPercentage": "This doctor is on a salary, not a percentage",
       "pastMonth": "A change cannot start in a month that has passed",
       "notCollecting": "The clinic takes this doctor's payments, so there is nothing to receive from them",
-      "notClosed": "This month is not closed"
+      "notClosed": "This month is not closed",
+      "exceedsDue": "The amount is more than what is still due this month"
     },
     "document": {
       "unavailable": "Sending documents on WhatsApp is not set up for this clinic. Add the document template in the assistant settings.",
@@ -670,7 +686,32 @@
     },
     "clinic": {
       "currencyLocked": "The currency cannot change once the clinic has recorded an amount.",
-      "suspended": "The clinic's subscription is suspended: you can view records but not change them. Contact your provider to renew it."
+      "suspended": "The clinic's subscription is suspended: you can view records but not change them. Contact your provider to renew it.",
+      "countryLocked": "The country cannot change once the clinic has recorded an amount."
+    },
+    "user": {
+      "lastAdmin": "The clinic must keep at least one active administrator. Make another user an administrator first.",
+      "currentPassword": "Changing your phone or email needs your correct current password. If you have no password, ask for a password link first, or ask an administrator to change it.",
+      "ownPasswordReset": "You can't set your own password here. Ask for a password link by email."
+    },
+    "treatment": {
+      "paidAbovePrice": "The patient's payments for this treatment are more than its new price. Refund the difference from the statement first.",
+      "notBillable": "This treatment is switched off in the catalog, or its specialty is no longer on, so it cannot be billed",
+      "discountAbovePrice": "The discount cannot be larger than the price"
+    },
+    "schedule": {
+      "inPast": "A closure or time off cannot start in the past."
+    },
+    "patient": {
+      "middleNameRequired": "Enter the father's name when you change the patient's name.",
+      "phoneRegistered": "This number is registered to another patient."
+    },
+    "translation": {
+      "pluralForms": "When you change a plural form, change every form this language needs."
+    },
+    "lookup": {
+      "codeTaken": "An option with this code is already in the list.",
+      "codeDeleted": "An option with this code was deleted. Restore it from the deleted options instead of adding it again."
     }
   },
   "patients": {
@@ -745,7 +786,8 @@
         "payment": "Payment",
         "charge": "Charge",
         "supply": "Supplies"
-      }
+      },
+      "reversed": "Reversed"
     },
     "title": "Patients",
     "visitedThisMonth": "Visited This Month",
@@ -760,13 +802,22 @@
     "lastName": "Last Name",
     "confirmDelete": {
       "title": "Delete the file of “{{name}}”?",
-      "consequence": "It leaves every list and search; its medical and financial records are kept."
+      "consequence": "It leaves every list and search; its medical and financial records are kept.",
+      "appointments": "Their upcoming appointments are cancelled and they leave the waiting list."
     },
     "deleted": "The patient's file was deleted",
     "assignedDoctor": "Treating Doctor",
     "assignedDoctorHint": "The doctor who follows this patient. It can be changed later.",
     "doctorFilter": "Doctor",
-    "allDoctors": "All doctors"
+    "allDoctors": "All doctors",
+    "overdue": "Overdue",
+    "sharedPhone": "Shares a phone with another file",
+    "familyPhone": {
+      "title": "This number is registered to {{name}}. Same family?",
+      "family": "The new patient is registered on the same number, as a shared family phone.",
+      "otherwise": "If it is the same person, cancel and open their existing record instead.",
+      "confirm": "Yes, register"
+    }
   },
   "chart": {
     "title": "Tooth Chart",
@@ -894,7 +945,8 @@
       "title": "Delete this prescription?",
       "consequence": "It leaves the patient's file and timeline; the audit log keeps a record of it."
     },
-    "deleted": "Prescription Deleted"
+    "deleted": "Prescription Deleted",
+    "notesForPatient": "Show the notes to the patient in their website account"
   },
   "visits": {
     "create": "Record a Visit",
@@ -1005,7 +1057,13 @@
     "confirmDelete": {
       "title": "Delete “{{name}}”?",
       "consequence": "It leaves the patient's file; it is kept, and an admin can restore it."
-    }
+    },
+    "detailsTitle": "File details",
+    "type": "Type",
+    "typePlaceholder": "Choose a type",
+    "visit": "Visit",
+    "visitPlaceholder": "No visit",
+    "note": "Note"
   },
   "billing": {
     "outstanding": "Outstanding Balance",
@@ -1063,7 +1121,10 @@
     "clearPeriod": "Clear Period",
     "heldBy": "Received by",
     "heldByHint": "Choose the doctor when the patient paid them directly; the doctor hands the clinic its share at the end of the month",
-    "heldByClinic": "The clinic"
+    "heldByClinic": "The clinic",
+    "refundAmount": "Amount to Refund",
+    "refundAmountHint": "Leave it empty to reverse the whole payment, or enter part of it to refund only that",
+    "refundWhole": "The whole payment"
   },
   "appointments": {
     "title": "Appointments",
@@ -1118,7 +1179,15 @@
       "reason": "Reason for cancelling",
       "reasonPlaceholder": "Patient called off, clash with another booking",
       "confirm": "Confirm cancellation",
-      "done": "Appointment Cancelled"
+      "done": "Appointment Cancelled",
+      "reasons": {
+        "patientArchived": "The patient's file was archived",
+        "bookingExpired": "The online request was never answered",
+        "holdExpired": "The online booking was not confirmed in time",
+        "cancelledByLink": "The patient cancelled through the booking link",
+        "closure": "The clinic is closed that day",
+        "timeOff": "The doctor is away at that time"
+      }
     },
     "visit": {
       "created": "Visit Opened",
@@ -1212,7 +1281,12 @@
       "fromDay": "Attendance is recorded from the appointment's day",
       "afterStart": "No show becomes available once the appointment time passes"
     },
-    "rebook": "Book Again"
+    "rebook": "Book Again",
+    "override": {
+      "title": "Book outside the available times?",
+      "reason": "Why it has to be booked anyway",
+      "confirm": "Book anyway"
+    }
   },
   "booking": {
     "pending": {
@@ -1232,7 +1306,7 @@
       "confirmed": "Booking confirmed and the patient told",
       "rejected": "Booking Rejected and the Patient Told",
       "rejectTitle": "Reject the Booking",
-      "rejectBody": "The appointment is cancelled and the patient is sent the reason.",
+      "rejectBody": "The appointment is cancelled and the patient is told by message. The reason stays in the clinic's records and isn't sent.",
       "reasonLabel": "Reason",
       "empty": "Nothing waiting to be confirmed",
       "emptyHint": "Everything from the booking page has been dealt with.",
@@ -2134,7 +2208,10 @@
     },
     "drugNote": "Notes",
     "drugNoteHint": "Written into “Instructions for the Patient” when this drug is picked in a prescription",
-    "nameIn": "Name {{language}}"
+    "nameIn": "Name {{language}}",
+    "deletedTitle": "Deleted options",
+    "restore": "Restore",
+    "restored": "“{{name}}” is back, at the end of the list"
   },
   "priceList": {
     "title": "Price List",
@@ -2234,7 +2311,9 @@
       "overdueCaption": "{{count}} patients",
       "visits": "Visits Today",
       "collected": "Collected Today",
-      "newPatients": "New Patients Today"
+      "newPatients": "New Patients Today",
+      "heldByDoctors": "Doctors hold {{amount}}",
+      "requestedToday": "Awaiting confirmation: {{count}}"
     },
     "lastAppointment": "Last Appointment",
     "schedule": {
@@ -2362,7 +2441,8 @@
         "update": "Edit an Appointment",
         "allCalendars": "Manage Every Doctor's Calendar",
         "list": "See the Appointments",
-        "findOne": "Open an Appointment"
+        "findOne": "Open an Appointment",
+        "overrideAvailability": "Book Outside the Available Times"
       },
       "attachments": {
         "findOne": "Open an Attachment",
@@ -2399,7 +2479,8 @@
         "update": "Edit a Doctor",
         "updateSchedule": "Edit a Doctor’s Weekly Hours",
         "createVisiting": "Add a Visiting Doctor",
-        "allSchedules": "Change Any Doctor's Weekly Hours"
+        "allSchedules": "Change Any Doctor's Weekly Hours",
+        "removeProfile": "Remove a Doctor Profile and Keep the Account"
       },
       "inventory": {
         "adjust": "Correct an Item's Quantity",
@@ -2482,7 +2563,9 @@
         "remove": "Delete an Option from a List",
         "reorder": "Reorder a List",
         "setActive": "Switch Options On or Off in Bulk",
-        "update": "Edit an Option in a List"
+        "update": "Edit an Option in a List",
+        "deleted": "See Options Deleted from the Lists",
+        "restore": "Restore a Deleted Option"
       },
       "medical-histories": {
         "allergyFlags": "See Allergy Flags",
@@ -2566,7 +2649,9 @@
         "list": "See the Suppliers",
         "remove": "Delete a Supplier",
         "statement": "See a Supplier's Statement",
-        "update": "Edit a Supplier"
+        "update": "Edit a Supplier",
+        "invoices": "See a Supplier's Invoices",
+        "uninvoiced": "See a Supplier's Purchases without an Invoice"
       },
       "timeline": {
         "list": "See a Patient's Timeline"
@@ -2656,7 +2741,11 @@
         "reverse": "Reverse a Payment to Staff"
       },
       "dashboard": {
-        "overdue": "See Overdue Balances on the Dashboard"
+        "overdue": "See Overdue Balances on the Dashboard",
+        "visitsToday": "See Today's Visits on the Dashboard",
+        "collections": "See Today's Collections on the Dashboard",
+        "layoutsByRole": "See the Dashboard Layout of Each Role",
+        "saveLayouts": "Edit the Dashboard Layout of Each Role"
       },
       "doctor-extra-hours": {
         "create": "Add Extra Hours for a Doctor",
@@ -2706,7 +2795,9 @@
       },
       "supplier-payments": {
         "create": "Record a Supplier Payment",
-        "reverse": "Reverse a Supplier Payment"
+        "reverse": "Reverse a Supplier Payment",
+        "reallocate": "Reallocate a Supplier Payment across Invoices",
+        "refund": "Record a Refund from a Supplier"
       },
       "purchasing": {
         "backdate": "Date Purchase Documents More Than 7 Days Back"
@@ -2733,7 +2824,8 @@
         "send": "Send a Request to the Supplier",
         "markOrdered": "Mark a Request Ordered",
         "close": "Close a Request's Remainder",
-        "cancel": "Cancel a Purchase Request"
+        "cancel": "Cancel a Purchase Request",
+        "openLines": "See Requested Items Not Yet Received"
       },
       "stock-counts": {
         "list": "See Stock Counts",
@@ -2742,6 +2834,46 @@
         "recordCounts": "Enter Counted Quantities",
         "post": "Post a Stock Count",
         "cancel": "Cancel a Stock Count"
+      },
+      "ai": {
+        "chat": "Chat with the Assistant",
+        "list": "See Assistant Conversations",
+        "messages": "Open an Assistant Conversation",
+        "rename": "Rename a Conversation",
+        "remove": "Delete a Conversation"
+      },
+      "ai-actions": {
+        "read": "See a Change the Assistant Proposes",
+        "confirm": "Approve a Change the Assistant Proposes",
+        "cancel": "Cancel a Change the Assistant Proposes",
+        "settings": "See the Assistant's Change Settings",
+        "update-settings": "Edit the Assistant's Change Settings"
+      },
+      "ai-automation": {
+        "settings": "See the Daily Follow-up Settings",
+        "update-settings": "Edit the Daily Follow-up Settings"
+      },
+      "ai-outbound": {
+        "list": "See Suggested Follow-up Messages",
+        "read": "Open a Suggested Follow-up Message",
+        "send": "Send a Suggested Follow-up Message",
+        "cancel": "Cancel a Suggested Follow-up Message",
+        "audit": "See the Log of Sent Follow-up Messages"
+      },
+      "ai-secrets": {
+        "status": "See the Assistant Key Status",
+        "update": "Edit the Assistant Key"
+      },
+      "message-secrets": {
+        "status": "See the Messaging Keys Status",
+        "update": "Edit the Messaging Keys"
+      },
+      "specialties": {
+        "update": "Rename a Specialty"
+      },
+      "whats-app-checks": {
+        "find": "See Whether a Number Is on WhatsApp",
+        "check": "Check Whether a Number Is on WhatsApp"
       }
     },
     "hints": {
@@ -2821,7 +2953,12 @@
       "purchasing": "Purchasing",
       "purchases": "Purchases",
       "purchase-requests": "Purchase Requests",
-      "stock-counts": "Stock Counts"
+      "stock-counts": "Stock Counts",
+      "dashboard": "Dashboard",
+      "my-settlement": "My Earnings",
+      "notifications": "Messages",
+      "specialties": "Specialties",
+      "whatsapp-checks": "Messages"
     },
     "subtitle": "What each role is able to do",
     "title": "Permissions",
@@ -2831,7 +2968,9 @@
     "expandAll": "Expand All",
     "collapseAll": "Collapse All",
     "noMatch": "No permission matches your search",
-    "saved": "Permissions saved"
+    "saved": "Permissions saved",
+    "adminOnly": "{{permission}}: the administrator's alone, it cannot be granted",
+    "roleLocked": "{{permission}}: cannot be granted to {{role}}"
   },
   "notifications": {
     "markAllRead": "Mark All as Read",
@@ -2868,7 +3007,9 @@
     "original": "Original",
     "usedIn_one": "Used in {{count}} Place",
     "usedIn_other": "Used in {{count}} Places",
-    "mixed": "Worded Differently in Some Places"
+    "mixed": "Worded Differently in Some Places",
+    "placeholdersDiffer": "A translation must keep the same placeholders in double braces as the original: {{keys}}",
+    "pluralFormsMissing": "When you change a plural form, change every form this language needs: {{keys}}"
   },
   "assistant": {
     "conversations": "Conversations",
@@ -3203,38 +3344,6 @@
       "empty": "No messages sent yet",
       "emptyHint": "Messages the assistant sends appear here."
     },
-    "keys": {
-      "unavailable": "The server has no encryption key, so keys cannot be saved here. The clinic uses the server's settings.",
-      "saved": "Keys Saved",
-      "clear": "Remove",
-      "current": "Saved, ending {{hint}} — changed {{date}}",
-      "notSet": "Not saved — the clinic uses the server's settings",
-      "groups": {
-        "openai": {
-          "title": "OpenAI",
-          "hint": "The clinic's own key for the assistant. Usage is billed to the clinic's account.",
-          "confirmClear": {
-            "title": "Remove the OpenAI key?",
-            "consequence": "The assistant goes back to the server's settings."
-          }
-        },
-        "whatsapp": {
-          "title": "WhatsApp Business",
-          "hint": "The clinic's WhatsApp account for messages and reminders. The template must be approved by Meta.",
-          "confirmClear": {
-            "title": "Remove the WhatsApp details?",
-            "consequence": "Messages go back to the server's settings."
-          }
-        }
-      },
-      "kinds": {
-        "openai_api_key": "API Key",
-        "whatsapp_access_token": "Access Token",
-        "whatsapp_phone_number_id": "Phone Number ID",
-        "whatsapp_template_name": "Template Name",
-        "whatsapp_document_template_name": "Document Template Name"
-      }
-    },
     "actions": {
       "tier": "Minimum Confirmation",
       "tools": {
@@ -3264,6 +3373,40 @@
       "cancelTypedAbove": "Typed Confirmation to Cancel More Than",
       "cancelTypedAboveHint": "Cancelling more appointments than this at once needs the confirmation phrase typed."
     }
+  },
+  "secretKeys": {
+    "unavailable": "The server has no encryption key, so keys cannot be saved here. The clinic uses the server's settings.",
+    "saved": "Keys Saved",
+    "clear": "Remove",
+    "current": "Saved, ending {{hint}} — changed {{date}}",
+    "notSet": "Not saved — the clinic uses the server's settings",
+    "groups": {
+      "openai": {
+        "title": "OpenAI",
+        "hint": "The clinic's own key for the assistant. Usage is billed to the clinic's account.",
+        "confirmClear": {
+          "title": "Remove the OpenAI key?",
+          "consequence": "The assistant goes back to the server's settings."
+        }
+      },
+      "whatsapp": {
+        "title": "WhatsApp Business",
+        "hint": "The clinic's WhatsApp account for messages and reminders. The template must be approved by Meta.",
+        "confirmClear": {
+          "title": "Remove the WhatsApp details?",
+          "consequence": "Messages go back to the server's settings."
+        }
+      }
+    },
+    "kinds": {
+      "openai_api_key": "API Key",
+      "whatsapp_access_token": "Access Token",
+      "whatsapp_phone_number_id": "Phone Number ID",
+      "whatsapp_template_name": "Template Name",
+      "whatsapp_document_template_name": "Document Template Name"
+    },
+    "messagesTitle": "Messaging Account",
+    "messagesSubtitle": "The clinic's own WhatsApp account for messages, reminders and sign-in codes."
   },
   "duration": {
     "minutes_one": "{{count}} minute",

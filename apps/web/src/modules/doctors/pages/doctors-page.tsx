@@ -22,9 +22,13 @@ import {
   type Column,
 } from "@clinic/ui";
 import { useSession } from "@web/shared/providers/session";
-import { canDeleteDoctor, canManageDoctors } from "@web/shared/permissions/doctors";
+import {
+  canDeleteDoctor,
+  canManageDoctors,
+  canRemoveDoctorProfile,
+} from "@web/shared/permissions/doctors";
 import { DoctorFormModal } from "@web/modules/doctors/components/doctor-form-modal";
-import { useDeleteDoctor } from "@web/modules/doctors/queries";
+import { useDeleteDoctor, useRemoveDoctorProfile } from "@web/modules/doctors/queries";
 import { useDoctors } from "@web/shared/queries/doctors";
 import { errorToast } from "@web/shared/lib/api-error";
 import { formatList } from "@web/shared/lib/format";
@@ -37,16 +41,20 @@ export function DoctorsPage(): JSX.Element {
   const { can, user: currentUser } = useSession();
   const toast = useToast();
   const removeDoctor = useDeleteDoctor();
+  const removeProfile = useRemoveDoctorProfile();
   const navigate = useNavigate();
   const mayEdit = canManageDoctors(can);
   const mayDelete = canDeleteDoctor(can);
+  const mayRemoveProfile = canRemoveDoctorProfile(can);
   const mayCreate = can("doctors.create");
+  const mayReadContacts = can("users.findOne");
 
   const { page, perPage, setPage, setPerPage, resetPage } = usePageParams();
   const [search, setSearch] = useState("");
   const [formDoctor, setFormDoctor] = useState<Doctor | null>(null);
   const [formOpen, setFormOpen] = useState(false);
   const [deleting, setDeleting] = useState<Doctor | null>(null);
+  const [unprofiling, setUnprofiling] = useState<Doctor | null>(null);
 
   const query = useDoctors({ page, limit: perPage, ...(search !== "" && { search }) });
 
@@ -83,11 +91,15 @@ export function DoctorsPage(): JSX.Element {
           </span>
         ),
       },
-      {
-        key: "phone",
-        header: "users.phone",
-        render: (row) => <PhoneLink value={row.user.phone} />,
-      },
+      ...(mayReadContacts
+        ? [
+            {
+              key: "phone",
+              header: "users.phone",
+              render: (row: Doctor) => <PhoneLink value={row.user.phone} />,
+            },
+          ]
+        : []),
       {
         key: "specialty",
         header: "doctors.specialty",
@@ -137,6 +149,17 @@ export function DoctorsPage(): JSX.Element {
             </MenuItem>
           )}
 
+          {mayRemoveProfile && (
+            <MenuItem
+              icon="user"
+              tone="danger"
+              data-testid="doctor-remove-profile"
+              onSelect={() => setUnprofiling(row)}
+            >
+              {t("doctors.removeProfile")}
+            </MenuItem>
+          )}
+
           {mayDelete && row.userId !== currentUser?.id && (
             <MenuItem
               icon="trash"
@@ -152,7 +175,7 @@ export function DoctorsPage(): JSX.Element {
     });
 
     return base;
-  }, [t, text, mayEdit, mayDelete, navigate, currentUser?.id]);
+  }, [t, text, mayEdit, mayDelete, mayRemoveProfile, mayReadContacts, navigate, currentUser?.id]);
 
   const data = query.data;
 
@@ -234,6 +257,35 @@ export function DoctorsPage(): JSX.Element {
         onOpenChange={setFormOpen}
         doctor={formDoctor}
         onVisitingCreated={(doctor) => navigate(`/doctors/${doctor.id}`)}
+      />
+
+      <ConfirmDialog
+        data-testid="doctor-remove-profile-confirm"
+        open={unprofiling !== null}
+        onOpenChange={(open) => !open && setUnprofiling(null)}
+        title="doctors.removeProfileTitle"
+        titleValues={{
+          name: unprofiling ? personName(unprofiling.user.name, i18n.language) : "",
+        }}
+        consequences={[
+          t("doctors.removeProfileAccount"),
+          t("doctors.deleteBooking"),
+          t("doctors.deleteKeeps"),
+        ]}
+        confirmLabel="doctors.removeProfile"
+        onConfirm={async () => {
+          if (!unprofiling) {
+            return;
+          }
+
+          try {
+            await removeProfile.mutateAsync(unprofiling.id);
+            toast.success("doctors.profileRemoved");
+          } catch (error) {
+            toast.error(...errorToast(error));
+            throw error;
+          }
+        }}
       />
 
       <ConfirmDialog

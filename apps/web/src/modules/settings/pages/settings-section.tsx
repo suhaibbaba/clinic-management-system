@@ -24,6 +24,9 @@ const AssistantSettingsPage = lazyPage(async () => ({
   default: (await import("@web/modules/assistant/pages/assistant-settings-page"))
     .AssistantSettingsPage,
 }));
+const MessageKeysPage = lazyPage(async () => ({
+  default: (await import("@web/modules/notifications/pages/message-keys-page")).MessageKeysPage,
+}));
 const PermissionsPage = lazyPage(async () => ({
   default: (await import("@web/modules/permissions/pages/permissions-page")).PermissionsPage,
 }));
@@ -38,6 +41,7 @@ const VIEWS: readonly TabDefinition<SettingsView>[] = [
   { id: "website", label: "nav.website" },
   { id: "translations", label: "nav.translations" },
   { id: "assistant", label: "nav.assistant" },
+  { id: "messages", label: "nav.messageKeys" },
   { id: "permissions", label: "nav.permissions" },
   { id: "audit", label: "nav.audit" },
 ];
@@ -72,6 +76,7 @@ export function SettingsSection(): JSX.Element {
           {active === "website" && <WebsitePage />}
           {active === "translations" && <TranslationsPage />}
           {active === "assistant" && <AssistantSettingsPage />}
+          {active === "messages" && <MessageKeysPage />}
           {active === "permissions" && <PermissionsPage />}
           {active === "audit" && <AuditPage />}
         </Suspense>

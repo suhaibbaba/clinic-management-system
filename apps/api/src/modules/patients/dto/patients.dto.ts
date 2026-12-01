@@ -1,12 +1,12 @@
 import { createZodDto } from "nestjs-zod";
 import {
-  createPatientSchema,
+  registerPatientSchema,
   updatePatientSchema,
   listPatientsQuerySchema,
   idParamSchema,
 } from "@clinic/shared";
 
-export class CreatePatientDto extends createZodDto(createPatientSchema) {}
+export class CreatePatientDto extends createZodDto(registerPatientSchema) {}
 
 export class UpdatePatientDto extends createZodDto(updatePatientSchema) {}
 

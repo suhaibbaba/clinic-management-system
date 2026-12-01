@@ -1,5 +1,6 @@
 import {
   TRANSLATION_BATCH_MAX,
+  TRANSLATION_ERROR,
   USER_ROLE,
   type TranslationBundle,
   type TranslationOverride,
@@ -89,6 +90,34 @@ describe("Translations (e2e)", () => {
     });
 
     expect(response.statusCode).toBe(201);
+  });
+
+  describe("plural forms", () => {
+    it("refuses one plural form changed without the others the language needs", async () => {
+      const response = await post("/translations/save", tokens[USER_ROLE.ADMIN], {
+        items: [
+          { language: "en", key: "common.unsavedCount_one", value: "{{count}} unsaved edit" },
+        ],
+      });
+
+      expect(response.statusCode).toBe(400);
+      expect(response.json()).toMatchObject({
+        message: TRANSLATION_ERROR.PLURAL_FORMS,
+        missing: [{ language: "en", key: "common.unsavedCount_other" }],
+      });
+      expect((await bundle(tokens[USER_ROLE.ADMIN])).en).not.toHaveProperty("common");
+    });
+
+    it("takes every form of the language together", async () => {
+      const response = await post("/translations/save", tokens[USER_ROLE.ADMIN], {
+        items: [
+          { language: "en", key: "common.unsavedCount_one", value: "{{count}} unsaved edit" },
+          { language: "en", key: "common.unsavedCount_other", value: "{{count}} unsaved edits" },
+        ],
+      });
+
+      expect(response.statusCode).toBe(204);
+    });
   });
 
   describe("saving a screenful at once", () => {

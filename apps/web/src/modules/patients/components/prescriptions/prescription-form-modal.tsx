@@ -12,7 +12,7 @@ import { useEffect, type JSX } from "react";
 import { Controller, useFieldArray, useForm } from "react-hook-form";
 import { revealFirstError } from "@web/shared/lib/form-errors";
 import { useTranslation } from "react-i18next";
-import { Button, FormField, Icon, Modal, Select, Textarea, useToast } from "@clinic/ui";
+import { Button, Checkbox, FormField, Icon, Modal, Select, Textarea, useToast } from "@clinic/ui";
 import { useSavePrescription } from "@web/modules/patients/queries";
 import { errorToast } from "@web/shared/lib/api-error";
 import { payloadResolver } from "@web/shared/lib/payload-resolver";
@@ -50,6 +50,7 @@ interface FormValues {
   visitId: string;
   items: ItemValues[];
   notes: string;
+  notesForPatient: boolean;
 }
 
 const EMPTY_ITEM: ItemValues = {
@@ -116,6 +117,7 @@ export function PrescriptionFormModal({
         };
       }),
       notes: orNull(values.notes),
+      notesForPatient: values.notesForPatient,
     };
 
     return payload;
@@ -132,8 +134,14 @@ export function PrescriptionFormModal({
             visitId: prescription.visitId ?? "",
             items: prescription.items.map(toItemValues),
             notes: prescription.notes ?? "",
+            notesForPatient: prescription.notesForPatient,
           }
-        : { visitId: visits[0]?.id ?? "", items: [EMPTY_ITEM], notes: "" },
+        : {
+            visitId: visits[0]?.id ?? "",
+            items: [EMPTY_ITEM],
+            notes: "",
+            notesForPatient: false,
+          },
     );
   }, [open, prescription, visits, reset]);
 
@@ -375,6 +383,20 @@ export function PrescriptionFormModal({
             {...register("notes")}
           />
         </FormField>
+
+        <Controller
+          name="notesForPatient"
+          control={control}
+          render={({ field }) => (
+            <Checkbox
+              id="prescription-notes-for-patient"
+              data-testid="prescription-field-notes-for-patient"
+              label={t("prescriptions.notesForPatient")}
+              checked={field.value}
+              onCheckedChange={field.onChange}
+            />
+          )}
+        />
       </form>
     </Modal>
   );

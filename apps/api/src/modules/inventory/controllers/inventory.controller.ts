@@ -284,7 +284,7 @@ export class InventoryController {
   }
 
   @Patch("movements/:id/reverse")
-  @Roles(USER_ROLE.DOCTOR, USER_ROLE.TECHNICIAN)
+  @Roles(USER_ROLE.ADMIN)
   @Audit(STOCK_MOVEMENTS_ENTITY, AUDIT_ACTION.UPDATE)
   reverse(
     @CurrentUser() actor: AuthenticatedUser,

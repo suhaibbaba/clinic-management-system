@@ -14,7 +14,9 @@ import {
 import { Icon } from "@clinic/ui/components/icon";
 import { PersonName, usePersonName } from "@clinic/ui/components/person-name";
 import { WEB_VERSION } from "@web/shared/constants/app";
-import { changeLanguage } from "@web/i18n/language";
+import { changeLanguage, type Language } from "@web/i18n/language";
+import { saveOwnLanguage } from "@web/shared/api/users";
+import { useSession } from "@web/shared/providers/session";
 import { cn } from "@clinic/ui/lib/cn";
 import { Ltr } from "@clinic/ui/components/ltr";
 
@@ -28,6 +30,16 @@ export function UserMenu({ user, onLogout }: UserMenuProps): JSX.Element {
   const displayName = usePersonName();
   const navigate = useNavigate();
   const current = i18n.language.split("-")[0];
+  const { refreshProfile } = useSession();
+
+  const chooseLanguage = async (language: Language): Promise<void> => {
+    await changeLanguage(language);
+
+    try {
+      await saveOwnLanguage(user.id, language);
+      await refreshProfile();
+    } catch {}
+  };
 
   return (
     <Menu>
@@ -84,7 +96,7 @@ export function UserMenu({ user, onLogout }: UserMenuProps): JSX.Element {
             key={language}
             data-testid={`user-menu-language-${language}`}
             icon={languageScript(language) === "arabic" ? "language" : "globe"}
-            onSelect={() => void changeLanguage(language)}
+            onSelect={() => void chooseLanguage(language)}
             {...(language === current && {
               trailing: <Icon name="check" className="text-primary-600" />,
             })}

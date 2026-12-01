@@ -141,17 +141,17 @@ export function BookingBoard({
   return (
     <div data-testid="booking-shell" className="flex min-h-full flex-col bg-canvas">
       <header data-testid="booking-header" className="border-b border-line bg-surface">
-        <div className="mx-auto flex max-w-6xl items-center gap-3 px-4 py-3">
+        <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-3 gap-y-2 px-4 py-3">
           {logoUrl !== null && logoUrl !== undefined && (
             <Img src={logoUrl} alt="" width={104} height={44} priority data-testid="booking-logo" />
           )}
           <span
             data-testid="booking-clinic-name"
-            className="text-value font-bold tracking-[-0.02em] text-primary-900"
+            className="min-w-0 flex-1 basis-40 text-value font-bold tracking-[-0.02em] break-words text-primary-900"
           >
             {clinicName}
           </span>
-          <div className="ms-auto flex items-center gap-2">
+          <div className="ms-auto flex flex-wrap items-center gap-2">
             <LanguageMenu language={language} />
             {phone && (
               <a

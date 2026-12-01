@@ -18,6 +18,7 @@ const CORE_SCOPES = [
   "doctors",
   "lookups",
   "medical-histories",
+  "message-secrets",
   "notes",
   "patient-attachments",
   "patient-billing",

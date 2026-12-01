@@ -102,4 +102,16 @@ describe("formatting follows the clinic", () => {
     setClinicLocale(clinicLocale({ country: "PS" }));
     expect(plain(moneyText("1250000.00", "ILS"))).toBe("1,250,000 ₪");
   });
+
+  it("rounds whole money half up instead of cutting the cents off", () => {
+    setClinicLocale(clinicLocale({ country: "PS" }));
+    const shekels = (amount: string): string =>
+      plain(moneyText(amount, "ILS")).split("\u00A0")[0] ?? "";
+
+    expect(shekels("92.50")).toBe("93");
+    expect(shekels("92.49")).toBe("92");
+    expect(shekels("999.50")).toBe("1,000");
+    expect(shekels("-0.50")).toBe("-1");
+    expect(shekels("-0.40")).toBe("0");
+  });
 });

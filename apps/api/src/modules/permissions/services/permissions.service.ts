@@ -1,6 +1,9 @@
 import { BadRequestException, Inject, Injectable } from "@nestjs/common";
 import { and, eq } from "drizzle-orm";
 import {
+  ADMIN_ONLY_CAPABILITIES,
+  capabilityLockedFor,
+  AUDIT_ACTION,
   READ_ONLY_SUBSCRIPTION_STATUSES,
   USER_ROLE,
   type ClinicModule,
@@ -13,6 +16,8 @@ import { Grants } from "@api/modules/permissions/lib/permissions";
 import { type Capability } from "@api/modules/permissions/lib/capability-registry";
 import { MODULES_CACHE_MS } from "@api/modules/permissions/constants";
 import { type AuthenticatedUser } from "@api/common/types/authenticated-user";
+import { AuditService } from "@api/modules/audit/services/audit.service";
+import { ROLE_CAPABILITIES_ENTITY } from "@api/common/constants/audit-entities";
 
 @Injectable()
 export class PermissionsService {
@@ -25,6 +30,7 @@ export class PermissionsService {
   constructor(
     @Inject(DATABASE) private readonly db: Database,
     private readonly registry: CapabilityRegistry,
+    private readonly audit: AuditService,
   ) {}
 
   async available(clinicId: string, capability: string): Promise<boolean> {
@@ -62,6 +68,10 @@ export class PermissionsService {
       return true;
     }
 
+    if (capabilityLockedFor(role, capability)) {
+      return false;
+    }
+
     const grants = await this.grantsFor(clinicId, role);
     const stored = grants.get(capability);
 
@@ -88,7 +98,8 @@ export class PermissionsService {
     return Object.fromEntries(
       available.map((entry) => [
         entry.key,
-        grants.get(entry.key) ?? entry.defaultRoles.includes(role),
+        !capabilityLockedFor(role, entry.key) &&
+          (grants.get(entry.key) ?? entry.defaultRoles.includes(role)),
       ]),
     );
   }
@@ -110,13 +121,39 @@ export class PermissionsService {
       throw new BadRequestException(`No such permission: ${capability}`);
     }
 
-    await this.db
-      .insert(roleCapabilities)
-      .values({ clinicId, role, capability, allowed, createdBy: actorId, updatedBy: actorId })
-      .onConflictDoUpdate({
-        target: [roleCapabilities.clinicId, roleCapabilities.role, roleCapabilities.capability],
-        set: { allowed, updatedBy: actorId, updatedAt: new Date() },
-      });
+    if (ADMIN_ONLY_CAPABILITIES.has(capability)) {
+      throw new BadRequestException(`Only the administrator may hold ${capability}`);
+    }
+
+    if (capabilityLockedFor(role, capability)) {
+      throw new BadRequestException(`The ${role} role may never hold ${capability}`);
+    }
+
+    const before = await this.allows(clinicId, role, capability);
+
+    await this.db.transaction(async (tx) => {
+      const [row] = await tx
+        .insert(roleCapabilities)
+        .values({ clinicId, role, capability, allowed, createdBy: actorId, updatedBy: actorId })
+        .onConflictDoUpdate({
+          target: [roleCapabilities.clinicId, roleCapabilities.role, roleCapabilities.capability],
+          set: { allowed, updatedBy: actorId, updatedAt: new Date() },
+        })
+        .returning({ id: roleCapabilities.id });
+
+      await this.audit.record(
+        {
+          clinicId,
+          userId: actorId,
+          action: AUDIT_ACTION.UPDATE,
+          entity: ROLE_CAPABILITIES_ENTITY,
+          entityId: row?.id ?? clinicId,
+          oldValue: { role, capability, allowed: before },
+          newValue: { role, capability, allowed },
+        },
+        tx,
+      );
+    });
 
     this.cache.delete(`${clinicId}:${role}`);
   }
