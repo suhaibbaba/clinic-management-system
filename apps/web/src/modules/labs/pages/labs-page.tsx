@@ -18,7 +18,7 @@ import { RefreshBar, SkeletonCard, SkeletonKpi } from "@clinic/ui/components/ske
 import { useClinic } from "@web/shared/queries/clinic";
 import { LabFormModal } from "@web/modules/labs/components/lab-form-modal";
 import { useLabs } from "@web/modules/labs/queries";
-import { canManageLabs } from "@web/shared/permissions/labs";
+import { canManageLabs, canOpenLab } from "@web/shared/permissions/labs";
 import { useSession } from "@web/shared/providers/session";
 import { Money } from "@web/shared/components/money";
 import { useDebounced } from "@web/shared/hooks/use-debounced";
@@ -121,7 +121,7 @@ export function LabsPage(): JSX.Element {
               key={lab.id}
               lab={lab}
               currency={clinic.data?.currency}
-              onOpen={() => void navigate(`/labs/${lab.id}`)}
+              {...(canOpenLab(can) && { onOpen: () => void navigate(`/labs/${lab.id}`) })}
             />
           ))}
         </EntityGrid>
@@ -139,7 +139,7 @@ function LabCard({
 }: {
   readonly lab: LabSummary;
   readonly currency: string | undefined;
-  readonly onOpen: () => void;
+  readonly onOpen?: () => void;
 }): JSX.Element {
   const { t } = useTranslation();
   const balance = Number(lab.balance);
@@ -169,7 +169,7 @@ function LabCard({
           ? [{ label: t("labs.card.phone"), value: <PhoneLink value={lab.phone} /> }]
           : []),
       ]}
-      action={{ label: t("labs.card.view"), onClick: onOpen }}
+      {...(onOpen && { action: { label: t("labs.card.view"), onClick: onOpen } })}
     />
   );
 }

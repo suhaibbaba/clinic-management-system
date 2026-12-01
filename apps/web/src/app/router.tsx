@@ -195,7 +195,10 @@ export function AppRoutes(): JSX.Element {
         <Route
           path="/labs/:id"
           element={
-            <RequireCapability capabilities={PAGE_CAPABILITIES.labs} redirectTo={HOME}>
+            <RequireCapability
+              capabilities={PAGE_CAPABILITIES.lab}
+              redirectTo="/labs?tab=directory"
+            >
               <LabPage />
             </RequireCapability>
           }

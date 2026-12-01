@@ -1,7 +1,7 @@
 import { USER_ROLE } from "@clinic/shared";
 import { canFor, SHIPPED_CAPABILITIES } from "@test/helpers/fixtures";
 import { describe, expect, it } from "vitest";
-import { backTarget, visibleNavGroups } from "@web/shared/lib/navigation";
+import { backTarget, PAGE_CAPABILITIES, visibleNavGroups } from "@web/shared/lib/navigation";
 
 describe("the back button's target", () => {
   it("leads each inner page to its parent list", () => {
@@ -74,6 +74,19 @@ describe("the sidebar's group titles", () => {
       [undefined, ["/dashboard", "/assistant"]],
       [undefined, ["/patients", "/my-earnings"]],
       [undefined, ["/labs"]],
+    ]);
+  });
+});
+
+describe("the lab page's guard", () => {
+  it("opens a lab only for the roles the API lets read one", () => {
+    const opens = (role: (typeof USER_ROLE)[keyof typeof USER_ROLE]) =>
+      PAGE_CAPABILITIES.lab.some((capability) => canFor(role)(capability));
+
+    expect(Object.values(USER_ROLE).filter((role) => opens(role))).toEqual([
+      USER_ROLE.ADMIN,
+      USER_ROLE.DOCTOR,
+      USER_ROLE.TECHNICIAN,
     ]);
   });
 });
