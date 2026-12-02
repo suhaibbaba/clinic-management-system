@@ -15,6 +15,7 @@ mkdir -p /var/lib/clinic-dev && touch /var/lib/clinic-dev/deps-ready
 # it races the compiler and exits before anything has been emitted.
 echo "→ [api] initial build"
 pnpm --filter @clinic/shared build
+pnpm --filter @clinic/image build
 pnpm --filter @clinic/api build
 
 echo "→ [api] starting watchers"

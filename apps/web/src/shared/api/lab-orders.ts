@@ -7,6 +7,7 @@ import type {
 } from "@clinic/shared";
 import { apiRequest } from "@web/shared/lib/api-client";
 import { toQueryString } from "@web/shared/lib/query-string";
+import { compressForUpload } from "@web/shared/lib/compress-upload";
 import { uploadToStorage } from "@web/shared/lib/upload";
 
 export const PATIENT_LAB_ORDERS_LIMIT = 100;
@@ -22,8 +23,9 @@ export const deleteLabOrder = (id: string): Promise<void> =>
 
 export async function uploadLabOrderAttachment(
   orderId: string,
-  file: File,
+  original: File,
 ): Promise<LabOrderAttachment> {
+  const file = await compressForUpload(original);
   const presigned = await apiRequest<PresignAttachmentUploadResponse>(
     `/lab-orders/${orderId}/attachments/presign`,
     { method: "POST", body: { filename: file.name, mime: file.type } },

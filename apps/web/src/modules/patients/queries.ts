@@ -35,6 +35,7 @@ import type {
   Visit,
 } from "@clinic/shared";
 import { patientsApi } from "@web/modules/patients/api";
+import { compressForUpload } from "@web/shared/lib/compress-upload";
 import { uploadToStorage } from "@web/shared/lib/upload";
 import { ATTACHMENT_LINK_FRESH_MS } from "@web/modules/patients/constants";
 
@@ -393,18 +394,19 @@ export function useUploadAttachment(patientId: string) {
 
   return useMutation({
     mutationFn: async (input: UploadAttachmentInput): Promise<Attachment> => {
+      const file = await compressForUpload(input.file);
       const presigned = await patientsApi.presignUpload(patientId, {
-        filename: input.file.name,
-        mime: input.file.type as PresignAttachmentUploadInput["mime"],
-        sizeBytes: input.file.size,
+        filename: file.name,
+        mime: file.type as PresignAttachmentUploadInput["mime"],
+        sizeBytes: file.size,
         ...(input.type != null && { type: input.type }),
       });
 
-      await uploadToStorage(presigned.uploadUrl, input.file);
+      await uploadToStorage(presigned.uploadUrl, file);
 
       const body: ConfirmAttachmentUploadInput = {
         key: presigned.key,
-        filename: input.file.name,
+        filename: file.name,
         ...(input.type != null && { type: input.type }),
         ...(input.note != null && input.note !== "" && { note: input.note }),
         ...(input.visitId != null && { visitId: input.visitId }),

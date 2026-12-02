@@ -1,0 +1,10 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "types": []
+  },
+  "exclude": ["dist", "src/**/*.test.ts"],
+  "tsc-alias": {
+    "resolveFullPaths": true
+  }
+}

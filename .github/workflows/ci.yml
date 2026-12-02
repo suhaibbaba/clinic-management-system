@@ -107,6 +107,9 @@ jobs:
       - name: Test the interface system
         run: pnpm --filter @clinic/ui test
 
+      - name: Test the lossless image codec
+        run: pnpm --filter @clinic/image test
+
       - name: Test the dev proxy
         run: pnpm --filter @clinic/web exec vitest run --project dev-proxy
 

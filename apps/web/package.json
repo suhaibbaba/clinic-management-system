@@ -17,6 +17,7 @@
     "clean": "rm -rf dist"
   },
   "dependencies": {
+    "@clinic/image": "workspace:*",
     "@clinic/shared": "workspace:*",
     "@clinic/ui": "workspace:*",
     "@fontsource/tajawal": "^5.3.0",
