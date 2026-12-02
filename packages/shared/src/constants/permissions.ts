@@ -38,9 +38,7 @@ export const ADMIN_ONLY_CAPABILITIES: ReadonlySet<string> = new Set([
   "translations.reset",
 ]);
 
-export const ROLE_LOCKED_CAPABILITIES: Readonly<Partial<Record<UserRole, ReadonlySet<string>>>> = {
-  [USER_ROLE.RECEPTIONIST]: new Set(["attachments.findOne"]),
-};
+export const ROLE_LOCKED_CAPABILITIES: Readonly<Partial<Record<UserRole, ReadonlySet<string>>>> = {};
 
 export function capabilityLockedFor(role: UserRole, capability: string): boolean {
   return (

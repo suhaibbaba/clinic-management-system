@@ -224,7 +224,7 @@ packages/ui       components, tokens, the theme contract
     and language decision reads it; nothing compares a language code. A new language is a row in
     `LANGUAGE_DEFINITIONS` plus its locale files; a new country is a preset row.
 12. **Files.** Upload through presigned R2 URLs; store the key and metadata, serve short-lived signed
-    URLs. Confirming an upload checks its first bytes against its type and drops a file that lies. A receptionist never receives an attachment URL. **Staff have a photo, patients do not.**
+    URLs. Confirming an upload checks its first bytes against its type and drops a file that lies. A receptionist receives an attachment URL only when the clinic grants `attachments.findOne`. **Staff have a photo, patients do not.**
 
 ## Backend
 

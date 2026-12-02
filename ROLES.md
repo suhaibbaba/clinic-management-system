@@ -259,7 +259,7 @@ Define per-entity serializers in `packages/shared`:
 - `PatientPublicView` — id, file number, name, phone, WhatsApp, dob, gender, address, emergency contact, assigned doctor, balance. → receptionist, technician.
 - `PatientClinicalView` — everything but the balance for a visiting doctor. → admin, doctor, visiting_doctor.
 - `LabOrderTechView` — no patient medical context beyond tooth/work info.
-- Receptionist responses must **never** include: diagnoses, visit notes, medical history details, prescriptions, attachment keys/URLs. `attachments.findOne`, the route that signs an attachment URL, is locked for the receptionist like an admin-only capability: the Permissions API refuses it and a stored grant is ignored.
+- Receptionist responses must **never** include: diagnoses, visit notes, medical history details, prescriptions, attachment keys/URLs. `attachments.findOne`, the route that signs an attachment URL, is off for the receptionist by default; the admin may grant it on the Permissions page.
 - Technician responses must never include: financial patient data, non-lab medical details (allergy *flag* is allowed for safety).
 
 ## Enforcement implementation (NestJS)
