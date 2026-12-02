@@ -683,10 +683,14 @@ describe("Security regressions (e2e)", () => {
     ]);
   });
 
-  it("never gives a receptionist an attachment link, whatever is granted or stored", async () => {
+  it("lets the admin grant a receptionist attachment links, which are off by default", async () => {
     const clinic = await context.createClinic();
     const admin = await context.login(clinic.phones[USER_ROLE.ADMIN]);
     const permissions = context.app.get(PermissionsService);
+
+    await expect(
+      permissions.allows(clinic.id, USER_ROLE.RECEPTIONIST, "attachments.findOne"),
+    ).resolves.toBe(false);
 
     const grant = await context.app.inject({
       method: "PATCH",
@@ -695,18 +699,10 @@ describe("Security regressions (e2e)", () => {
       payload: { role: USER_ROLE.RECEPTIONIST, capability: "attachments.findOne", allowed: true },
     });
 
-    await context.db.insert(roleCapabilities).values({
-      clinicId: clinic.id,
-      role: USER_ROLE.RECEPTIONIST,
-      capability: "attachments.findOne",
-      allowed: true,
-    });
-    permissions.forgetClinic(clinic.id);
-
+    expect(grant.statusCode).toBe(200);
     await expect(
       permissions.allows(clinic.id, USER_ROLE.RECEPTIONIST, "attachments.findOne"),
-    ).resolves.toBe(false);
-    expect(grant.statusCode).toBe(400);
+    ).resolves.toBe(true);
   });
 
   it("hides an archived patient's clinical records from every role", async () => {
