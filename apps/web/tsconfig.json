@@ -23,7 +23,9 @@
          compiles its source, so that alias has to resolve in this context. */
       "@clinic/ui": ["../../packages/ui/src/index.ts"],
       "@clinic/ui/*": ["../../packages/ui/src/*"],
-      "@ui/*": ["../../packages/ui/src/*"]
+      "@ui/*": ["../../packages/ui/src/*"],
+      "@clinic/image": ["../../packages/image/src/index.ts"],
+      "@image/*": ["../../packages/image/src/*"]
     }
   },
   "include": ["src", "test", "vite", "vite.config.ts"]

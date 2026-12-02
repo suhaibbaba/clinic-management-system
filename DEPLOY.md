@@ -448,6 +448,15 @@ dc exec api node scripts/clinic-module.mjs disable <clinic slug> assistant
 dc exec api node dist/database/clinic-specialty.js list
 dc exec api node dist/database/clinic-specialty.js enable <clinic slug> orthopedic
 dc exec api node dist/database/clinic-specialty.js disable <clinic slug> orthopedic
+
+# Re-save BMP, TIFF and PNG attachments uploaded before lossless shrinking as the smallest PNG
+# with every pixel kept. Each file is checked pixel by pixel before its row moves to the new
+# copy, and each change is audited with the old and new storage keys. Start with --dry-run to
+# see what would change and how much it saves. The originals stay in storage unless the
+# converting run is given --delete-originals; a later run does not find them again (their keys
+# stay in the audit log).
+dc exec api node dist/database/shrink-attachments.js --dry-run [--clinic <clinic slug>]
+dc exec api node dist/database/shrink-attachments.js [--clinic <clinic slug>] [--delete-originals]
 ```
 
 The alias is only for this section's brevity; the commands elsewhere are written

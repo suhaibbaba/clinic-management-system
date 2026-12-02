@@ -11,6 +11,7 @@
         "src/database/migrate.ts",
         "src/database/seed.ts",
         "src/database/clinic-specialty.ts",
+        "src/database/shrink-attachments.ts",
         "scripts/*.mjs",
         "test/**/*.{spec,e2e-spec,live-spec}.ts",
         "src/**/*.spec.ts",
@@ -27,6 +28,10 @@
       ],
       "project": ["src/**/*.{ts,tsx}", "test/**/*.{ts,tsx}", "vite/**/*.ts", "scripts/*.mjs"],
       "ignoreDependencies": ["@fontsource/tajawal"]
+    },
+    "packages/image": {
+      "entry": ["src/**/*.test.ts"],
+      "project": ["src/**/*.ts"]
     },
     "packages/shared": {
       "project": ["src/**/*.ts"]

@@ -10,6 +10,8 @@ import { apiProxy } from "./vite/dev-proxy.ts";
 
 const sharedSrc = fileURLToPath(new URL("../../packages/shared/src/index.ts", import.meta.url));
 const sharedSrcDir = fileURLToPath(new URL("../../packages/shared/src", import.meta.url));
+const imageSrc = fileURLToPath(new URL("../../packages/image/src/index.ts", import.meta.url));
+const imageSrcDir = fileURLToPath(new URL("../../packages/image/src", import.meta.url));
 const uiSrc = fileURLToPath(new URL("../../packages/ui/src/index.ts", import.meta.url));
 const uiSrcDir = fileURLToPath(new URL("../../packages/ui/src", import.meta.url));
 const appSrc = fileURLToPath(new URL("./src", import.meta.url));
@@ -125,6 +127,8 @@ export default defineConfig({
       { find: /^@clinic\/ui$/, replacement: uiSrc },
       { find: /^@clinic\/ui\//, replacement: `${uiSrcDir}/` },
       { find: "@ui", replacement: uiSrcDir },
+      { find: /^@clinic\/image$/, replacement: imageSrc },
+      { find: "@image", replacement: imageSrcDir },
     ],
   },
   optimizeDeps: {
