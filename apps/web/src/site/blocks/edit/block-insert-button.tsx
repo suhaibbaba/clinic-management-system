@@ -24,7 +24,7 @@ export function BlockInsertButton({
         aria-label={t("editor.insert")}
         title={t("editor.insert")}
         onClick={() => postToEditor({ type: SITE_PREVIEW_MESSAGE.INSERT, kind, index })}
-        className="inline-flex size-(--control-h-sm) cursor-pointer items-center justify-center rounded-full border-2 border-surface bg-primary-600 text-ink-inverse shadow-float hover:bg-primary-700"
+        className="inline-flex size-(--control-h-sm) cursor-pointer items-center justify-center rounded-full border-2 border-surface bg-warning-500 text-ink-inverse shadow-float hover:bg-warning-700"
       >
         <Plus aria-hidden="true" focusable="false" strokeWidth={2} className="size-4" />
       </button>

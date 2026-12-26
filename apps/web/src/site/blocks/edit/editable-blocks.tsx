@@ -18,7 +18,7 @@ export function EditableBlocks({
   const insertable = insertableBlocks(kind).length > 0;
 
   return (
-    <div data-testid="site-edit-blocks">
+    <div data-testid="site-edit-blocks" className="isolate">
       {blocks.map((block, index) => (
         <Fragment key={block.id}>
           {insertable && index > 0 && <BlockInsertButton kind={kind} index={index} />}
