@@ -1,5 +1,6 @@
+import { sitePage } from "@clinic/shared";
 import { describe, expect, it } from "vitest";
-import { sitePage, siteSource } from "@web/site/route";
+import { siteSource } from "@web/site/route";
 
 describe("site sources", () => {
   it("reads a clinic's handle, the editor's preview, and otherwise the host", () => {

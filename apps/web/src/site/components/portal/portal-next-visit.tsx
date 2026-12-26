@@ -1,4 +1,4 @@
-import type { PortalAppointment } from "@clinic/shared";
+import { type PortalAppointment, SITE_PATH } from "@clinic/shared";
 import type { JSX } from "react";
 import { cx } from "@web/booking/ui";
 import { PortalDateBlock } from "@web/site/components/portal/portal-date-block";
@@ -10,7 +10,6 @@ import type { PortalFormat } from "@web/site/hooks/use-portal-format";
 import { useSite } from "@web/site/hooks/use-site";
 import { appointmentTone } from "@web/site/lib/portal";
 import { nameIn } from "@web/site/lib/text";
-import { SITE_PATH } from "@web/site/route";
 
 export function PortalNextVisit({
   appointment,

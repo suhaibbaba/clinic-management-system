@@ -1,4 +1,4 @@
-import type { SiteService } from "@clinic/shared";
+import { type SiteService, SITE_PATH } from "@clinic/shared";
 import type { JSX } from "react";
 import { CardFill } from "@web/site/components/card-fill";
 import { SiteIcon } from "@web/site/components/site-icon";
@@ -7,7 +7,6 @@ import { SiteLink } from "@web/site/components/site-link";
 import { useSite } from "@web/site/hooks/use-site";
 import { imageOf } from "@web/site/lib/images";
 import { pick } from "@web/site/lib/text";
-import { SITE_PATH } from "@web/site/route";
 
 export function ServiceTile({ service }: { readonly service: SiteService }): JSX.Element {
   const { site, language, languages } = useSite();

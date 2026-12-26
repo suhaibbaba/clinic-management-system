@@ -172,6 +172,31 @@ html {
   animation-delay: 450ms;
 }
 
+.site-static {
+  @apply mx-auto flex max-w-6xl flex-col gap-6 px-4 py-10 text-value text-ink-muted;
+
+  & nav ul {
+    @apply flex flex-wrap gap-4 text-primary-700;
+  }
+
+  & main,
+  & main ul {
+    @apply flex flex-col gap-4;
+  }
+
+  & h1 {
+    @apply text-title font-medium text-primary-900;
+  }
+
+  & :is(h2, h3, strong) {
+    @apply text-section font-medium text-ink;
+  }
+
+  & address {
+    @apply not-italic;
+  }
+}
+
 @utility site-arc-start {
   border-start-start-radius: 34% 50%;
   border-end-start-radius: 34% 50%;

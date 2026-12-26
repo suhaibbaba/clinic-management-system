@@ -100,8 +100,8 @@ export const CLINIC_DEFAULTS = {
   phone: "+97092345600",
   email: "info@abuobeid.ps",
   address: {
-    ar: "نابلس، رفيديا، شارع تونس، عمارة الرؤية، الطابق الثاني",
-    en: "Nablus, Rafidia, Tunis Street, Al-Ruya Building, second floor",
+    ar: "طولكرم، دوار جمال عبد الناصر، مقابل الكنيسة",
+    en: "Tulkarm, Gamal Abdel Nasser roundabout, opposite the church",
   },
   currency: "ILS",
   workingHours: CLINIC_HOURS,

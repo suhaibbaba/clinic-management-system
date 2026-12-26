@@ -3,6 +3,7 @@ import {
   sitePageEnabled,
   type SITE_BLOCK_TYPE,
   type SiteBlockOf,
+  SITE_PATH,
 } from "@clinic/shared";
 import type { JSX } from "react";
 import { cx } from "@web/booking/ui";
@@ -12,7 +13,6 @@ import { SiteImage } from "@web/site/components/site-image";
 import { useSite } from "@web/site/hooks/use-site";
 import { imageOf } from "@web/site/lib/images";
 import { orDefault, pick } from "@web/site/lib/text";
-import { SITE_PATH } from "@web/site/route";
 
 export function GallerySection({
   block,

@@ -1,4 +1,4 @@
-import type { PublicSiteDoctor } from "@clinic/shared";
+import { type PublicSiteDoctor, SITE_PATH } from "@clinic/shared";
 import type { JSX } from "react";
 import { PillLink } from "@web/site/components/pill-link";
 import { CardFill } from "@web/site/components/card-fill";
@@ -9,7 +9,6 @@ import { SITE_PARAM } from "@web/site/constants";
 import { useSite } from "@web/site/hooks/use-site";
 import { profileOf } from "@web/site/lib/doctors";
 import { nameIn, pick } from "@web/site/lib/text";
-import { SITE_PATH } from "@web/site/route";
 
 export function DoctorCard({
   doctor,

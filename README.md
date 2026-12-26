@@ -113,7 +113,7 @@ that sets a cookie the way a deployed API behind nginx does.
 docker compose exec api pnpm seed
 ```
 
-Fills an **empty** database with عيادة أبو عبيد لطب الأسنان — a Nablus practice billing
+Fills an **empty** database with عيادة أبو عبيد لطب الأسنان — a Tulkarm practice billing
 in shekels, open Saturday to Thursday — and a year of history behind it and a year of
 diary ahead: ~80 patients with Palestinian names and mixed ages, ~1,500 past appointments
 with the visits, procedures and FDI tooth marks they produced, charges and receipts

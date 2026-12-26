@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { CHART_TYPES } from "@shared/enums";
+import { languageCodeSchema } from "@shared/locale/languages";
 import { localizedTextSchema } from "@shared/locale/localized-text";
 import { clinicLocaleSchema } from "@shared/locale/profile";
 import { dayScheduleSchema, uuidSchema } from "@shared/schemas/common";
@@ -21,6 +22,10 @@ const text = siteContentSchema.shape.hero.shape.title;
 const optionalText = siteContentSchema.shape.story.shape.eyebrow;
 const image = siteImageKeySchema.nullable();
 const about: AboutShape = siteContentSchema.shape.about.shape;
+const { hero, story, services, booking, contact } = siteContentSchema.shape;
+const gallery = siteContentSchema.shape.gallery.unwrap().shape;
+const cases = siteContentSchema.shape.cases.unwrap().shape;
+const testimonials = siteContentSchema.shape.testimonials.unwrap().shape;
 
 export const SITE_PAGE_KIND = {
   HOME: "home",
@@ -62,7 +67,7 @@ const block = <TType extends SiteBlockType, TShape extends z.ZodRawShape>(
 export const heroBlockSchema = block(SITE_BLOCK_TYPE.HERO, {
   eyebrow: optionalText,
   title: text,
-  subtitle: text,
+  subtitle: hero.shape.subtitle,
   images: siteContentSchema.shape.hero.shape.images,
   stat: siteContentSchema.shape.hero.shape.stat,
   highlights: siteContentSchema.shape.highlights,
@@ -70,14 +75,14 @@ export const heroBlockSchema = block(SITE_BLOCK_TYPE.HERO, {
 
 export const servicesTeaserBlockSchema = block(SITE_BLOCK_TYPE.SERVICES_TEASER, {
   title: text,
-  subtitle: text,
+  subtitle: services.shape.subtitle,
 });
 
 export const aboutTeaserBlockSchema = block(SITE_BLOCK_TYPE.ABOUT_TEASER, {
   eyebrow: text,
   title: text,
-  body: text,
-  badge: optionalText,
+  body: about.body,
+  badge: story.shape.badge,
   image,
   storyImage: image,
   stats: about.stats,
@@ -85,27 +90,27 @@ export const aboutTeaserBlockSchema = block(SITE_BLOCK_TYPE.ABOUT_TEASER, {
 });
 
 export const casesBlockSchema = block(SITE_BLOCK_TYPE.CASES, {
-  title: optionalText,
-  subtitle: optionalText,
-  items: siteContentSchema.shape.cases.unwrap().shape.items,
+  title: cases.title,
+  subtitle: cases.subtitle,
+  items: cases.items,
 });
 
 export const doctorsTeaserBlockSchema = block(SITE_BLOCK_TYPE.DOCTORS_TEASER, {
   title: text,
-  subtitle: text,
+  subtitle: services.shape.subtitle,
 });
 
 export const testimonialsBlockSchema = block(SITE_BLOCK_TYPE.TESTIMONIALS, {
-  title: optionalText,
-  subtitle: optionalText,
-  items: siteContentSchema.shape.testimonials.unwrap().shape.items,
+  title: testimonials.title,
+  subtitle: testimonials.subtitle,
+  items: testimonials.items,
 });
 
 export const pageHeroBlockSchema = block(SITE_BLOCK_TYPE.PAGE_HERO, {
-  eyebrow: optionalText,
+  eyebrow: about.eyebrow,
   title: text,
-  subtitle: text,
-  intro: optionalText,
+  subtitle: services.shape.subtitle,
+  intro: about.body.default({}),
   image: image.default(null),
   tagline: z.boolean().default(false),
   features: z.array(siteFeatureSchema).max(4).default([]),
@@ -116,40 +121,40 @@ export const servicesGridBlockSchema = block(SITE_BLOCK_TYPE.SERVICES_GRID, {});
 export const doctorsGridBlockSchema = block(SITE_BLOCK_TYPE.DOCTORS_GRID, {});
 
 export const aboutPillarsBlockSchema = block(SITE_BLOCK_TYPE.ABOUT_PILLARS, {
-  note: optionalText,
+  note: about.note,
   pillars: about.pillars,
   quote: about.quote,
 });
 
 export const aboutValuesBlockSchema = block(SITE_BLOCK_TYPE.ABOUT_VALUES, {
-  title: optionalText,
+  title: about.whyTitle,
   values: about.values,
   image: image.default(null),
-  badge: optionalText,
+  badge: about.whyBadge,
 });
 
 export const galleryBlockSchema = block(SITE_BLOCK_TYPE.GALLERY, {
   eyebrow: optionalText,
-  title: optionalText,
-  body: optionalText,
-  images: siteContentSchema.shape.gallery.unwrap().shape.images,
+  title: gallery.title,
+  body: gallery.body,
+  images: gallery.images,
 });
 
 export const contactMainBlockSchema = block(SITE_BLOCK_TYPE.CONTACT_MAIN, {
-  note: optionalText,
+  note: contact.shape.note,
   formEnabled: z.boolean(),
   topics: siteContentSchema.shape.contact.shape.topics,
 });
 
 export const contactWelcomeBlockSchema = block(SITE_BLOCK_TYPE.CONTACT_WELCOME, {
   title: text,
-  body: optionalText,
+  body: contact.shape.welcomeBody,
   image: image.default(null),
 });
 
 export const bookingBlockSchema = block(SITE_BLOCK_TYPE.BOOKING, {
   title: text,
-  subtitle: text,
+  subtitle: booking.shape.subtitle,
   image,
 });
 
@@ -182,8 +187,20 @@ export type SitePage = z.infer<typeof sitePageSchema>;
 
 const unique = <T>(values: readonly T[]): boolean => new Set(values).size === values.length;
 
+export const SITE_SEO_TITLE_MAX = 120;
+export const SITE_SEO_DESCRIPTION_MAX = 160;
+
+const seoText = (max: number) =>
+  z.partialRecord(languageCodeSchema, z.string().trim().max(max)).default({});
+
 export const siteDocumentSchema = z.object({
   brand: siteContentSchema.shape.brand,
+  seo: z
+    .object({
+      title: seoText(SITE_SEO_TITLE_MAX),
+      description: seoText(SITE_SEO_DESCRIPTION_MAX),
+    })
+    .default({ title: {}, description: {} }),
   bookingBand: about.cta,
   portal: z.boolean(),
   collections: z.object({
@@ -222,6 +239,7 @@ export function contentToDocument(content: SiteContent): SiteDocument {
 
   return {
     brand: content.brand,
+    seo: { title: {}, description: {} },
     bookingBand: copy.cta,
     portal: content.sections.includes(SITE_SECTION.PORTAL),
     collections: {

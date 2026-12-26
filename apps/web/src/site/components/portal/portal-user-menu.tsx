@@ -1,4 +1,4 @@
-import type { PortalAccount } from "@clinic/shared";
+import { type PortalAccount, SITE_PATH } from "@clinic/shared";
 import { useCallback, useRef, useState, type JSX } from "react";
 import { SiteIcon } from "@web/site/components/site-icon";
 import { SiteLink } from "@web/site/components/site-link";
@@ -6,7 +6,6 @@ import { SITE_PARAM } from "@web/site/constants";
 import { useDismiss } from "@web/site/hooks/use-dismiss";
 import { useSite } from "@web/site/hooks/use-site";
 import { chosenPatient } from "@web/site/lib/portal";
-import { SITE_PATH } from "@web/site/route";
 
 export function PortalUserMenu({
   account,

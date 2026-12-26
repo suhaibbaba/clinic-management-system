@@ -3737,7 +3737,9 @@
       "doctors": "Doktorlar",
       "doctorsHint": "Adlar, uzmanlıklar ve fotoğraflar doktorların hesaplarından gelir. Göstermek istemediğiniz kişileri gizleyin.",
       "brand": "Marka ve bağlantılar",
-      "brandHint": "Görsellerin üzerinde görünen kısa bir cümle ve altbilgideki klinik sosyal medya hesapları."
+      "brandHint": "Görsellerin üzerinde görünen kısa bir cümle ve altbilgideki klinik sosyal medya hesapları.",
+      "search": "Arama motorları",
+      "searchHint": "Google sonuçlarında ve site bağlantısı paylaşıldığında görünen başlık ve açıklama."
     },
     "sections": {
       "portal": "Hasta hesabı"
@@ -3757,6 +3759,10 @@
       "formEnabled": "İletişim formundan mesaj kabul et",
       "tagline": "Slogan",
       "taglineHint": "Örneğin: Bir gülüşten fazlası. Tanıtım görsellerinin üzerinde görünür.",
+      "seoTitle": "Arama sonucu başlığı",
+      "seoTitleHint": "Klinik türünü, adını ve şehrini yazın. Boş bırakılırsa ana sayfa başlığı ve klinik adı kullanılır.",
+      "seoDescription": "Arama sonucu açıklaması",
+      "seoDescriptionHint": "Hizmetleri ve şehri anlatan bir iki cümle, en fazla 160 karakter. Boş bırakılırsa ana sayfa açıklaması kullanılır.",
       "eyebrow": "Başlığın üstündeki küçük satır",
       "badge": "Yuvarlak rozet metni",
       "intro": "Tanıtım",

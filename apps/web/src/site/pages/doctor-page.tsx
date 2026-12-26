@@ -1,3 +1,4 @@
+import { SITE_PATH } from "@clinic/shared";
 import type { JSX } from "react";
 import { AccentRule } from "@web/site/components/accent-rule";
 import { PillLink } from "@web/site/components/pill-link";
@@ -9,7 +10,6 @@ import { useBookable } from "@web/site/hooks/use-bookable";
 import { useSite } from "@web/site/hooks/use-site";
 import { profileOf, visibleDoctors } from "@web/site/lib/doctors";
 import { nameIn, pick } from "@web/site/lib/text";
-import { SITE_PATH } from "@web/site/route";
 
 export function DoctorPage({ id }: { readonly id: string }): JSX.Element {
   const { site, siteDocument, language, languages, t } = useSite();

@@ -7,11 +7,11 @@ import {
   type SiteLanguage,
   type SitePageKind,
   type SiteText,
+  type SitePageRoute,
 } from "@clinic/shared";
 import type { Translate } from "@web/site/i18n";
 import { visibleDoctors } from "@web/site/lib/doctors";
 import { nameIn, orDefault, pick } from "@web/site/lib/text";
-import type { SitePageRoute } from "@web/site/route";
 
 function headingText(siteDocument: SiteDocument, kind: SitePageKind): SiteText {
   const first = siteDocumentPage(siteDocument, kind)?.blocks[0];
@@ -71,7 +71,14 @@ export function pageTitle(
   language: SiteLanguage,
   t: Translate,
 ): string {
-  const name = nameIn(site.clinic.name, language, site.clinic.locale.languages);
+  const { languages } = site.clinic.locale;
+  const search = page.kind === "home" ? pick(siteDocument.seo.title, language, languages) : "";
+
+  if (search) {
+    return search;
+  }
+
+  const name = nameIn(site.clinic.name, language, languages);
   const title = heading(site, siteDocument, page, language, t);
 
   return title && title !== name ? `${title} — ${name}` : name;

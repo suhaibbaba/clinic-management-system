@@ -1,7 +1,12 @@
-import type { PublicSite, SiteDocument, SiteLanguage, SitePreviewEdit } from "@clinic/shared";
+import type {
+  PublicSite,
+  SiteDocument,
+  SiteLanguage,
+  SitePreviewEdit,
+  SitePageRoute,
+} from "@clinic/shared";
 import { createContext } from "react";
 import type { Translate } from "@web/site/i18n";
-import type { SitePageRoute } from "@web/site/route";
 
 export interface SiteContextValue {
   readonly site: PublicSite;

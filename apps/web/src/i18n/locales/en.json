@@ -3737,7 +3737,9 @@
       "doctors": "Doctors",
       "doctorsHint": "Names, specialties and photos come from the doctors' accounts. Hide anyone you do not want shown.",
       "brand": "Brand and links",
-      "brandHint": "A short line shown over pictures, and the clinic's social accounts in the footer."
+      "brandHint": "A short line shown over pictures, and the clinic's social accounts in the footer.",
+      "search": "Search engines",
+      "searchHint": "The title and description shown in Google results and when the site's link is shared."
     },
     "sections": {
       "portal": "Patient account"
@@ -3757,6 +3759,10 @@
       "formEnabled": "Accept messages from the contact form",
       "tagline": "Tagline",
       "taglineHint": "For example: More Than A Smile — shown over the promo pictures.",
+      "seoTitle": "Search result title",
+      "seoTitleHint": "Name the kind of clinic, its name and its city. Left empty, the home page's title and the clinic's name are used.",
+      "seoDescription": "Search result description",
+      "seoDescriptionHint": "One or two sentences with the services and the city, up to 160 characters. Left empty, the home page's description is used.",
       "eyebrow": "Small line above the title",
       "badge": "Round badge text",
       "intro": "Introduction",

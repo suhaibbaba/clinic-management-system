@@ -349,9 +349,12 @@ last four characters.
   client, and only the clinic's own staff can sign in with it. The shared dashboard keeps the
   server's `GOOGLE_CLIENT_ID`, if one is set.
 
-The page's `<head>` (title, description, preview picture and the clinic's structured data) is filled
-by the web container through SSI from `/api/public/site/head`, so search engines and chat previews
-read the published text without running the bundle. Nothing shows until the admin publishes once.
+Each page's `<head>` (title, description, canonical address, preview picture and the clinic's
+structured data) and a plain version of its text are filled by the web container through SSI from
+`/api/public/site/head` and `/api/public/site/body`, so search engines, AI crawlers and chat previews
+read the published text without running the bundle. The clinic's website domain also answers
+`/robots.txt` and `/sitemap.xml`; every other host answers 404 there. Nothing shows until the admin
+publishes once. The admin writes the search title and description on the **Website** page's settings.
 
 ## 4. Deploying
 
