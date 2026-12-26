@@ -351,17 +351,17 @@ html {
 }
 
 @utility site-footer-curtain {
-  bottom: calc(var(--site-footer-unit) * -180);
-  height: calc(var(--site-footer-unit) * 480);
+  bottom: calc(var(--site-footer-unit) * -90);
+  height: calc(var(--site-footer-unit) * 240);
 }
 
 @utility site-footer-photo {
-  height: calc(var(--site-footer-unit) * 370);
+  height: calc(var(--site-footer-unit) * 560);
 }
 
 @utility site-footer-photo-frame {
   background-color: var(--site-footer-panel);
-  top: calc(var(--site-footer-unit) * -130);
+  top: calc(var(--site-footer-unit) * -70);
 }
 
 @utility site-booking-arc {
