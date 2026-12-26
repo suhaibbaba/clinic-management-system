@@ -29,6 +29,7 @@ import {
 import { and, asc, eq, isNull, ne, sql, type SQL } from "drizzle-orm";
 import { clinicChartTypes } from "@api/common/lib/clinic-charts";
 import { type AuthenticatedUser } from "@api/common/types/authenticated-user";
+import { type RequestSite } from "@api/common/types/request-site";
 import { SITE_CONTENT_ENTITY } from "@api/common/constants/audit-entities";
 import { DATABASE, type Database } from "@api/database/database.module";
 import { clinics, doctors, siteContent, specialties, users } from "@api/database/schema";
@@ -36,18 +37,24 @@ import { AuditSnapshotRegistry } from "@api/modules/audit/services/audit-snapsho
 import { StorageService } from "@api/modules/storage/services/storage.service";
 import { ClinicsService } from "@api/modules/clinics/services/clinics.service";
 import { SITE_IMAGE_CATEGORY } from "@api/modules/website/constants";
+import { sameDocument, siteHost, type SiteContentRow } from "@api/modules/website/lib/website";
 import {
-  sameDocument,
+  siteBody,
   siteHead,
-  siteHost,
-  type SiteContentRow,
-} from "@api/modules/website/lib/website";
+  siteRobots,
+  siteSitemap,
+  siteView,
+  type SiteView,
+} from "@api/modules/website/lib/site-seo";
+
+type SitePageRequest = { site: RequestSite; slug: string | undefined; pageUri: string };
 
 type ClinicRow = Pick<
   typeof clinics.$inferSelect,
   | "id"
   | "name"
   | "slug"
+  | "siteDomain"
   | "logoKey"
   | "phone"
   | "country"
@@ -66,6 +73,7 @@ const CLINIC_COLUMNS = {
   modules: clinics.modules,
   name: clinics.name,
   slug: clinics.slug,
+  siteDomain: clinics.siteDomain,
   logoKey: clinics.logoKey,
   phone: clinics.phone,
   country: clinics.country,
@@ -195,24 +203,33 @@ export class WebsiteService implements OnModuleInit {
     return this.publicSite(await this.clinicForHost(host));
   }
 
-  async headByHost(host: string | undefined, slug: string | undefined): Promise<string> {
-    try {
-      const clinic = slug
-        ? await this.liveClinic(eq(clinics.slug, slug))
-        : await this.clinicForHost(host);
-      const [site, icons] = await Promise.all([
-        this.publicSite(clinic),
-        this.clinicsService.siteIconUrls(clinic.id),
-      ]);
+  async headFor(request: SitePageRequest): Promise<string> {
+    return this.emptyWhenMissing(async () => {
+      const { clinic, view } = await this.requestedView(request);
 
-      return siteHead(site, icons);
-    } catch (error) {
-      if (error instanceof NotFoundException) {
-        return "";
-      }
+      return siteHead(view, await this.clinicsService.siteIconUrls(clinic.id));
+    });
+  }
 
-      throw error;
-    }
+  async bodyFor(request: SitePageRequest): Promise<string> {
+    return this.emptyWhenMissing(async () => siteBody((await this.requestedView(request)).view));
+  }
+
+  async robotsFor(site: RequestSite): Promise<string> {
+    const clinic = await this.clinicForHost(site.host);
+    await this.publicSite(clinic);
+
+    return siteRobots(this.siteBaseUrl(clinic, site.origin));
+  }
+
+  async sitemapFor(site: RequestSite): Promise<string> {
+    const clinic = await this.clinicForHost(site.host);
+    const [published, row] = await Promise.all([
+      this.publicSite(clinic),
+      this.contentRow(clinic.id),
+    ]);
+
+    return siteSitemap(published, this.siteBaseUrl(clinic, site.origin), row?.publishedAt ?? null);
   }
 
   async requirePublishedClinic(
@@ -251,6 +268,35 @@ export class WebsiteService implements OnModuleInit {
       .limit(1);
 
     return Boolean(row?.published && readSiteDocument(row.published).portal);
+  }
+
+  private async requestedView({
+    site,
+    slug,
+    pageUri,
+  }: SitePageRequest): Promise<{ clinic: ClinicRow; view: SiteView }> {
+    const clinic = slug
+      ? await this.liveClinic(eq(clinics.slug, slug))
+      : await this.clinicForHost(site.host);
+    const published = await this.publicSite(clinic);
+
+    return { clinic, view: siteView(published, this.siteBaseUrl(clinic, site.origin), pageUri) };
+  }
+
+  private siteBaseUrl(clinic: ClinicRow, origin: string): string {
+    return clinic.siteDomain ? `https://${clinic.siteDomain}` : `${origin}/site/${clinic.slug}`;
+  }
+
+  private async emptyWhenMissing(render: () => Promise<string>): Promise<string> {
+    try {
+      return await render();
+    } catch (error) {
+      if (error instanceof NotFoundException) {
+        return "";
+      }
+
+      throw error;
+    }
   }
 
   private async publicSite(clinic: ClinicRow): Promise<PublicSite> {

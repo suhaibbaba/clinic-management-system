@@ -1,3 +1,4 @@
+import { SITE_PATH } from "@clinic/shared";
 import type { JSX } from "react";
 import { cx } from "@web/booking/ui";
 import { FooterBasin, FooterCurtain, FooterSmile } from "@web/site/components/footer-curves";
@@ -8,7 +9,6 @@ import { useBookable } from "@web/site/hooks/use-bookable";
 import { useSite } from "@web/site/hooks/use-site";
 import { imageOf } from "@web/site/lib/images";
 import { orDefault, pick } from "@web/site/lib/text";
-import { SITE_PATH } from "@web/site/route";
 
 export function BookingBand(): JSX.Element {
   const { site, siteDocument, language, languages, t } = useSite();

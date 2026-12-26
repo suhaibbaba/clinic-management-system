@@ -52,6 +52,14 @@ describe("site page title", () => {
     expect(titleOf(site(), { kind: "doctor", id: DOCTOR }, "ar", t)).toBe("باسل — عيادة الاختبار");
   });
 
+  it("uses the search title for the home page only", () => {
+    const target = site();
+    target.document.seo.title = { ar: "عيادة أسنان في طولكرم" };
+
+    expect(titleOf(target, { kind: "home" }, "ar", t)).toBe("عيادة أسنان في طولكرم");
+    expect(titleOf(target, { kind: "contact" }, "ar", t)).toBe("تواصل معنا — عيادة الاختبار");
+  });
+
   it("falls back to the clinic name alone when a page has no heading", () => {
     const blank = site("");
 

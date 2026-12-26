@@ -279,6 +279,110 @@ describe("Website (e2e)", () => {
     });
   });
 
+  describe("search engines", () => {
+    let listed: TestClinic;
+    let listedDoctor: string;
+    let domain: string;
+
+    beforeAll(async () => {
+      listed = await context.createClinic();
+      domain = `site-${listed.id.slice(0, 8)}.example.ps`;
+      const token = await context.login(listed.phones[USER_ROLE.ADMIN]);
+      listedDoctor = (await seedClinicFixtures(context, listed, token)).doctorId;
+
+      await context.db
+        .update(clinics)
+        .set({
+          siteDomain: domain,
+          address: { ar: "طولكرم، دوار جمال عبد الناصر" },
+          latitude: "32.312528",
+          longitude: "35.026472",
+        })
+        .where(eq(clinics.id, listed.id));
+
+      const base = document({
+        hero: {
+          ...defaultSiteContent().hero,
+          title: { ar: "ابتسامة صحية" },
+          subtitle: { ar: "رعاية <b>كاملة</b> لأسنانك" },
+        },
+      });
+      const draft: SiteDocument = {
+        ...base,
+        seo: { title: { ar: "عيادة أسنان في طولكرم" }, description: { ar: "وصف البحث" } },
+        pages: base.pages.map((page) =>
+          page.kind === SITE_PAGE_KIND.ABOUT ? { ...page, enabled: false } : page,
+        ),
+      };
+
+      expect((await inject("PUT", "/website/draft", auth(token), draft)).statusCode).toBe(200);
+      expect((await inject("POST", "/website/publish", auth(token))).statusCode).toBe(200);
+    });
+
+    const read = (path: string, uri = "/", host = domain) =>
+      inject("GET", `/public/site/${path}`, { host, "x-page-uri": uri });
+
+    it("gives the home page the admin's search title, a canonical address and a dentist", async () => {
+      const { body } = await read("head");
+
+      expect(body).toContain("<title>عيادة أسنان في طولكرم</title>");
+      expect(body).toContain('<meta name="description" content="وصف البحث" />');
+      expect(body).toContain(`<link rel="canonical" href="https://${domain}/" />`);
+
+      const [, json = ""] = /ld\+json">(.*?)<\/script>/.exec(body) ?? [];
+
+      expect(JSON.parse(json)).toMatchObject({
+        "@type": "Dentist",
+        url: `https://${domain}/`,
+        address: { "@type": "PostalAddress", streetAddress: "طولكرم، دوار جمال عبد الناصر" },
+        geo: { latitude: 32.312528, longitude: 35.026472 },
+      });
+    });
+
+    it("gives each page its own address, whichever host or query it was asked with", async () => {
+      const services = (await read("head", "/services?utm_source=x", `www.${domain}`)).body;
+
+      expect(services).toContain(`<link rel="canonical" href="https://${domain}/services" />`);
+      expect(services).not.toContain("<title>عيادة أسنان في طولكرم</title>");
+
+      const bySlug = await inject("GET", `/public/site/head?slug=${listed.slug}`, {
+        "x-page-uri": `/site/${listed.slug}/contact`,
+      });
+
+      expect(bySlug.body).toContain(`href="https://${domain}/contact"`);
+    });
+
+    it("keeps an unknown, closed or private page out of the index", async () => {
+      for (const uri of ["/nothing", "/about", "/account", `/doctors/${clinic.id}`]) {
+        expect((await read("head", uri)).body).toContain('name="robots" content="noindex"');
+        expect((await read("body", uri)).body).toBe("");
+      }
+    });
+
+    it("writes the published text into the page, escaped", async () => {
+      const home = (await read("body")).body;
+
+      expect(home).toContain("<h1>ابتسامة صحية</h1>");
+      expect(home).toContain("رعاية &lt;b&gt;كاملة&lt;/b&gt; لأسنانك");
+      expect(home).toContain("تنظيف");
+      expect(home).toContain("طولكرم، دوار جمال عبد الناصر");
+      expect((await read("body", `/doctors/${listedDoctor}`)).body).toContain("<h1>");
+    });
+
+    it("lists only the open pages in the sitemap and points robots at it", async () => {
+      const sitemap = await read("sitemap.xml");
+      const robots = await read("robots.txt");
+
+      expect(sitemap.headers["content-type"]).toContain("application/xml");
+      expect(sitemap.body).toContain(`<loc>https://${domain}/</loc>`);
+      expect(sitemap.body).toContain(`<loc>https://${domain}/doctors/${listedDoctor}</loc>`);
+      expect(sitemap.body).not.toContain("/about");
+      expect(sitemap.body).not.toContain("/account");
+      expect(robots.headers["content-type"]).toContain("text/plain");
+      expect(robots.body).toContain(`Sitemap: https://${domain}/sitemap.xml`);
+    });
+  });
+
   describe("the block document", () => {
     let legacy: TestClinic;
     let legacyAdmin: Record<string, string>;

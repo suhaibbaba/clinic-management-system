@@ -3,6 +3,7 @@ import {
   sitePageEnabled,
   type SITE_BLOCK_TYPE,
   type SiteBlockOf,
+  SITE_PATH,
 } from "@clinic/shared";
 import type { JSX } from "react";
 import { cx } from "@web/booking/ui";
@@ -16,7 +17,6 @@ import { useBookable } from "@web/site/hooks/use-bookable";
 import { useSite } from "@web/site/hooks/use-site";
 import { useSlides } from "@web/site/hooks/use-slides";
 import { nameIn, orDefault, pick, heroLines } from "@web/site/lib/text";
-import { SITE_PATH } from "@web/site/route";
 
 export function HeroSection({
   block,

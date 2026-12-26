@@ -1,4 +1,11 @@
-import { SITE_SECTION, sitePageEnabled, sitePageFor, type SiteSection } from "@clinic/shared";
+import {
+  SITE_SECTION,
+  sitePageEnabled,
+  sitePageFor,
+  type SiteSection,
+  SITE_PATH,
+  type SitePageRoute,
+} from "@clinic/shared";
 import { useEffect, useRef, useState, type JSX } from "react";
 import { createPortal } from "react-dom";
 import { cx } from "@web/booking/ui";
@@ -11,7 +18,6 @@ import { useMeasuredHeight } from "@web/site/hooks/use-measured-height";
 import { usePortal } from "@web/site/hooks/use-portal";
 import { useSite } from "@web/site/hooks/use-site";
 import { nameIn } from "@web/site/lib/text";
-import { SITE_PATH, type SitePageRoute } from "@web/site/route";
 import { SiteTopBar } from "@web/site/sections/site-top-bar";
 
 const LINKS: readonly {

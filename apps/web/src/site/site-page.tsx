@@ -1,12 +1,11 @@
 import {
   languageDirection,
+  openSitePage,
   SITE_PAGE_KIND,
-  SITE_SECTION,
-  sitePageEnabled,
-  sitePageFor,
+  sitePage,
   type PublicSite,
+  type SitePageRoute,
   type SitePreviewEdit,
-  type SiteSection,
 } from "@clinic/shared";
 import { useCallback, useEffect, useMemo, type JSX } from "react";
 import { SITE_PARAM } from "@web/site/constants";
@@ -22,19 +21,8 @@ import { siteLanguage } from "@web/site/lib/text";
 import { AccountPage } from "@web/site/pages/account-page";
 import { DoctorPage } from "@web/site/pages/doctor-page";
 import { NotFoundPage } from "@web/site/pages/not-found-page";
-import { sitePage, type SitePageRoute } from "@web/site/route";
 import { SiteFooter } from "@web/site/sections/site-footer";
 import { SiteHeader } from "@web/site/sections/site-header";
-
-const SECTION_OF: Partial<Record<SitePageRoute["kind"], SiteSection>> = {
-  services: SITE_SECTION.SERVICES,
-  doctors: SITE_SECTION.DOCTORS,
-  doctor: SITE_SECTION.DOCTORS,
-  about: SITE_SECTION.ABOUT,
-  contact: SITE_SECTION.CONTACT,
-  booking: SITE_SECTION.BOOKING,
-  account: SITE_SECTION.PORTAL,
-};
 
 function PageFor({ page }: { readonly page: SitePageRoute }): JSX.Element {
   switch (page.kind) {
@@ -76,17 +64,10 @@ export function SitePage({
   const language = siteLanguage(requested, site.clinic.locale);
   const t = useMemo(() => translator(language), [language]);
   const siteDocument = site.document;
-  const routed = sitePage(pathname, base);
-  const section = SECTION_OF[routed.kind];
-  const open =
-    edit !== null ||
-    (section === SITE_SECTION.PORTAL
-      ? siteDocument.portal
-      : section === undefined || sitePageEnabled(siteDocument, sitePageFor(section)));
-  const page: SitePageRoute =
-    !open || (section === SITE_SECTION.BOOKING && !site.clinic.bookingEnabled)
-      ? { kind: "notFound" }
-      : routed;
+  const page = openSitePage(sitePage(pathname, base), siteDocument, {
+    bookingEnabled: site.clinic.bookingEnabled,
+    editing: edit !== null,
+  });
   const portal = usePortalAccount(!preview && siteDocument.portal);
 
   const href = useCallback(

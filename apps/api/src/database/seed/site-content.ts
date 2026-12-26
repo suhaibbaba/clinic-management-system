@@ -78,9 +78,9 @@ export function siteContent(
         tr: "Sağlıklı ve güzel bir gülüş için\ntam kapsamlı bakım",
       },
       subtitle: {
-        ar: "رعاية أسنان متكاملة لكل العائلة في قلب نابلس: فحص، تنظيف، تجميل، زراعة وتقويم، بأحدث الأجهزة وبأيدي فريق يهتم بك.",
-        en: "Complete dental care for the whole family in the heart of Nablus: check-ups, cleaning, cosmetics, implants and orthodontics, with modern equipment and a team that cares.",
-        tr: "Nablus'un kalbinde tüm aile için eksiksiz diş bakımı: muayene, temizlik, estetik, implant ve ortodonti; modern cihazlar ve sizi önemseyen bir ekiple.",
+        ar: "رعاية أسنان متكاملة لكل العائلة في قلب طولكرم: فحص، تنظيف، تجميل، زراعة وتقويم، بأحدث الأجهزة وبأيدي فريق يهتم بك.",
+        en: "Complete dental care for the whole family in the heart of Tulkarm: check-ups, cleaning, cosmetics, implants and orthodontics, with modern equipment and a team that cares.",
+        tr: "Tulkerim'in kalbinde tüm aile için eksiksiz diş bakımı: muayene, temizlik, estetik, implant ve ortodonti; modern cihazlar ve sizi önemseyen bir ekiple.",
       },
       images: [photo("chair"), photo("smile"), photo("whitening")],
       stat: { value: "", label: {} },
@@ -126,9 +126,9 @@ export function siteContent(
     story: {
       eyebrow: { ar: "قصتنا", en: "Our story", tr: "Hikayemiz" },
       title: {
-        ar: "أكثر من عشرين عاماً ونحن نرسم الابتسامات في نابلس",
-        en: "Over twenty years of smiles in Nablus",
-        tr: "Nablus'ta yirmi yılı aşkın süredir gülüşler",
+        ar: "أكثر من عشرين عاماً ونحن نرسم الابتسامات في طولكرم",
+        en: "Over twenty years of smiles in Tulkarm",
+        tr: "Tulkerim'de yirmi yılı aşkın süredir gülüşler",
       },
       badge: {},
       image: photo("child-checkup"),
@@ -280,9 +280,9 @@ export function siteContent(
         tr: "Aile kliniğinin sıcaklığı ile modern teknolojinin hassasiyeti bir arada",
       },
       body: {
-        ar: "بدأت عيادة أبو عبيد لطب الأسنان عام 2004 بكرسي واحد وحلم بسيط: أن يجد كل مريض في نابلس رعاية أسنان صادقة ومريحة. اليوم نستقبل آلاف المرضى سنوياً، ونستخدم الأشعة الرقمية والتعقيم المعتمد وأحدث مواد الحشو والتجميل، دون أن نتخلى عن الاهتمام الشخصي الذي بدأنا به.",
-        en: "Abu Obeid Dental Clinic opened in 2004 with a single chair and a simple aim: honest, comfortable dental care for everyone in Nablus. Today we see thousands of patients a year with digital X-rays, certified sterilisation and modern restorative and cosmetic materials, without losing the personal care we started with.",
-        tr: "Ebu Ubeyd Diş Kliniği 2004 yılında tek bir koltuk ve basit bir hedefle açıldı: Nablus'taki herkese dürüst ve rahat diş bakımı sunmak. Bugün dijital röntgen, sertifikalı sterilizasyon ve modern dolgu ve estetik malzemelerle yılda binlerce hastayı ağırlıyoruz; başladığımız kişisel ilgiyi de kaybetmeden.",
+        ar: "بدأت عيادة أبو عبيد لطب الأسنان عام 2004 بكرسي واحد وحلم بسيط: أن يجد كل مريض في طولكرم رعاية أسنان صادقة ومريحة. اليوم نستقبل آلاف المرضى سنوياً، ونستخدم الأشعة الرقمية والتعقيم المعتمد وأحدث مواد الحشو والتجميل، دون أن نتخلى عن الاهتمام الشخصي الذي بدأنا به.",
+        en: "Abu Obeid Dental Clinic opened in 2004 with a single chair and a simple aim: honest, comfortable dental care for everyone in Tulkarm. Today we see thousands of patients a year with digital X-rays, certified sterilisation and modern restorative and cosmetic materials, without losing the personal care we started with.",
+        tr: "Ebu Ubeyd Diş Kliniği 2004 yılında tek bir koltuk ve basit bir hedefle açıldı: Tulkerim'deki herkese dürüst ve rahat diş bakımı sunmak. Bugün dijital röntgen, sertifikalı sterilizasyon ve modern dolgu ve estetik malzemelerle yılda binlerce hastayı ağırlıyoruz; başladığımız kişisel ilgiyi de kaybetmeden.",
       },
       image: photo("chair"),
       pillars: [
@@ -299,9 +299,9 @@ export function siteContent(
           icon: "eye",
           label: { ar: "رؤيتنا", en: "Our vision", tr: "Vizyonumuz" },
           text: {
-            ar: "أن نكون العيادة الأولى التي يثق بها أهل نابلس لابتساماتهم.",
-            en: "To be the clinic Nablus trusts first with its smiles.",
-            tr: "Nablus halkının gülüşleri için ilk güvendiği klinik olmak.",
+            ar: "أن نكون العيادة الأولى التي يثق بها أهل طولكرم لابتساماتهم.",
+            en: "To be the clinic Tulkarm trusts first with its smiles.",
+            tr: "Tulkerim halkının gülüşleri için ilk güvendiği klinik olmak.",
           },
         },
         {
@@ -370,9 +370,9 @@ export function siteContent(
           icon: "building",
           label: { ar: "موقع مميز", en: "Easy to reach", tr: "Kolay ulaşım" },
           text: {
-            ar: "في رفيديا مع مواقف قريبة ومصعد.",
-            en: "In Rafidia, with nearby parking and a lift.",
-            tr: "Rafidiya'da, yakında otopark ve asansör ile.",
+            ar: "في وسط طولكرم مع مواقف قريبة ومصعد.",
+            en: "In central Tulkarm, with nearby parking and a lift.",
+            tr: "Tulkerim merkezinde, yakında otopark ve asansör ile.",
           },
         },
         {
@@ -518,9 +518,9 @@ export function siteContent(
         tr: "Kliniğimize hoş geldiniz",
       },
       welcomeBody: {
-        ar: "نابلس، رفيديا، شارع تونس، عمارة الرؤية، الطابق الثاني — بجانب صيدلية الشفاء.",
-        en: "Tunis Street, Rafidia, Nablus — Al-Ru'ya building, second floor, next to Al-Shifa pharmacy.",
-        tr: "Tunus Caddesi, Rafidiya, Nablus — er-Rü'ya Binası, 2. kat, eş-Şifa Eczanesi yanı.",
+        ar: "طولكرم، دوار جمال عبد الناصر، مقابل الكنيسة.",
+        en: "Gamal Abdel Nasser roundabout, Tulkarm, opposite the church.",
+        tr: "Cemal Abdünnasır Kavşağı, Tulkerim, kilisenin karşısı.",
       },
       welcomeImage: photo("consultation-chair"),
       topics: [

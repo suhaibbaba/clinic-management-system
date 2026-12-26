@@ -3,6 +3,7 @@ import type { JSX } from "react";
 import { useTranslation } from "react-i18next";
 import { Switch } from "@clinic/ui";
 import { BrandCard } from "@web/modules/website/components/cards/brand-card";
+import { SearchCard } from "@web/modules/website/components/cards/search-card";
 import { DoctorsCollectionForm } from "@web/modules/website/components/doctors-collection-form";
 import { DraftImage } from "@web/modules/website/components/draft-image";
 import { DraftText } from "@web/modules/website/components/draft-text";
@@ -46,6 +47,7 @@ export function SiteSettings({
           onCheckedChange={(portal) => update((current) => ({ ...current, portal }))}
         />
       </EditorCard>
+      <SearchCard />
       <BrandCard />
       <EditorCard
         id="booking-band"

@@ -1,5 +1,6 @@
 import {
   SITE_BLOCK_TYPE,
+  SITE_LANGUAGE_PARAM,
   type PhoneCountry,
   type SiteBlockType,
   type SiteLanguage,
@@ -34,7 +35,7 @@ export const HERO_SLIDE_MS = 6000;
 export const HERO_FACES_MAX = 4;
 
 export const SITE_PARAM = {
-  LANGUAGE: "lang",
+  LANGUAGE: SITE_LANGUAGE_PARAM,
   SPECIALTY: "specialty",
   DOCTOR: "doctor",
   TAB: "tab",

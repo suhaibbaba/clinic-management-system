@@ -3,6 +3,7 @@ import {
   sitePageEnabled,
   type SITE_BLOCK_TYPE,
   type SiteBlockOf,
+  SITE_PATH,
 } from "@clinic/shared";
 import type { JSX } from "react";
 import { PillLink } from "@web/site/components/pill-link";
@@ -15,7 +16,6 @@ import { Slider } from "@web/site/components/slider";
 import { useSite } from "@web/site/hooks/use-site";
 import { profileOf, visibleDoctors } from "@web/site/lib/doctors";
 import { nameIn, orDefault, pick } from "@web/site/lib/text";
-import { SITE_PATH } from "@web/site/route";
 
 export function DoctorsTeaser({
   block,

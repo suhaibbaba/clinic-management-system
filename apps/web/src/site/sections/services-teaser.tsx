@@ -3,6 +3,7 @@ import {
   sitePageEnabled,
   type SITE_BLOCK_TYPE,
   type SiteBlockOf,
+  SITE_PATH,
 } from "@clinic/shared";
 import type { JSX } from "react";
 import { Marquee } from "@web/site/components/marquee";
@@ -11,7 +12,6 @@ import { ServiceTile } from "@web/site/components/service-tile";
 import { ShowcaseHeading } from "@web/site/components/showcase-heading";
 import { useSite } from "@web/site/hooks/use-site";
 import { orDefault } from "@web/site/lib/text";
-import { SITE_PATH } from "@web/site/route";
 
 export function ServicesTeaser({
   block,
