@@ -63,7 +63,7 @@ export function BlockEditFrame({
         aria-hidden="true"
         data-part="border"
         className={cx(
-          "pointer-events-none absolute inset-0 z-30 border-2",
+          "pointer-events-none absolute inset-0.5 z-30 border-2 border-dashed",
           editing
             ? "border-warning-700"
             : "border-transparent group-focus-within/edit:border-warning-500 group-hover/edit:border-warning-500",
