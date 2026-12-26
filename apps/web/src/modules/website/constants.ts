@@ -21,6 +21,13 @@ export const EDITOR_PARAMS = [
   PREVIEW_DEVICE_PARAM,
 ] as const;
 
+export const EDITOR_STEP = {
+  FIX: "fix",
+  SAVE: "save",
+  PUBLISH: "publish",
+  LIVE: "live",
+} as const;
+
 export const SITE_LANGUAGE_QUERY = "lang";
 
 export const SITE_PAGE_PATHS: Record<SitePageKind, string> = {

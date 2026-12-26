@@ -3917,10 +3917,10 @@
       "toolbar": "Editor tools",
       "pageShown": "Shown on the site",
       "language": "Preview language",
-      "unsaved": "Unsaved changes",
       "invalid": "Fix a problem first",
       "saveDraft": "Save draft",
       "siteSettings": "Site settings",
+      "more": "More options",
       "remove": "Delete",
       "bookingOff": "Online booking is off for the clinic, so the booking page stays hidden. Turn booking on in the booking settings first.",
       "fields": {

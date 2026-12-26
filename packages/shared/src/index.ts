@@ -12,6 +12,7 @@ export * from "@shared/locale/account-email";
 export * from "@shared/locale/countries";
 export * from "@shared/locale/translation-check";
 export * from "@shared/locale/currencies";
+export * from "@shared/locale/flags";
 export * from "@shared/locale/languages";
 export * from "@shared/locale/localized-text";
 export * from "@shared/locale/numbers";

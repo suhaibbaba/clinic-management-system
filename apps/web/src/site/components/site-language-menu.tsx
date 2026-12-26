@@ -1,11 +1,11 @@
-import type { SiteLanguage } from "@clinic/shared";
+import { languageFlag, type SiteLanguage } from "@clinic/shared";
 import { Flag } from "@clinic/ui/components/flag";
 import { useCallback, useRef, useState, type JSX } from "react";
 import { SiteIcon } from "@web/site/components/site-icon";
 import { SITE_PARAM } from "@web/site/constants";
 import { useDismiss } from "@web/site/hooks/use-dismiss";
 import { useSite } from "@web/site/hooks/use-site";
-import { languageFlag, languageLabel } from "@web/site/lib/language";
+import { languageLabel } from "@web/site/lib/language";
 
 export function SiteLanguageMenu(): JSX.Element | null {
   const { site, language, languages, t, setParams } = useSite();

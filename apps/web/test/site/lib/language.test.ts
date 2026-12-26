@@ -1,5 +1,5 @@
+import { languageFlag } from "@clinic/shared";
 import { describe, expect, it } from "vitest";
-import { languageFlag } from "@web/site/lib/language";
 
 describe("language flags", () => {
   it("flies the clinic's own flag for Arabic when it is an Arabic-speaking country", () => {

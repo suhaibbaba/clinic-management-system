@@ -43,8 +43,15 @@ export function MenuContent({
   );
 }
 
+const ITEM = cn(
+  "flex min-h-(--control-h) cursor-pointer select-none items-center gap-2 rounded-control px-3 py-2",
+  "lg:min-h-(--control-h-sm)",
+  "text-value outline-none transition-colors duration-150",
+  "data-disabled:cursor-not-allowed data-disabled:opacity-50",
+);
+
 export interface MenuItemProps extends TestIdProps {
-  readonly icon: IconName;
+  readonly icon: IconName | JSX.Element;
   readonly children: ReactNode;
   readonly onSelect?: (() => void) | undefined;
   readonly tone?: "default" | "danger" | undefined;
@@ -75,17 +82,18 @@ export function MenuItem({
         onSelect?.();
       }}
       className={cn(
-        "flex min-h-(--control-h) cursor-pointer select-none items-center gap-2 rounded-control px-3 py-2",
-        "lg:min-h-(--control-h-sm)",
-        "text-value outline-none transition-colors duration-150",
+        ITEM,
         tone === "danger"
           ? "text-danger-700 data-highlighted:bg-danger-50"
           : "text-ink data-highlighted:bg-inset",
-        "data-disabled:cursor-not-allowed data-disabled:opacity-50",
         "aria-disabled:cursor-not-allowed aria-disabled:text-ink-subtle",
       )}
     >
-      <Icon name={icon} className={tone === "danger" ? "text-danger-600" : "text-ink-muted"} />
+      {typeof icon === "string" ? (
+        <Icon name={icon} className={tone === "danger" ? "text-danger-600" : "text-ink-muted"} />
+      ) : (
+        icon
+      )}
       <span
         data-part="menu-item-label"
         {...testid(testId, "label")}
@@ -95,6 +103,68 @@ export function MenuItem({
       </span>
       {trailing}
     </DropdownMenuPrimitive.Item>
+  );
+}
+
+export interface MenuSwitchProps extends TestIdProps {
+  readonly icon: IconName;
+  readonly children: ReactNode;
+  readonly checked: boolean;
+  readonly onCheckedChange: (checked: boolean) => void;
+  readonly unavailable?: boolean | undefined;
+}
+
+export function MenuSwitch({
+  icon,
+  children,
+  checked,
+  onCheckedChange,
+  unavailable = false,
+  "data-testid": testId,
+}: MenuSwitchProps): JSX.Element {
+  return (
+    <DropdownMenuPrimitive.CheckboxItem
+      data-part="menu-switch"
+      {...testid(testId)}
+      checked={checked}
+      aria-disabled={unavailable || undefined}
+      onCheckedChange={(next) => {
+        if (!unavailable) {
+          onCheckedChange(next);
+        }
+      }}
+      onSelect={(event) => event.preventDefault()}
+      className={cn(
+        ITEM,
+        "text-ink data-highlighted:bg-inset",
+        "aria-disabled:cursor-not-allowed aria-disabled:text-ink-subtle",
+      )}
+    >
+      <Icon name={icon} className="text-ink-muted" />
+      <span
+        data-part="menu-switch-label"
+        {...testid(testId, "label")}
+        className="flex-1 truncate text-start"
+      >
+        {children}
+      </span>
+      <span
+        aria-hidden="true"
+        data-part="menu-switch-track"
+        className={cn(
+          "relative h-5 w-9 shrink-0 rounded-full transition-colors duration-150",
+          checked ? "bg-primary-600" : "bg-neutral-500",
+          unavailable && "opacity-50",
+        )}
+      >
+        <span
+          className={cn(
+            "absolute start-0.5 top-0.5 size-4 rounded-full bg-surface shadow-pill transition-transform",
+            checked && "ltr:translate-x-4 rtl:-translate-x-4",
+          )}
+        />
+      </span>
+    </DropdownMenuPrimitive.CheckboxItem>
   );
 }
 

@@ -18,6 +18,7 @@ export {
   MenuItem,
   MenuLabel,
   MenuSeparator,
+  MenuSwitch,
   MenuTrigger,
   RowMenu,
 } from "@ui/components/menu";

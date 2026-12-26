@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState, type JSX } from "react";
 import { useTranslation } from "react-i18next";
-import { Icon } from "@ui/components/icon";
+import { Icon, type IconName } from "@ui/components/icon";
 import { Ltr } from "@ui/components/ltr";
 import { cn } from "@ui/lib/cn";
 import { documentDirection } from "@ui/lib/direction";
@@ -11,6 +11,7 @@ export interface SegmentOption<TValue extends string> {
   readonly value: TValue;
   readonly label: string;
   readonly count?: number | undefined;
+  readonly icon?: IconName | undefined;
 }
 
 export type SegmentedControlSize = "md" | "sm";
@@ -189,6 +190,7 @@ export function SegmentedControl<TValue extends string>({
               aria-checked={isSelected}
               tabIndex={option.value === stop ? 0 : -1}
               data-roving
+              {...(option.icon && { "aria-label": option.label, title: option.label })}
               onClick={() => pick(option.value)}
               className={cn(
                 "pill-text inline-flex shrink-0 cursor-pointer items-center justify-center gap-1.5",
@@ -197,7 +199,7 @@ export function SegmentedControl<TValue extends string>({
                 isSelected ? "text-ink" : "text-ink-muted hover:text-ink",
               )}
             >
-              {option.label}
+              {option.icon ? <Icon name={option.icon} /> : option.label}
               {option.count !== undefined && (
                 <Ltr
                   data-part="segment-count"
