@@ -65,57 +65,61 @@ export function BlockEditFrame({
         className={cx(
           "pointer-events-none absolute inset-0 z-30 border-2",
           editing
-            ? "border-primary-600"
-            : "border-transparent group-focus-within/edit:border-primary-300 group-hover/edit:border-primary-300",
+            ? "border-warning-700"
+            : "border-transparent group-focus-within/edit:border-warning-500 group-hover/edit:border-warning-500",
         )}
       />
-      <div
-        ref={bar}
-        data-part="bar"
-        className={cx(
-          "absolute start-2 top-2 z-40 flex items-center gap-0.5 rounded-control border border-line bg-surface p-0.5 shadow-float",
-          editing
-            ? "opacity-100"
-            : "pointer-events-none opacity-0 focus-within:pointer-events-auto focus-within:opacity-100 group-hover/edit:pointer-events-auto group-hover/edit:opacity-100",
-        )}
-      >
-        <span data-part="name" className="px-2 text-label font-medium text-primary-700">
-          {name}
-        </span>
-        <EditBarButton
-          part="edit"
-          icon={Pencil}
-          label={t("editor.edit")}
-          onPress={() => postToEditor({ type: SITE_PREVIEW_MESSAGE.EDIT, ...target })}
-        />
-        {movable && (
-          <>
-            <EditBarButton
-              part="up"
-              icon={ArrowUp}
-              label={t("editor.moveUp")}
-              available={actions.up}
-              onPress={() =>
-                postToEditor({ type: SITE_PREVIEW_MESSAGE.MOVE, ...target, delta: -1 })
-              }
-            />
-            <EditBarButton
-              part="down"
-              icon={ArrowDown}
-              label={t("editor.moveDown")}
-              available={actions.down}
-              onPress={() => postToEditor({ type: SITE_PREVIEW_MESSAGE.MOVE, ...target, delta: 1 })}
-            />
-          </>
-        )}
-        {actions.remove && (
+      <div className="pointer-events-none absolute inset-y-2 start-2 z-40">
+        <div
+          ref={bar}
+          data-part="bar"
+          className={cx(
+            "sticky top-[calc(var(--site-sticky-top)+0.5rem)] flex items-center gap-0.5 rounded-control border border-line bg-surface p-0.5 shadow-float",
+            editing
+              ? "pointer-events-auto opacity-100"
+              : "pointer-events-none opacity-0 focus-within:pointer-events-auto focus-within:opacity-100 group-hover/edit:pointer-events-auto group-hover/edit:opacity-100",
+          )}
+        >
+          <span data-part="name" className="px-2 text-label font-medium text-primary-700">
+            {name}
+          </span>
           <EditBarButton
-            part="remove"
-            icon={Trash2}
-            label={t("editor.remove")}
-            onPress={() => postToEditor({ type: SITE_PREVIEW_MESSAGE.REMOVE, ...target })}
+            part="edit"
+            icon={Pencil}
+            label={t("editor.edit")}
+            onPress={() => postToEditor({ type: SITE_PREVIEW_MESSAGE.EDIT, ...target })}
           />
-        )}
+          {movable && (
+            <>
+              <EditBarButton
+                part="up"
+                icon={ArrowUp}
+                label={t("editor.moveUp")}
+                available={actions.up}
+                onPress={() =>
+                  postToEditor({ type: SITE_PREVIEW_MESSAGE.MOVE, ...target, delta: -1 })
+                }
+              />
+              <EditBarButton
+                part="down"
+                icon={ArrowDown}
+                label={t("editor.moveDown")}
+                available={actions.down}
+                onPress={() =>
+                  postToEditor({ type: SITE_PREVIEW_MESSAGE.MOVE, ...target, delta: 1 })
+                }
+              />
+            </>
+          )}
+          {actions.remove && (
+            <EditBarButton
+              part="remove"
+              icon={Trash2}
+              label={t("editor.remove")}
+              onPress={() => postToEditor({ type: SITE_PREVIEW_MESSAGE.REMOVE, ...target })}
+            />
+          )}
+        </div>
       </div>
     </div>
   );
