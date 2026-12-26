@@ -89,7 +89,7 @@ export function WebsiteEditor({ editor }: { readonly editor: WebsiteEditorData }
     void navigate(WEBSITE_PAGE_PATH, { replace: true });
   }, [leaving, navigate]);
 
-  const { locale, bookingEnabled, slug } = editor.site.clinic;
+  const { country, locale, bookingEnabled, slug } = editor.site.clinic;
   const kind = editorPageKind(params.get(EDITOR_PAGE_PARAM));
   const settingsOpen = params.get(EDITOR_SETTINGS_PARAM) === EDITOR_SETTINGS_OPEN;
   const target = readEditParam(params.get(EDITOR_EDIT_PARAM));
@@ -309,6 +309,7 @@ export function WebsiteEditor({ editor }: { readonly editor: WebsiteEditorData }
         }
         onPageEnabled={(enabled) => setDraft((current) => setPageEnabled(current, kind, enabled))}
         bookingAvailable={bookingEnabled}
+        country={country}
         language={language}
         languages={locale.languages}
         onLanguage={(next) =>

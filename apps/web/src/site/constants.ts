@@ -1,34 +1,4 @@
-import {
-  SITE_BLOCK_TYPE,
-  SITE_LANGUAGE_PARAM,
-  type PhoneCountry,
-  type SiteBlockType,
-  type SiteLanguage,
-} from "@clinic/shared";
-
-export const ARABIC_FLAG_COUNTRIES: readonly PhoneCountry[] = [
-  "PS",
-  "JO",
-  "EG",
-  "SA",
-  "AE",
-  "QA",
-  "KW",
-  "BH",
-  "OM",
-  "LB",
-  "SY",
-  "IQ",
-];
-
-export const LANGUAGE_FLAGS: Record<
-  SiteLanguage,
-  { readonly countries: readonly PhoneCountry[]; readonly fallback: PhoneCountry }
-> = {
-  ar: { countries: ARABIC_FLAG_COUNTRIES, fallback: "PS" },
-  en: { countries: [], fallback: "GB" },
-  tr: { countries: [], fallback: "TR" },
-};
+import { SITE_BLOCK_TYPE, SITE_LANGUAGE_PARAM, type SiteBlockType } from "@clinic/shared";
 
 export const HERO_SLIDE_MS = 6000;
 

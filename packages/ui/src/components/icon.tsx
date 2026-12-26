@@ -55,8 +55,10 @@ import {
   ReceiptText,
   RotateCcw,
   Search,
+  Save,
   Send,
   Settings,
+  Smartphone,
   Shield,
   Sparkles,
   Square,
@@ -129,7 +131,9 @@ export type IconName =
   | "plus"
   | "print"
   | "receipt"
+  | "save"
   | "send"
+  | "smartphone"
   | "sparkles"
   | "star"
   | "stop"
@@ -227,7 +231,9 @@ const ICONS: Record<IconName, LucideIcon> = {
   print: Printer,
   receipt: ReceiptText,
   key: KeyRound,
+  save: Save,
   send: Send,
+  smartphone: Smartphone,
   reset: RotateCcw,
   search: Search,
   shield: Shield,

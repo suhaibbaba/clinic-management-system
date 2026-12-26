@@ -3917,10 +3917,10 @@
       "toolbar": "Düzenleyici araçları",
       "pageShown": "Sitede gösterilir",
       "language": "Önizleme dili",
-      "unsaved": "Kaydedilmemiş değişiklikler",
       "invalid": "Önce bir sorunu düzeltin",
       "saveDraft": "Taslağı kaydet",
       "siteSettings": "Site ayarları",
+      "more": "Diğer seçenekler",
       "remove": "Sil",
       "bookingOff": "Klinikte çevrimiçi randevu kapalı, bu yüzden randevu sayfası gizli kalır. Önce randevu ayarlarından randevuyu açın.",
       "fields": {
