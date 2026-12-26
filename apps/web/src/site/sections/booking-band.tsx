@@ -61,7 +61,9 @@ export function BookingBand(): JSX.Element {
           <span aria-hidden className="site-booking-rim absolute inset-0 hidden lg:block" />
         )}
         <div className="site-footer-photo-frame lg:site-booking-arc absolute inset-x-0 bottom-0 lg:top-0">
-          {image && <SiteImage src={image} layer data-testid="site-booking-band-image" />}
+          {image && (
+            <SiteImage src={image} fit="top-until-lg" layer data-testid="site-booking-band-image" />
+          )}
         </div>
         {image && <FooterBasin className="site-footer-basin inset-x-0 -bottom-px lg:hidden" />}
       </div>
