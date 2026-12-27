@@ -507,7 +507,7 @@ docker/       Dockerfiles, nginx config, dev entrypoints
 ```
 
 `packages/shared` exists exactly once. Both apps consume it through the pnpm workspace
-symlink — in development, in the Docker images and in CI. It is never published and never
+symlink — in development and in the Docker images. It is never published and never
 copied into an app.
 
 ## Working without Docker
@@ -541,7 +541,7 @@ the stack already provides:
 docker compose exec api pnpm --filter @clinic/api test
 ```
 
-CI runs exactly these on every pull request, and additionally builds both Docker images.
+Nothing runs these on GitHub: run them locally before merging.
 
 ## Conventions
 

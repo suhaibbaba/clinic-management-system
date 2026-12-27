@@ -371,10 +371,10 @@ build arg; without them the answer is `0.0.0-dev`. The API serves `/version`; th
 API's beside its own only when they differ.
 
 One install serves every clinic (`DEPLOY.md`): every clinic runs the same version, and a new
-clinic is a row from the vendor console, never a new environment. CI and the deploy run only when
-started by hand (`workflow_dispatch`), the deploy from `main` only, and the deploy never wipes data.
-The one workflow that runs on a push (to `main`) is `pending-deploy.yml`, which only reports which
-commits are not deployed yet.
+clinic is a row from the vendor console, never a new environment. The deploy runs only when started
+by hand (`workflow_dispatch`), from `main` only, and never wipes data. No workflow runs the tests:
+run them locally. The one workflow that runs on a push (to `main`) is `pending-deploy.yml`, which
+only reports which commits are not deployed yet.
 
 ## Language, commits and comments
 
