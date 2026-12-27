@@ -1,0 +1,113 @@
+name: Pending deploy
+
+# Reports only, never deploys: each commit on main carries a `deploy` status,
+# yellow while it waits and green once the server runs it.
+on:
+  push:
+    branches: [main]
+  workflow_run:
+    workflows: [Deploy]
+    types: [completed]
+  workflow_dispatch:
+
+concurrency:
+  group: pending-deploy
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+  statuses: write
+
+jobs:
+  report:
+    name: Commits waiting to deploy
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+
+    steps:
+      # Full history: the version on the server is a commit count.
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+
+      - name: Compare main with the server
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SITE_URL: ${{ vars.SITE_URL }}
+        run: |
+          set -euo pipefail
+
+          if [ -z "$SITE_URL" ]; then
+            echo "::error::the SITE_URL repository variable is not set — see DEPLOY.md"
+            exit 1
+          fi
+
+          version="$(curl -fsS --max-time 10 --retry 5 --retry-delay 10 --retry-all-errors "$SITE_URL/api/version" | jq -r '.version')"
+          live="${version##*.}"
+
+          if ! [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "::error::the server reports no usable version: $version"
+            exit 1
+          fi
+
+          deployed=""
+          waiting=()
+          while read -r sha; do
+            count="$(git rev-list --count "$sha")"
+            if [ "$count" -le "$live" ]; then
+              if [ "$count" -eq "$live" ]; then deployed="$sha"; fi
+              break
+            fi
+            waiting+=("$sha")
+          done < <(git rev-list --first-parent HEAD)
+
+          if [ -z "$deployed" ]; then
+            echo "::error::no commit on main matches the server's version $version"
+            exit 1
+          fi
+
+          mark() {
+            gh api --silent "repos/$GITHUB_REPOSITORY/statuses/$1" \
+              -f state="$2" -f context=deploy -f description="$3" \
+              -f target_url="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/workflows/deploy.yml"
+          }
+
+          state_of() {
+            gh api "repos/$GITHUB_REPOSITORY/commits/$1/status" \
+              --jq '[.statuses[] | select(.context == "deploy") | .state][0] // "none"'
+          }
+
+          total="$(git rev-list --count "$deployed..HEAD")"
+          noun=commits
+          if [ "$total" -eq 1 ]; then noun=commit; fi
+
+          for sha in ${waiting[@]+"${waiting[@]}"}; do
+            mark "$sha" pending "Not deployed: $total $noun waiting on main"
+          done
+
+          mark "$deployed" success "Deployed as $version"
+
+          # Commits that went out together with this one are still yellow.
+          while read -r sha; do
+            if [ "$(state_of "$sha")" != "pending" ]; then break; fi
+            mark "$sha" success "Deployed in $version"
+          done < <(git rev-list --first-parent --skip=1 "$deployed")
+
+          {
+            if [ "$total" -eq 0 ]; then
+              echo "## Everything is deployed"
+            else
+              echo "## $total $noun waiting to deploy"
+            fi
+            echo
+            echo "The server runs \`$version\` (${deployed:0:8})."
+            if [ "$total" -gt 0 ]; then
+              echo
+              echo "[See the changes]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/compare/$deployed...main)"
+              echo
+              echo '```text'
+              git log --first-parent --format='%h %s' "$deployed..HEAD"
+              echo '```'
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
