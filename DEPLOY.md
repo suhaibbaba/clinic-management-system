@@ -385,6 +385,13 @@ docker compose -p clinic -f docker-compose.server.yml build api
 docker compose -p clinic -f docker-compose.server.yml up -d api
 ```
 
+### What is waiting to deploy
+
+Merging does not deploy. After every push to `main` and every deploy, **Actions → Pending deploy**
+compares `main` with the version the server reports and marks each commit with a `deploy` status:
+yellow while it waits, green once it is live. The run's summary lists the waiting commits. After a
+deploy or a rollback done by hand on the server, start it from **Run workflow** to refresh the marks.
+
 ### Rolling back
 
 Which build is running is decided by which commit is checked out, so a rollback

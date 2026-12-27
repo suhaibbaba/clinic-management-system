@@ -372,8 +372,9 @@ API's beside its own only when they differ.
 
 One install serves every clinic (`DEPLOY.md`): every clinic runs the same version, and a new
 clinic is a row from the vendor console, never a new environment. CI and the deploy run only when
-started by hand (`workflow_dispatch`), the deploy from `main` only; nothing runs on a push or a
-pull request, and the deploy never wipes data.
+started by hand (`workflow_dispatch`), the deploy from `main` only, and the deploy never wipes data.
+The one workflow that runs on a push (to `main`) is `pending-deploy.yml`, which only reports which
+commits are not deployed yet.
 
 ## Language, commits and comments
 

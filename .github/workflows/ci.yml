@@ -2,7 +2,7 @@ name: CI
 
 # Reusable, and called rather than triggered: every deploy runs these same
 # checks, so a second environment adds a caller instead of a second copy.
-# Manual only: nothing runs on a push or a pull request.
+# Manual only: never on a push or a pull request.
 on:
   workflow_call:
   workflow_dispatch:
