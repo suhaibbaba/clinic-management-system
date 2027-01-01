@@ -386,6 +386,62 @@ describe("Percentage pay (e2e)", () => {
 
       await rules({});
     });
+
+    it("counts a treatment still in progress only once the patient pays, and only on this basis", async () => {
+      const payer = await createPatient(context, tokens[USER_ROLE.DOCTOR], {
+        ...nameParts("ليان سامي يونس"),
+        phone: uniquePhone(),
+      });
+      await rules({ basis: "collected" });
+      const started = await treat({ patientId: payer, status: "in_progress" });
+      const planned = await treat({ patientId: payer, status: "planned" });
+
+      expect(await line(started)).toBeUndefined();
+
+      const payment = await send("POST", "/payments", {
+        patientId: payer,
+        amount: "500",
+        method: "cash",
+      });
+      expect(payment.statusCode).toBe(201);
+
+      expect(await line(started)).toMatchObject({ collectedPercent: 50, payable: "300.00" });
+      expect(await line(planned)).toBeUndefined();
+
+      await rules({});
+      expect(await line(started)).toBeUndefined();
+    });
+
+    it("keeps what was paid for a treatment in progress once it is done", async () => {
+      const payer = await createPatient(context, tokens[USER_ROLE.DOCTOR], {
+        ...nameParts("كرم سامي يونس"),
+        phone: uniquePhone(),
+      });
+      await rules({ basis: "collected" });
+      const id = await treat({ patientId: payer, status: "in_progress" });
+      const pay = () =>
+        send("POST", "/payments", { patientId: payer, amount: "500", method: "cash" });
+
+      expect((await pay()).statusCode).toBe(201);
+      const payout = await send("POST", `/doctors/${visitorId}/payouts`, {
+        method: "cash",
+        treatmentIds: [id],
+      });
+      expect(payout.statusCode).toBe(201);
+      expect((payout.json() as SettlementPayout).amount).toBe("300.00");
+
+      const done = await send("PATCH", `/performed-procedures/${id}`, { status: "done" });
+      expect(done.statusCode).toBe(200);
+      expect((await pay()).statusCode).toBe(201);
+
+      expect(await line(id)).toMatchObject({
+        payable: "600.00",
+        paid: "300.00",
+        outstanding: "300.00",
+      });
+
+      await rules({});
+    });
   });
 
   describe("pay plans", () => {

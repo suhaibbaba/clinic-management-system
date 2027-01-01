@@ -288,7 +288,7 @@
       "materials": "Malzemeler",
       "clinicPercent": "Klinik %",
       "balance": "Doktora borç",
-      "noTreatments": "Bu dönemde tamamlanmış tedavi yok",
+      "noTreatments": "Bu dönemde hesaba katılan tedavi yok",
       "noPayouts": "Bu dönemde ödeme yok",
       "recordPayout": "Doktora öde",
       "payoutRecorded": "Ödeme kaydedildi",

@@ -162,6 +162,7 @@ export function settlementLines(scope: SettlementScope): SQL {
              p.share_split,
              p.share_waived_reason,
              p.doctor_id as performer_id,
+             p.status as progress,
              date_trunc('month', p.performed_at at time zone ${timeZone})::date as month,
              (coalesce(lab.cost, 0) + coalesce(stock.cost, 0))::numeric(10, 2) as suggested
       from performed_procedures p
@@ -185,7 +186,7 @@ export function settlementLines(scope: SettlementScope): SQL {
           and sm.reversed_at is null
       ) stock on true
       where p.clinic_id = ${clinicId}
-        and p.status = ${PERFORMED_PROCEDURE_STATUS.DONE}
+        and p.status in (${PERFORMED_PROCEDURE_STATUS.IN_PROGRESS}, ${PERFORMED_PROCEDURE_STATUS.DONE})
         and p.deleted_at is null
         ${scope.window ? sql`and ${scope.window}` : sql``}
         ${scope.treatments ? sql`and ${scope.treatments}` : sql``}
@@ -332,6 +333,8 @@ export function settlementLines(scope: SettlementScope): SQL {
                 else 1 end) as fraction
       from parted
       left join coverage on coverage.treatment_id = parted.id
+      where parted.progress = ${PERFORMED_PROCEDURE_STATUS.DONE}
+         or (parted.basis = ${PAY_BASIS.COLLECTED} and coverage.covered > 0)
     ),
     settled as (
       select shared.*,
