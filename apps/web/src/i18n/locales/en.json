@@ -288,7 +288,7 @@
       "materials": "Materials",
       "clinicPercent": "Clinic %",
       "balance": "Owed to the Doctor",
-      "noTreatments": "No done treatments in this period",
+      "noTreatments": "No treatments count in this period",
       "noPayouts": "No payments in this period",
       "recordPayout": "Pay the Doctor",
       "payoutRecorded": "Payment Recorded",

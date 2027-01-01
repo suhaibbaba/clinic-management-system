@@ -296,7 +296,7 @@
       "materials": "المواد",
       "clinicPercent": "نسبة العيادة",
       "balance": "المتبقي للطبيب",
-      "noTreatments": "لا معالجات منجزة في هذه الفترة",
+      "noTreatments": "لا معالجات محتسبة في هذه الفترة",
       "noPayouts": "لا دفعات في هذه الفترة",
       "recordPayout": "تسجيل دفعة للطبيب",
       "payoutRecorded": "تم تسجيل الدفعة",
