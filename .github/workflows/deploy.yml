@@ -87,7 +87,7 @@ jobs:
           username: ${{ secrets.VPS_USER }}
           key: ${{ secrets.VPS_SSH_KEY }}
           port: ${{ secrets.VPS_SSH_PORT || 22 }}
-          script_stop: true
+          script_stop: false
           # The dial, not the script: 30s expired on a box that was busy, not gone.
           timeout: 60s
           command_timeout: 30m
