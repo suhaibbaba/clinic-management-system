@@ -3,6 +3,7 @@ import {
   CHART_TYPES,
   NOTIFICATION_CHANNEL,
   NOTIFICATION_CHANNELS,
+  SUPPORT_MODES,
   USER_ROLES,
   type ClinicModule,
   type DashboardLayout,
@@ -203,6 +204,28 @@ export const doctors = pgTable(
   ],
 );
 
+export const supportModeEnum = pgEnum("support_mode", SUPPORT_MODES);
+
+export const supportSessions = pgTable(
+  "support_sessions",
+  {
+    id: uuid("id").primaryKey(),
+    clinicId: uuid("clinic_id")
+      .notNull()
+      .references(() => clinics.id),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id),
+    enteredBy: text("entered_by").notNull(),
+    mode: supportModeEnum("mode").notNull(),
+    reason: text("reason").notNull(),
+    expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+    endedAt: timestamp("ended_at", { withTimezone: true }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [index("support_sessions_clinic_created_idx").on(table.clinicId, table.createdAt)],
+);
+
 export const refreshTokens = pgTable(
   "refresh_tokens",
   {
@@ -218,6 +241,7 @@ export const refreshTokens = pgTable(
     persistent: boolean("persistent").notNull().default(true),
     revokedAt: timestamp("revoked_at", { withTimezone: true }),
     replacedByTokenId: uuid("replaced_by_token_id"),
+    supportSessionId: uuid("support_session_id").references(() => supportSessions.id),
     ...auditColumns,
   },
   (table) => [
@@ -300,6 +324,7 @@ export const auditLog = pgTable(
       .notNull()
       .references(() => clinics.id),
     userId: uuid("user_id").references(() => users.id),
+    supportSessionId: uuid("support_session_id").references(() => supportSessions.id),
     action: auditActionEnum("action").notNull(),
     entity: text("entity").notNull(),
     entityId: uuid("entity_id").notNull(),

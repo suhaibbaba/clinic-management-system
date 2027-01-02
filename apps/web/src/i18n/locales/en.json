@@ -141,7 +141,8 @@
     "priceList": "Price List",
     "myEarnings": "My Earnings",
     "finance": "Finance",
-    "messageKeys": "Messaging Account"
+    "messageKeys": "Messaging Account",
+    "support": "CodeSonix support"
   },
   "roles": {
     "admin": "Admin",
@@ -536,7 +537,8 @@
       "clinics": "Clinic",
       "role_capabilities": "Permission"
     },
-    "period": "Period"
+    "period": "Period",
+    "supportUser": "{{by}} (CodeSonix) as {{name}}"
   },
   "profile": {
     "passwordLinkHint": "We'll email you a link that opens a secure page where you choose the new password.",
@@ -712,6 +714,11 @@
     "lookup": {
       "codeTaken": "An option with this code is already in the list.",
       "codeDeleted": "An option with this code was deleted. Restore it from the deleted options instead of adding it again."
+    },
+    "support": {
+      "readOnly": "This support session can only view.",
+      "blocked": "A support session can't change accounts, permissions or sign-in.",
+      "ticketInvalid": "This support link has expired or was already used. Open the clinic again from the Hub."
     }
   },
   "patients": {
@@ -4087,6 +4094,32 @@
       "ar": "Arabic",
       "en": "English",
       "tr": "Turkish"
+    }
+  },
+  "support": {
+    "title": "CodeSonix support",
+    "subtitle": "Every time CodeSonix staff signed in to your system to help you",
+    "entering": "Signing in to the clinic",
+    "backToLogin": "Go to sign-in",
+    "banner": {
+      "read": "CodeSonix support ({{by}}) is viewing as {{name}} until {{until}}",
+      "full": "CodeSonix support ({{by}}) is working as {{name}} until {{until}}",
+      "leave": "End session"
+    },
+    "mode": {
+      "read": "View only",
+      "full": "View and change"
+    },
+    "sessions": {
+      "who": "CodeSonix staff",
+      "user": "As user",
+      "mode": "Access",
+      "reason": "Reason",
+      "started": "Started",
+      "ended": "Ended",
+      "live": "Open now",
+      "empty": "Nobody has entered yet",
+      "emptyHint": "Every support session appears here with its reason."
     }
   }
 }

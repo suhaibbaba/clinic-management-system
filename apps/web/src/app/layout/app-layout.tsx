@@ -10,6 +10,7 @@ import { PageErrorBoundary } from "@web/shared/components/page-error-boundary";
 import { PullToRefresh } from "@web/shared/components/pwa/pull-to-refresh";
 import { NotificationBell } from "@web/app/layout/notification-bell";
 import { TopSearch } from "@web/app/layout/top-search";
+import { SupportBanner } from "@web/app/layout/support-banner";
 import { UserMenu } from "@web/app/layout/user-menu";
 import { WorkspaceTopBarProvider } from "@web/shared/providers/workspace-top-bar";
 import { Button, Icon } from "@clinic/ui";
@@ -182,6 +183,7 @@ export function AppLayout(): JSX.Element {
   return (
     <PageActionSlotProvider value={isCompact ? null : actionSlot}>
       <PullToRefresh />
+      <SupportBanner />
       <a
         href="#main"
         data-testid="skip-to-content"
@@ -203,7 +205,7 @@ export function AppLayout(): JSX.Element {
           data-testid="app-rail"
           className={cn(
             "z-30 hidden shrink-0 bg-rail rail:block rail:w-[266px]",
-            "rail:sticky rail:top-0 rail:h-dvh",
+            "rail:sticky rail:top-(--support-bar-h,0px) rail:h-[calc(100dvh-var(--support-bar-h,0px))]",
             "rail:border-e rail:border-line",
           )}
         >
@@ -259,7 +261,7 @@ export function AppLayout(): JSX.Element {
               id="main"
               tabIndex={-1}
               data-testid="app-main"
-              className="flex h-dvh min-w-0 flex-1 flex-col outline-none"
+              className="flex h-[calc(100dvh-var(--support-bar-h,0px))] min-w-0 flex-1 flex-col outline-none"
             >
               <WorkspaceTopBarProvider value={topBar}>
                 <PageErrorBoundary key={pathname}>
@@ -269,7 +271,7 @@ export function AppLayout(): JSX.Element {
             </main>
           ) : (
             <>
-              <div className="sticky top-0 z-20 bg-canvas px-4 pt-4 pb-3 rail:px-[34px] rail:pt-[26px]">
+              <div className="sticky top-(--support-bar-h,0px) z-20 bg-canvas px-4 pt-4 pb-3 rail:px-[34px] rail:pt-[26px]">
                 {topBar}
               </div>
               <main

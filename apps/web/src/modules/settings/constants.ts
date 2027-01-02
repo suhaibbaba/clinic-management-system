@@ -7,6 +7,7 @@ export const SETTINGS_VIEWS = [
   "messages",
   "permissions",
   "audit",
+  "support",
 ] as const;
 
 export const SETTINGS_INNER_PARAMS = [

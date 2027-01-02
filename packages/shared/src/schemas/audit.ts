@@ -6,6 +6,7 @@ export const auditLogEntrySchema = z.object({
   id: z.uuid(),
   clinicId: z.uuid(),
   userId: z.uuid().nullable(),
+  supportBy: z.string().nullable(),
   action: z.enum(AUDIT_ACTIONS),
   entity: z.string(),
   entityId: z.uuid(),

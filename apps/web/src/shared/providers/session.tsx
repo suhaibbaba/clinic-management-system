@@ -29,6 +29,7 @@ interface SessionValue {
   readonly login: (input: LoginInput) => Promise<void>;
   readonly loginWithCode: (input: VerifyLoginCodeInput) => Promise<void>;
   readonly loginWithPasskey: (rememberMe: boolean, autofill?: boolean) => Promise<void>;
+  readonly loginWithSupport: (ticket: string) => Promise<void>;
   readonly logout: () => Promise<void>;
   readonly refreshProfile: () => Promise<void>;
   readonly can: Can;
@@ -112,6 +113,11 @@ export function SessionProvider({ children }: { children: ReactNode }): JSX.Elem
     [begin],
   );
 
+  const loginWithSupport = useCallback(
+    async (ticket: string) => begin(await authApi.enterSupport({ ticket })),
+    [begin],
+  );
+
   const refreshProfile = useCallback(async () => {
     try {
       setUser(await authApi.me());
@@ -137,11 +143,22 @@ export function SessionProvider({ children }: { children: ReactNode }): JSX.Elem
       login,
       loginWithCode,
       loginWithPasskey,
+      loginWithSupport,
       logout,
       refreshProfile,
       can: (capability: string) => granted.has(capability),
     }),
-    [status, user, login, loginWithCode, loginWithPasskey, logout, refreshProfile, granted],
+    [
+      status,
+      user,
+      login,
+      loginWithCode,
+      loginWithPasskey,
+      loginWithSupport,
+      logout,
+      refreshProfile,
+      granted,
+    ],
   );
 
   return <SessionContext.Provider value={value}>{children}</SessionContext.Provider>;

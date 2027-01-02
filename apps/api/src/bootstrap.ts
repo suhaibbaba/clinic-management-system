@@ -1,4 +1,5 @@
 import fastifyCookie from "@fastify/cookie";
+import { openSupportContext } from "@api/common/lib/support-context";
 import { FastifyAdapter, type NestFastifyApplication } from "@nestjs/platform-fastify";
 
 export function createFastifyAdapter(): FastifyAdapter {
@@ -11,4 +12,9 @@ export function trustedProxies(): string {
 
 export async function registerFastifyPlugins(app: NestFastifyApplication): Promise<void> {
   await app.register(fastifyCookie as unknown as Parameters<typeof app.register>[0]);
+
+  app
+    .getHttpAdapter()
+    .getInstance()
+    .addHook("preValidation", (_request, _reply, done) => openSupportContext(done));
 }

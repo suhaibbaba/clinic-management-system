@@ -111,6 +111,13 @@ export const envSchema = z.object({
   PUBLIC_BASE_URL: z.string().url().default("http://localhost:5173"),
   SINGLE_CLINIC_HOST_FALLBACK: z.stringbool().default(false),
 
+  HUB_ISSUER: z.string().url().default("https://hub.codesonix.com"),
+  HUB_PUBLIC_KEY: z
+    .string()
+    .regex(/^[A-Za-z0-9_-]{43}$/, "HUB_PUBLIC_KEY must be the key shown in the Hub")
+    .optional(),
+  HUB_PROJECT_ID: z.string().min(1).default("clinic"),
+
   GOOGLE_CLIENT_ID: z.string().min(1).optional(),
   GOOGLE_CLIENT_SECRET: z.string().min(1).optional(),
   GOOGLE_REDIRECT_URI: z.string().url().optional(),

@@ -20,6 +20,7 @@ import {
 import { Audit } from "@api/common/decorators/audit.decorator";
 import { AccountInvitationsService } from "@api/modules/email/services/account-invitations.service";
 import { CurrentUser } from "@api/common/decorators/current-user.decorator";
+import { NotForSupport } from "@api/common/decorators/not-for-support.decorator";
 import { Roles } from "@api/common/decorators/roles.decorator";
 import { OrSelf } from "@api/common/decorators/or-self.decorator";
 import { type AuthenticatedUser } from "@api/common/types/authenticated-user";
@@ -36,6 +37,7 @@ import {
 } from "@api/modules/users/dto/users.dto";
 
 @Controller("users")
+@NotForSupport()
 @Roles(USER_ROLE.ADMIN)
 export class UsersController {
   constructor(

@@ -1,6 +1,7 @@
 import { Body, Controller, Delete, Get, HttpCode, HttpStatus, Param, Post } from "@nestjs/common";
 import { type PublicKeyCredentialCreationOptionsJSON } from "@simplewebauthn/server";
 import { type Passkey, type PasskeyChallenge } from "@clinic/shared";
+import { NotForSupport } from "@api/common/decorators/not-for-support.decorator";
 import { CurrentUser } from "@api/common/decorators/current-user.decorator";
 import { CurrentSite } from "@api/common/decorators/request-site.decorator";
 import { type RequestSite } from "@api/common/types/request-site";
@@ -9,6 +10,7 @@ import { IdParamDto, RegisterPasskeyDto } from "@api/modules/auth/dto/auth.dto";
 import { PasskeyService } from "@api/modules/auth/services/passkey.service";
 
 @Controller("me/passkeys")
+@NotForSupport()
 export class PasskeysController {
   constructor(private readonly passkeys: PasskeyService) {}
 

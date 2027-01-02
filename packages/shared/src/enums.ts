@@ -1358,6 +1358,21 @@ export const CLINIC_ERROR = {
   SUSPENDED: "clinic_suspended",
 } as const;
 
+export const SUPPORT_MODE = {
+  READ: "read",
+  FULL: "full",
+} as const;
+
+export type SupportMode = (typeof SUPPORT_MODE)[keyof typeof SUPPORT_MODE];
+
+export const SUPPORT_MODES = [SUPPORT_MODE.READ, SUPPORT_MODE.FULL] as const;
+
+export const SUPPORT_ERROR = {
+  READ_ONLY: "support_read_only",
+  BLOCKED: "support_blocked",
+  TICKET_INVALID: "support_ticket_invalid",
+} as const;
+
 export const SUBSCRIPTION_STATUS = {
   TRIAL: "trial",
   ACTIVE: "active",

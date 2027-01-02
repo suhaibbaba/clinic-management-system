@@ -31,6 +31,7 @@ export const SETTINGS_VIEW_CAPABILITIES = {
   messages: ["message-secrets.status"],
   permissions: ["permissions.list"],
   audit: ["audit.list"],
+  support: ["support-access.get"],
 } as const satisfies Record<string, readonly string[]>;
 
 export const FINANCE_TAB_CAPABILITIES = {

@@ -1,6 +1,7 @@
 import { Global, Module } from "@nestjs/common";
 import { LoginThrottleService } from "@api/modules/auth/services/login-throttle.service";
 import { JwtModule } from "@nestjs/jwt";
+import { SupportModule } from "@api/modules/support/support.module";
 import { SecretsModule } from "@api/modules/secrets/secrets.module";
 import { ClinicHostService } from "@api/modules/auth/services/clinic-host.service";
 import { AuthController } from "@api/modules/auth/controllers/auth.controller";
@@ -15,7 +16,7 @@ import { PasskeysController } from "@api/modules/auth/controllers/passkeys.contr
 
 @Global()
 @Module({
-  imports: [JwtModule.register({}), SecretsModule],
+  imports: [JwtModule.register({}), SecretsModule, SupportModule],
   controllers: [AuthController, GoogleAuthController, PasskeysController],
   providers: [
     AuthService,

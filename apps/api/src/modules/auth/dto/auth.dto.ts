@@ -1,5 +1,6 @@
 import { createZodDto } from "nestjs-zod";
 import {
+  enterSupportSchema,
   loginSchema,
   refreshSchema,
   logoutSchema,
@@ -15,6 +16,8 @@ import {
 } from "@clinic/shared";
 
 export class LoginDto extends createZodDto(loginSchema) {}
+
+export class EnterSupportDto extends createZodDto(enterSupportSchema) {}
 
 export class RefreshDto extends createZodDto(refreshSchema) {}
 

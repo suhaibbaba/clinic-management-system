@@ -9,6 +9,7 @@ import { RequireAuth, RequireCapability } from "@web/modules/auth/components/gua
 import { ForgotPasswordPage } from "@web/modules/auth/pages/forgot-password-page";
 import { LoginCodePage } from "@web/modules/auth/pages/login-code-page";
 import { LoginPage } from "@web/modules/auth/pages/login-page";
+import { SupportEntryPage } from "@web/modules/auth/pages/support-entry-page";
 import { SetPasswordPage } from "@web/modules/auth/pages/set-password-page";
 import { DashboardPage } from "@web/modules/dashboard/pages/dashboard-page";
 import { DoctorPage } from "@web/modules/doctors/pages/doctor-page";
@@ -101,6 +102,7 @@ export function AppRoutes(): JSX.Element {
       <Route path="/login/code" element={<LoginCodePage />} />
       <Route path="/activate/:token" element={<SetPasswordPage purpose="activate" />} />
       <Route path="/reset/:token" element={<SetPasswordPage purpose="reset" />} />
+      <Route path="/support" element={<SupportEntryPage />} />
       <Route path="/forgot-password" element={<ForgotPasswordPage />} />
 
       <Route

@@ -148,6 +148,15 @@ a code, a chart type if it needs one, and its starter pack — never a branch in
   role or a staff token. It sees business data only (plan, modules, specialties, user counts, dates,
   history), never patients. Accounts are made by the vendor with `pnpm -C apps/api vendor:create`;
   there is no sign-up.
+- **Support access** (`modules/support`) — the one way CodeSonix staff see a clinic from the inside:
+  the CodeSonix Hub signs a one-time ticket, `POST /auth/support` exchanges it for a session as one
+  of the clinic's users. The Hub may enter at any time; the clinic approves and configures nothing,
+  and its admin sees every session in **Settings → CodeSonix support**. The access token names its
+  `support_sessions` row, which the guard checks on **every** request; a refresh never outlives it.
+  A `read` session is refused every non-GET request, so **a GET never changes data**. A `full` one is
+  still refused whatever carries `@NotForSupport()`: users, doctors' accounts, permissions, passkeys
+  and keys — a new endpoint that touches sign-in or access takes it too. Every audit entry of the
+  session keeps `support_session_id`, set by `AuditService`, never by a caller.
 - **Next** — a clinic subscription page where the admin reads their plan and asks for a module, and
   plan limits enforced on user and doctor creation. A clinic that needs its own server later runs the
   same app and checks a signed license from the console.
