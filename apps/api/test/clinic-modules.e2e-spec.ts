@@ -30,6 +30,7 @@ const CORE_SCOPES = [
   "procedure-catalog",
   "procedures",
   "specialties",
+  "support-access",
   "timeline",
   "tooth-history",
   "translations",

@@ -34,6 +34,7 @@ import { CurrentSite } from "@api/common/decorators/request-site.decorator";
 import { type RequestSite } from "@api/common/types/request-site";
 import { type Env } from "@api/config/env.schema";
 import {
+  EnterSupportDto,
   LoginDto,
   RefreshDto,
   LogoutDto,
@@ -71,6 +72,24 @@ export class AuthController {
     @Res({ passthrough: true }) reply: FastifyReply,
   ): Promise<LoginResponse> {
     const { refreshToken, persistent, ...response } = await this.authService.login(body, site);
+    setRefreshCookie(reply, this.config, refreshToken, persistent);
+
+    return response;
+  }
+
+  @Public()
+  @Throttle({ default: { limit: 10, ttl: 60_000 } })
+  @Post("support")
+  @HttpCode(HttpStatus.OK)
+  async enterSupport(
+    @Body() body: EnterSupportDto,
+    @CurrentSite() site: RequestSite,
+    @Res({ passthrough: true }) reply: FastifyReply,
+  ): Promise<LoginResponse> {
+    const { refreshToken, persistent, ...response } = await this.authService.loginWithSupport(
+      body.ticket,
+      site,
+    );
     setRefreshCookie(reply, this.config, refreshToken, persistent);
 
     return response;

@@ -4,7 +4,8 @@ import { type AuditLogEntry, type ListAuditLogQuery, type Paginated } from "@cli
 import { toLimitOffset, toPaginated } from "@api/common/database/pagination";
 import { type AuthenticatedUser } from "@api/common/types/authenticated-user";
 import { DATABASE, type Database, type DatabaseExecutor } from "@api/database/database.module";
-import { auditLog } from "@api/database/schema";
+import { auditLog, supportSessions } from "@api/database/schema";
+import { currentSupportSession } from "@api/common/lib/support-context";
 import { RecordAuditEntry, toAuditLogEntry } from "@api/modules/audit/lib/audit";
 
 @Injectable()
@@ -15,6 +16,7 @@ export class AuditService {
     await executor.insert(auditLog).values({
       clinicId: entry.clinicId,
       userId: entry.userId,
+      supportSessionId: currentSupportSession(),
       action: entry.action,
       entity: entry.entity,
       entityId: entry.entityId,
@@ -53,8 +55,9 @@ export class AuditService {
 
     const [rows, [totals]] = await Promise.all([
       this.db
-        .select()
+        .select({ entry: auditLog, supportBy: supportSessions.enteredBy })
         .from(auditLog)
+        .leftJoin(supportSessions, eq(supportSessions.id, auditLog.supportSessionId))
         .where(where)
         .orderBy(desc(auditLog.createdAt))
         .limit(limit)
@@ -62,6 +65,10 @@ export class AuditService {
       this.db.select({ value: count() }).from(auditLog).where(where),
     ]);
 
-    return toPaginated(rows.map(toAuditLogEntry), totals?.value ?? 0, query);
+    return toPaginated(
+      rows.map((row) => toAuditLogEntry(row.entry, row.supportBy)),
+      totals?.value ?? 0,
+      query,
+    );
   }
 }

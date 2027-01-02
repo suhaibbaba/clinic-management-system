@@ -3,6 +3,7 @@ import { languageCodeSchema } from "@shared/locale/languages";
 import { clinicLocaleSchema } from "@shared/locale/profile";
 import { CHART_TYPES, USER_ROLES } from "@shared/enums";
 import { personNameSchema } from "@shared/schemas/person-name";
+import { activeSupportSchema } from "@shared/schemas/support";
 
 export const PASSWORD_MIN_LENGTH = 8;
 export const PASSWORD_MAX_LENGTH = 200;
@@ -129,6 +130,7 @@ export const authenticatedUserSchema = z.object({
   photoUrl: z.url().nullable(),
   language: languageCodeSchema.nullable(),
   capabilities: z.array(z.string()),
+  support: activeSupportSchema.nullable().optional(),
 });
 export type AuthenticatedUserProfile = z.infer<typeof authenticatedUserSchema>;
 

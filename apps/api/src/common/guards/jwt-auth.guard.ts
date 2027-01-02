@@ -13,6 +13,8 @@ import type { AccessTokenPayload, RequestWithUser } from "@api/common/types/auth
 import type { Env } from "@api/config/env.schema";
 import { DATABASE, type Database } from "@api/database/database.module";
 import { sessionState } from "@api/common/database/session-state";
+import { liveSupportSession } from "@api/common/database/support-state";
+import { markSupport } from "@api/common/lib/support-context";
 
 @Injectable()
 export class JwtAuthGuard implements CanActivate {
@@ -61,10 +63,24 @@ export class JwtAuthGuard implements CanActivate {
       throw new UnauthorizedException("Account is no longer available");
     }
 
+    const support =
+      payload.support === undefined
+        ? undefined
+        : await liveSupportSession(this.db, payload.support, payload.sub);
+
+    if (support === null) {
+      throw new UnauthorizedException("The support session has ended");
+    }
+
+    if (support) {
+      markSupport(support.sessionId);
+    }
+
     request.user = {
       id: payload.sub,
       clinicId: payload.clinicId,
       role: payload.role,
+      ...(support && { support }),
     };
 
     return true;

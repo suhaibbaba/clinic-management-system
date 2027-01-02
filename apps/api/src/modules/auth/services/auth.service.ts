@@ -5,6 +5,7 @@ import { PasskeyService } from "@api/modules/auth/services/passkey.service";
 import { and, eq, isNull, sql } from "drizzle-orm";
 import {
   AUTH_ERROR,
+  SUPPORT_ERROR,
   DEFAULT_PHONE_COUNTRY,
   clinicLocale,
   isLanguageCode,
@@ -36,6 +37,9 @@ import { typedPhoneMatches } from "@api/common/lib/phone";
 import { inLiveClinic } from "@api/common/lib/live-clinic";
 import { type RequestSite } from "@api/common/types/request-site";
 import { inSignInClinic, onlyMatch } from "@api/common/lib/sign-in-scope";
+import { liveSupportSession } from "@api/common/database/support-state";
+import { type SupportActor } from "@api/common/types/authenticated-user";
+import { SupportSessionsService } from "@api/modules/support/services/support-sessions.service";
 import { ClinicHostService } from "@api/modules/auth/services/clinic-host.service";
 
 @Injectable()
@@ -58,6 +62,7 @@ export class AuthService {
     private readonly loginCodes: LoginCodeService,
     private readonly passkeys: PasskeyService,
     private readonly hosts: ClinicHostService,
+    private readonly support: SupportSessionsService,
   ) {}
 
   async login(input: LoginInput, site: RequestSite): Promise<LoginResponse & IssuedSession> {
@@ -169,6 +174,28 @@ export class AuthService {
     return this.startSession(user, persistent);
   }
 
+  async loginWithSupport(
+    ticket: string,
+    site: RequestSite,
+  ): Promise<LoginResponse & IssuedSession> {
+    const scope = await this.hosts.signInScope(site);
+
+    if (!scope.open) {
+      throw new UnauthorizedException(SUPPORT_ERROR.TICKET_INVALID);
+    }
+
+    const { user, support } = await this.support.enter(ticket, scope.clinicId);
+    const issued = await this.tokenService.issueRefreshToken(user, false, support.sessionId);
+
+    return {
+      accessToken: await this.tokenService.createAccessToken(user, support.sessionId),
+      refreshToken: issued.token,
+      persistent: false,
+      expiresIn: this.tokenService.accessTokenTtlSeconds,
+      user: await this.toProfile(user, support),
+    };
+  }
+
   async refresh(presentedToken: string): Promise<IssuedSession> {
     const stored = await this.tokenService.findByToken(presentedToken);
 
@@ -189,12 +216,24 @@ export class AuthService {
         throw new UnauthorizedException("Invalid refresh token");
       }
 
+      if (stored.supportSessionId !== null) {
+        await this.support.end(stored.supportSessionId);
+        throw new UnauthorizedException("Invalid refresh token");
+      }
+
       this.logger.warn(`Refresh token reuse detected for user ${stored.userId}; revoking session`);
       await this.tokenService.revokeAllForUser(stored.userId);
       throw new UnauthorizedException("Invalid refresh token");
     }
 
     if (stored.expiresAt.getTime() <= Date.now()) {
+      throw new UnauthorizedException("Invalid refresh token");
+    }
+
+    if (
+      stored.supportSessionId !== null &&
+      !(await liveSupportSession(this.db, stored.supportSessionId, stored.userId))
+    ) {
       throw new UnauthorizedException("Invalid refresh token");
     }
 
@@ -205,7 +244,7 @@ export class AuthService {
     const { user, token } = await rotated;
 
     return {
-      accessToken: await this.tokenService.createAccessToken(user),
+      accessToken: await this.tokenService.createAccessToken(user, stored.supportSessionId),
       refreshToken: token,
       persistent: stored.persistent,
       expiresIn: this.tokenService.accessTokenTtlSeconds,
@@ -224,7 +263,11 @@ export class AuthService {
       throw new UnauthorizedException("Invalid refresh token");
     }
 
-    const issued = await this.tokenService.issueRefreshToken(user, stored.persistent);
+    const issued = await this.tokenService.issueRefreshToken(
+      user,
+      stored.persistent,
+      stored.supportSessionId,
+    );
     await this.tokenService.linkReplacement(stored.id, issued.id);
 
     return { user, token: issued.token };
@@ -242,7 +285,7 @@ export class AuthService {
     }
 
     return {
-      accessToken: await this.tokenService.createAccessToken(user),
+      accessToken: await this.tokenService.createAccessToken(user, successor.supportSessionId),
       refreshToken: rotated.token,
       persistent,
       expiresIn: this.tokenService.accessTokenTtlSeconds,
@@ -265,6 +308,10 @@ export class AuthService {
     if (stored && !stored.revokedAt) {
       await this.tokenService.revoke(stored.id);
     }
+
+    if (stored?.supportSessionId) {
+      await this.support.end(stored.supportSessionId);
+    }
   }
 
   async getProfile(actor: AuthenticatedUser): Promise<AuthenticatedUserProfile> {
@@ -274,7 +321,7 @@ export class AuthService {
       throw new UnauthorizedException("Account is no longer available");
     }
 
-    return this.toProfile(user);
+    return this.toProfile(user, actor.support);
   }
 
   private async startSession(
@@ -359,7 +406,10 @@ export class AuthService {
     await this.passwordService.verify(this.decoyHash, password);
   }
 
-  private async toProfile(user: UserRow): Promise<AuthenticatedUserProfile> {
+  private async toProfile(
+    user: UserRow,
+    support?: SupportActor,
+  ): Promise<AuthenticatedUserProfile> {
     return {
       id: user.id,
       clinicId: user.clinicId,
@@ -374,6 +424,9 @@ export class AuthService {
       photoUrl: user.photoKey ? (await this.storage.createDownloadUrl(user.photoKey)).url : null,
       language: isLanguageCode(user.language) ? user.language : null,
       capabilities: await this.allowedCapabilities(user.clinicId, user.role),
+      support: support
+        ? { by: support.by, mode: support.mode, expiresAt: support.expiresAt.toISOString() }
+        : null,
     };
   }
 

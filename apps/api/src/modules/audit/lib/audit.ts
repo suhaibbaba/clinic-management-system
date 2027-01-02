@@ -11,11 +11,15 @@ export interface RecordAuditEntry {
   readonly newValue: unknown;
 }
 
-export function toAuditLogEntry(row: typeof auditLog.$inferSelect): AuditLogEntry {
+export function toAuditLogEntry(
+  row: typeof auditLog.$inferSelect,
+  supportBy: string | null,
+): AuditLogEntry {
   return {
     id: row.id,
     clinicId: row.clinicId,
     userId: row.userId,
+    supportBy,
     action: row.action,
     entity: row.entity,
     entityId: row.entityId,

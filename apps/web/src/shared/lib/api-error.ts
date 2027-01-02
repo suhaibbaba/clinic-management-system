@@ -1,6 +1,7 @@
 import {
   APPOINTMENT_ERROR,
   CLINIC_ERROR,
+  SUPPORT_ERROR,
   CLINIC_SECRET_ERROR,
   PAYROLL_ERROR,
   APPOINTMENT_TIMING_ERROR,
@@ -64,6 +65,9 @@ const CODED_MESSAGES: Readonly<Record<string, string>> = {
   [LOOKUP_ERROR.CODE_TAKEN]: "errors.lookup.codeTaken",
   [LOOKUP_ERROR.CODE_DELETED]: "errors.lookup.codeDeleted",
   [CLINIC_ERROR.SUSPENDED]: "errors.clinic.suspended",
+  [SUPPORT_ERROR.READ_ONLY]: "errors.support.readOnly",
+  [SUPPORT_ERROR.BLOCKED]: "errors.support.blocked",
+  [SUPPORT_ERROR.TICKET_INVALID]: "errors.support.ticketInvalid",
   [PAYROLL_ERROR.MONTH_CLOSED]: "errors.payroll.monthClosed",
   [PAYROLL_ERROR.ALREADY_CLOSED]: "errors.payroll.alreadyClosed",
   [PAYROLL_ERROR.NOT_EMPLOYEE]: "errors.payroll.notEmployee",

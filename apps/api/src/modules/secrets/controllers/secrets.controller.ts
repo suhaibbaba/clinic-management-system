@@ -2,6 +2,7 @@ import { Body, Controller, Get, Put } from "@nestjs/common";
 import { AI_SECRET_KINDS, CLINIC_MODULE, USER_ROLE, type ClinicSecrets } from "@clinic/shared";
 import { Capability } from "@api/common/decorators/capability.decorator";
 import { CurrentUser } from "@api/common/decorators/current-user.decorator";
+import { NotForSupport } from "@api/common/decorators/not-for-support.decorator";
 import { Roles } from "@api/common/decorators/roles.decorator";
 import { type AuthenticatedUser } from "@api/common/types/authenticated-user";
 import { SecretsService } from "@api/modules/secrets/services/secrets.service";
@@ -10,6 +11,7 @@ import { ClinicFeature } from "@api/common/decorators/clinic-feature.decorator";
 
 @ClinicFeature(CLINIC_MODULE.ASSISTANT)
 @Controller("ai/secrets")
+@NotForSupport()
 export class SecretsController {
   constructor(private readonly secrets: SecretsService) {}
 

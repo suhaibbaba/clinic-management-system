@@ -30,6 +30,7 @@ import { TranslationsModule } from "@api/modules/translations/translations.modul
 import { NotesModule } from "@api/modules/notes/notes.module";
 import { PortalModule } from "@api/modules/portal/portal.module";
 import { WebsiteModule } from "@api/modules/website/website.module";
+import { SupportModule } from "@api/modules/support/support.module";
 import { VendorModule } from "@api/modules/vendor/vendor.module";
 import { PdfModule } from "@api/modules/billing/pdf/pdf.module";
 import { EmailModule } from "@api/modules/email/email.module";
@@ -74,6 +75,7 @@ import { UsersModule } from "@api/modules/users/users.module";
     NotesModule,
     WebsiteModule,
     VendorModule,
+    SupportModule,
     PortalModule,
     PdfModule,
     LabsModule,

@@ -57,8 +57,14 @@ export function AuditPage(): JSX.Element {
       {
         key: "user",
         header: "audit.user",
-        render: (row) =>
-          row.userId === null ? t("audit.systemUser") : (userNames.get(row.userId) ?? row.userId),
+        render: (row) => {
+          const name =
+            row.userId === null ? t("audit.systemUser") : (userNames.get(row.userId) ?? row.userId);
+
+          return row.supportBy === null
+            ? name
+            : t("audit.supportUser", { by: row.supportBy, name });
+        },
       },
       {
         key: "action",

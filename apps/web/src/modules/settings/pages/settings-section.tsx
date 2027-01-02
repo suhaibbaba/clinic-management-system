@@ -33,6 +33,9 @@ const PermissionsPage = lazyPage(async () => ({
 const AuditPage = lazyPage(async () => ({
   default: (await import("@web/modules/audit/pages/audit-page")).AuditPage,
 }));
+const SupportAccessPage = lazyPage(async () => ({
+  default: (await import("@web/modules/support/pages/support-access-page")).SupportAccessPage,
+}));
 export type SettingsView = (typeof SETTINGS_VIEWS)[number];
 
 const VIEWS: readonly TabDefinition<SettingsView>[] = [
@@ -44,6 +47,7 @@ const VIEWS: readonly TabDefinition<SettingsView>[] = [
   { id: "messages", label: "nav.messageKeys" },
   { id: "permissions", label: "nav.permissions" },
   { id: "audit", label: "nav.audit" },
+  { id: "support", label: "nav.support" },
 ];
 
 export function SettingsSection(): JSX.Element {
@@ -79,6 +83,7 @@ export function SettingsSection(): JSX.Element {
           {active === "messages" && <MessageKeysPage />}
           {active === "permissions" && <PermissionsPage />}
           {active === "audit" && <AuditPage />}
+          {active === "support" && <SupportAccessPage />}
         </Suspense>
       </TabPanel>
     </div>

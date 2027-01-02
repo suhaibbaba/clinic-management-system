@@ -141,7 +141,8 @@
     "priceList": "Fiyat listesi",
     "myEarnings": "Kazançlarım",
     "finance": "Finans",
-    "messageKeys": "Mesaj Hesabı"
+    "messageKeys": "Mesaj Hesabı",
+    "support": "CodeSonix desteği"
   },
   "roles": {
     "admin": "Yönetici",
@@ -536,7 +537,8 @@
       "clinics": "Klinik",
       "role_capabilities": "Yetki"
     },
-    "period": "Dönem"
+    "period": "Dönem",
+    "supportUser": "{{name}} adına {{by}} (CodeSonix)"
   },
   "profile": {
     "passwordLinkHint": "Yeni şifreyi seçeceğiniz güvenli bir sayfayı açan bir bağlantıyı e-postayla göndereceğiz.",
@@ -712,6 +714,11 @@
     "lookup": {
       "codeTaken": "Bu kodla bir seçenek listede zaten var.",
       "codeDeleted": "Bu kodla bir seçenek daha önce silindi. Yeniden eklemek yerine silinen seçeneklerden geri getirin."
+    },
+    "support": {
+      "readOnly": "Bu destek oturumu yalnızca görüntüleyebilir.",
+      "blocked": "Destek oturumu hesapları, izinleri veya oturum açma ayarlarını değiştiremez.",
+      "ticketInvalid": "Bu destek bağlantısının süresi doldu veya daha önce kullanıldı. Kliniği Hub üzerinden yeniden açın."
     }
   },
   "patients": {
@@ -4087,6 +4094,32 @@
       "ar": "Arapça",
       "en": "İngilizce",
       "tr": "Türkçe"
+    }
+  },
+  "support": {
+    "title": "CodeSonix desteği",
+    "subtitle": "CodeSonix ekibinin size yardım etmek için sisteminize her girişi",
+    "entering": "Kliniğe giriş yapılıyor",
+    "backToLogin": "Oturum açmaya git",
+    "banner": {
+      "read": "CodeSonix desteği ({{by}}) {{until}} tarihine kadar {{name}} adına görüntülüyor",
+      "full": "CodeSonix desteği ({{by}}) {{until}} tarihine kadar {{name}} adına çalışıyor",
+      "leave": "Oturumu bitir"
+    },
+    "mode": {
+      "read": "Yalnızca görüntüleme",
+      "full": "Görüntüleme ve değiştirme"
+    },
+    "sessions": {
+      "who": "CodeSonix ekibi",
+      "user": "Kullanıcı adına",
+      "mode": "Erişim",
+      "reason": "Neden",
+      "started": "Başlangıç",
+      "ended": "Bitiş",
+      "live": "Şu anda açık",
+      "empty": "Henüz kimse girmedi",
+      "emptyHint": "Her destek oturumu nedeniyle birlikte burada görünür."
     }
   }
 }

@@ -19,6 +19,7 @@ import {
 } from "@clinic/shared";
 import { Audit } from "@api/common/decorators/audit.decorator";
 import { CurrentUser } from "@api/common/decorators/current-user.decorator";
+import { NotForSupport } from "@api/common/decorators/not-for-support.decorator";
 import { Roles } from "@api/common/decorators/roles.decorator";
 import { type AuthenticatedUser } from "@api/common/types/authenticated-user";
 import { DOCTORS_ENTITY } from "@api/common/constants/audit-entities";
@@ -57,6 +58,7 @@ export class DoctorsController {
   }
 
   @Post()
+  @NotForSupport()
   @Roles(USER_ROLE.ADMIN)
   @Audit(DOCTORS_ENTITY, AUDIT_ACTION.CREATE)
   create(@CurrentUser() actor: AuthenticatedUser, @Body() body: CreateDoctorDto): Promise<Doctor> {
@@ -64,6 +66,7 @@ export class DoctorsController {
   }
 
   @Post("visiting")
+  @NotForSupport()
   @Roles(USER_ROLE.ADMIN)
   @Audit(DOCTORS_ENTITY, AUDIT_ACTION.CREATE)
   createVisiting(
@@ -102,6 +105,7 @@ export class DoctorsController {
   }
 
   @Delete(":id/profile")
+  @NotForSupport()
   @Roles(USER_ROLE.ADMIN)
   @HttpCode(HttpStatus.NO_CONTENT)
   @Audit(DOCTORS_ENTITY, AUDIT_ACTION.DELETE)
@@ -113,6 +117,7 @@ export class DoctorsController {
   }
 
   @Delete(":id")
+  @NotForSupport()
   @Roles(USER_ROLE.ADMIN)
   @HttpCode(HttpStatus.NO_CONTENT)
   @Audit(DOCTORS_ENTITY, AUDIT_ACTION.DELETE)

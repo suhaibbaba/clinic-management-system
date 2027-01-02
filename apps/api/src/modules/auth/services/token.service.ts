@@ -23,11 +23,15 @@ export class TokenService {
     return this.config.get("JWT_ACCESS_TTL_SECONDS", { infer: true });
   }
 
-  async createAccessToken(user: Pick<UserRow, "id" | "clinicId" | "role">): Promise<string> {
+  async createAccessToken(
+    user: Pick<UserRow, "id" | "clinicId" | "role">,
+    supportSessionId: string | null = null,
+  ): Promise<string> {
     const payload: AccessTokenPayload = {
       sub: user.id,
       clinicId: user.clinicId,
       role: user.role,
+      ...(supportSessionId !== null && { support: supportSessionId }),
     };
 
     return this.jwtService.signAsync(payload, {
@@ -49,6 +53,7 @@ export class TokenService {
   async issueRefreshToken(
     user: Pick<UserRow, "id" | "clinicId">,
     persistent: boolean,
+    supportSessionId: string | null = null,
   ): Promise<IssuedRefreshToken> {
     const token = randomBytes(REFRESH_TOKEN_BYTES).toString("base64url");
     const lifetimeMs = persistent
@@ -64,6 +69,7 @@ export class TokenService {
         tokenHash: this.digest(token),
         expiresAt,
         persistent,
+        supportSessionId,
         createdBy: user.id,
         updatedBy: user.id,
       })

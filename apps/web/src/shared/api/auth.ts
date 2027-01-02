@@ -5,6 +5,7 @@ import type {
 import type {
   AuthMethods,
   AuthenticatedUserProfile,
+  EnterSupportInput,
   ForgotPasswordInput,
   LoginInput,
   LoginResponse,
@@ -21,6 +22,9 @@ import { apiRequest, apiUrl } from "@web/shared/lib/api-client";
 export const authApi = {
   login: (body: LoginInput): Promise<LoginResponse> =>
     apiRequest("/auth/login", { method: "POST", body }),
+
+  enterSupport: (body: EnterSupportInput): Promise<LoginResponse> =>
+    apiRequest("/auth/support", { method: "POST", body }),
 
   requestLoginCode: (body: RequestLoginCodeInput): Promise<void> =>
     apiRequest("/auth/login-code", { method: "POST", body }),

@@ -39,7 +39,7 @@ Users belong to one clinic and have exactly one role (v1). `admin` implicitly pa
 
 A new clinic gets `appointments`, `booking`, `labs`, `inventory`, `expenses` and `payroll` unless `BOOTSTRAP_MODULES` says otherwise.
 
-**The vendor** is not a role. A vendor account (`vendor_users`) signs in at `/vendor` with its own cookie session, sees every clinic's plan, modules, specialties, user counts and subscription history, and never a patient. A clinic whose subscription is `suspended` or `cancelled` is read-only for all its staff, admin included: reads answer, every change is refused with `clinic_suspended`.
+**The vendor** is not a role. A vendor account (`vendor_users`) signs in at `/vendor` with its own cookie session, sees every clinic's plan, modules, specialties, user counts and subscription history, and never a patient. CodeSonix staff see a clinic from the inside only through a support session: as one of its users, with that user's rights at most, for a limited time; the clinic does not approve it first. A view-only session is refused every change (`support_read_only`); a full one is still refused accounts, permissions, passkeys and keys (`support_blocked`). The admin sees who entered, as whom, when and why in **Settings → CodeSonix support** (`support-access.get`, admin only), and the audit log names them on every change. A clinic whose subscription is `suspended` or `cancelled` is read-only for all its staff, admin included: reads answer, every change is refused with `clinic_suspended`.
 
 | Rule capability | Decides | Default roles (admin always) |
 |---|---|---|

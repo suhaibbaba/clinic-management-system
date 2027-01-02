@@ -356,6 +356,21 @@ read the published text without running the bundle. The clinic's website domain 
 `/robots.txt` and `/sitemap.xml`; every other host answers 404 there. Nothing shows until the admin
 publishes once. The admin writes the search title and description on the **Website** page's settings.
 
+### Support access from the CodeSonix Hub
+
+Off until the server's `.env` has the Hub's public key; the Hub's README says how it is made. Then
+restart the API.
+
+| Variable         | Default                     | Meaning                                                   |
+| ---------------- | --------------------------- | --------------------------------------------------------- |
+| `HUB_PUBLIC_KEY` | — (off)                     | Checks the Hub's tickets. Not a secret: it can't make one |
+| `HUB_ISSUER`     | `https://hub.codesonix.com` | The Hub's address, as it signs it                         |
+| `HUB_PROJECT_ID` | `clinic`                    | This system's ID in the Hub                               |
+
+The key is the only setting: with it, the Hub can enter every clinic at any time, and the Hub alone
+decides the mode and the length of a session. A clinic needs its own dashboard domain, as its staff do.
+Removing `HUB_PUBLIC_KEY` stops new sessions; open ones end by themselves, within 4 hours at most.
+
 ## 4. Deploying
 
 On demand only: **Actions → Deploy → Run workflow**, from `main`. It takes no inputs, refuses any
